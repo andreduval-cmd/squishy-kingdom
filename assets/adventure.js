@@ -20,6 +20,8 @@ function toggleGuide(){
 }
 $('mute').addEventListener('click',()=>window.speechSynthesis?.cancel());
 function mission(){
+  $('city').hidden=!!room||!!expedition;
+  if(expedition)return tripHint();
   $('mission').textContent=room ? room.b.n+' · '+room.hint :
     starsWon===6?'★ 6/6 · Star keeper':`★ ${starsWon}/6 · ${BLD[trail[starsWon]].n} ›`;
 }

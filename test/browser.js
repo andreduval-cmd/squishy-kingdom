@@ -82,6 +82,21 @@ try {
   await b.evaluate(() => showSrv()); await b.locator('#online-code').fill(code); await b.getByRole('button', { name: 'Join room code', exact: true }).click();
   await b.waitForFunction(() => ONLINE.connected && LB.p.length === 1);
   await a.waitForFunction(() => LB.p.length === 1);
+  // Both players enter the city in the same invite room.
+  await a.evaluate(()=>startTrip(0));await b.evaluate(()=>startTrip(0));
+  await a.waitForFunction(()=>LB.p.some(p=>p.scene==='park0'&&p.ride===1));
+  await a.evaluate(()=>expedition.share=true);
+  await b.waitForFunction(()=>LB.p.some(p=>p.share));
+  await b.evaluate(()=>boardRide(LB.p[0].id));
+  await a.waitForFunction(()=>LB.p.some(p=>p.passenger===ONLINE.id));
+  await b.evaluate(()=>expedition.passenger=null);
+  for(const page of [a,b])await page.evaluate(()=>fortQuest());
+  for(let i=0;i<4;i++){
+    await (i%2?a:b).evaluate(i=>parkSpot(...blocks[i]),i);
+    await a.waitForFunction(i=>ONLINE.parks.park0.fort>>i&1,i);
+  }
+  await b.waitForFunction(()=>ONLINE.parks.park0.fort===15);
+  for(const page of [a,b])await page.evaluate(()=>{endTrip();closeModal()});
   // Mobile layout and save reload.
   await b.bringToFront();
   await b.setViewportSize({ width: 390, height: 844 });
@@ -147,10 +162,45 @@ try {
   assert.deepEqual(await restoredPage.evaluate(()=>{
     const code=encode();applyCode(code);
     const won=starsWon,old=atob(code).split('.');
-    old.pop();old[0]='15';applyCode(btoa(old.join('.')));
+    old.pop();old[0]='16';applyCode(btoa(old.join('.')));if(starsWon!==6)throw Error("v16 migration");old.pop();old[0]='15';applyCode(btoa(old.join('.')));
     return [won,starsWon];
   }),[6,0]);
   console.log('PASS: mouse travel, camera rotation, all six star challenges, v16 saves and v15 migration.');
+  await restoredPage.evaluate(()=>{leaveHouse();closeModal()});
+  await restoredPage.locator('#city').click();
+  await restoredPage.locator('#modal .x-btn').first().click();
+  await restoredPage.waitForFunction(()=>expedition?.goal);
+  const passportData=await restoredPage.evaluate(()=>{
+    for(let n=0;n<6;n++){
+      startTrip(n);const t=expedition;
+      for(const pt of t.route){
+        destination={x:pt[0],y:pt[1],life:300};
+        for(let i=0;i<200&&t.route[t.index]===pt&&t.mode==='quest';i++)wstep();
+      }
+      if(t.mode!=='tour')throw Error('Route failed '+n);
+    }
+    applyCode(encode());return passport.slice(0,2);
+  });
+  assert.deepEqual(passportData,[1800,63]);
+  await restoredPage.evaluate(()=>{
+    closeModal();rescue();
+    const paths=[[0,1,2,5,8],[0,3,4,1,2,5,8],[0,1,2,5,4,3,6,7,8]];
+    for(const path of paths){
+      for(const [j,i] of path.entries()){
+        const tile=document.querySelectorAll('.pipeBoard button')[i];
+        const want=[i===0?3:[-3,1,3,-1].indexOf(path[j-1]-i),i===8?1:[-3,1,3,-1].indexOf(path[j+1]-i)];
+        for(let n=0;n<4&&!tile.disabled;n++){
+          const text=tile.getAttribute('aria-label');
+          if(want.every(v=>text.includes(['up','right','down','left'][v])))break;
+          tile.click();
+        }
+      }
+      if($('pipeNext').disabled)throw Error('Broken pipe route');
+      $('pipeNext').click();
+    }
+    if(passport[0]!==2000)throw Error('Missing rescue reward');
+  });
+  console.log('PASS: shared rides, collaborative fort, six travel stamps and three rescue circuits.');
   assert.deepEqual(errors, []);
   console.log('PASS: independent browsers: 3D rendering, soft squish synchronization, collision/doors, presence, movement, avatars, scenes, safe chat, reconnect, solo, invites, mobile, save reload.');
 } catch(error) {

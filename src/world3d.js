@@ -1,3 +1,5 @@
+import {makePark} from './park.js';
+let drawPark;
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -467,13 +469,19 @@ function render(d) {
     }
     if(a.userData.chat)a.userData.chat.visible=(p.until||0)>performance.now();
   });
-  if(!d.room){
+  if(!d.room&&!d.expedition){
   d.npcs.forEach((p,i)=>{const id='npc:'+i;present.add(id);const a=actor(id,{p:[3,0,4][i],h:[1,4,4][i]},['Granny Gumdrop','Cowboy Cooper','Wizard Wobble'][i],['#e5c5ae','#c8d7b5','#bdb0db'][i]);updateActor(a,p.x/U,p.y/U,true,false,dt,now+i);});
   d.markets.forEach((p,i)=>{const id='merchant:'+i;present.add(id);const a=actor(id,{p:[1,3,2][i],a:[5,1,0][i]},p.n,['#cbb0df','#e1b4c9','#c4c5b2'][i]);updateActor(a,p.x/U,(p.y-14)/U,false,false,dt,now+i);a.scale.setScalar(.7);a.userData.tag.visible=false;});
   const princess=actor('prism',{p:8,a:3},'Princess Prism','#c4abe5');present.add('prism');updateActor(princess,d.prism.x/U,d.prism.y/U,false,false,dt,now);
   if(d.follower){const f=actor('follower',{p:9},'Mochi','#edb7cc');present.add('follower');updateActor(f,d.follower.x/U,d.follower.y/U,d.moving,false,dt,now+.5);f.scale.setScalar(.62);}
   const enemies=d.blobs.concat(d.guards.filter(g=>d.quest===1&&!g.dead&&!((d.shardMask>>g.si)&1)));
   enemies.forEach((p,i)=>{const id='gloom:'+i;present.add(id);const a=actor(id,{p:9},`Gloom · Lv ${p.lv}`,'#a7a2bb');updateActor(a,p.x/U,p.y/U,false,false,dt,now+i);a.scale.setScalar(.9);});
+  }
+  if(d.expedition?.pet){
+    const t=d.expedition,pet=actor('pet',{p:[0,1,3,8][t.pet]},['','Bun','Pip','Nova'][t.pet],'#ffd07e');
+    present.add('pet');pet.userData.interpolate=true;
+    updateActor(pet,(t.trail[6]?.[0]??t.p.x)/U-1.4,(t.trail[6]?.[1]??t.p.y)/U+1,d.moving,false,dt,now);
+    pet.scale.setScalar(.58);
   }
   for(const id of actors.keys())if(!present.has(id))removeActor(id);
   for(const {barrier} of landmarks)if(barrier)barrier.visible=d.league<barrier.userData.league;
@@ -484,13 +492,18 @@ function render(d) {
   else follow.lerp(vec.set(px,0,pz),1-Math.exp(-dt*7));
   me.visible=!first;
   decorate(d,now,px,pz);
+  if(d.expedition){
+    outside.visible=false;crown.visible=false;
+    if(!drawPark)drawPark=makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software});
+  }
+  drawPark?.(d,actors,first,now);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   if(first){
     eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(96,82/zoom));
     eyes.position.set(px,1.65+me.position.y-(isHeld?.5:0),pz);
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
-    const span=(d.room?Math.max(14,14*h/w):(w<600?16:19))/zoom;
+    const span=(d.room?Math.max(14,14*h/w):d.expedition?(w<600?23:25):(w<600?16:19))/zoom;
     third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;
     const x=d.room?16:follow.x,z=d.room?20:follow.z-1;
     third.position.set(x+sin*28*Math.cos(pitch),28*Math.sin(pitch),z+cos*28*Math.cos(pitch));

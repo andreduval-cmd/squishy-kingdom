@@ -264,3 +264,35 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .x-tut .x-mbox b{font:600 22px/1.2 Fredoka,sans-serif}
 #world #wcv{cursor:crosshair}
 #world #wcv:active{cursor:grabbing}
+#app #launchCity,#city,#tripTools button,.parkActions button{
+  border-radius:18px;background:#ffecae;color:#522956;border:2px solid #ffc846;
+  font:600 15px Fredoka,sans-serif;cursor:pointer;padding:9px 14px;box-shadow:0 3px #73328250
+}
+#app #launchCity{margin-top:16px;background:#dbfff1;border-color:#8ef0d0;width:100%;max-width:300px}
+#city{position:absolute;z-index:4;right:14px;top:58px}
+#tripArrow{pointer-events:none;position:absolute;z-index:3;top:62px;left:calc(50% - 20px);width:40px;line-height:40px;text-align:center;border-radius:50%;font-size:30px;color:#62336c;background:#ffda61;box-shadow:0 3px 8px #63336352}
+#tripTools{position:absolute;z-index:4;right:14px;bottom:94px}
+#tripTools button{margin-left:6px}
+.parkActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px auto}
+.parkActions button{background:#fbf5ff;border-color:#e5cef7;min-height:46px}
+.parkActions button:hover,.parkActions [aria-pressed=true]{background:#d2ffe0;border-color:#56cd9b}
+.parkActions button:disabled{opacity:.55}
+.swatch{border:3px solid #fff;box-shadow:0 0 0 1px #ddd;width:38px;height:38px;border-radius:50%;margin:5px;vertical-align:middle;cursor:pointer;color:#391355}
+.tripLevel{background:#58367c;color:#fff!important;border-radius:22px;padding:10px}
+#online-form select,#familyPin{border:2px solid #d2accb;padding:10px;min-width:0;border-radius:16px;background:#fff;color:#523765;flex:1}
+@media(max-width:1000px){
+  #city{top:auto;right:9px;bottom:82px;padding:9px;font-size:13px}
+  #tripArrow{top:56px;left:auto;right:10px;font-size:23px;width:32px;line-height:32px}
+  #tripTools{right:10px;bottom:58px}
+  #tripTools button{font-size:12px;padding:8px}
+  #wstage #mission{max-width:52%}
+}
+@media(max-width:740px){#vista{padding-top:36vh;background-size:auto,auto 49%;background-image:linear-gradient(0deg,#421b68 0%,#643073 51%,transparent 70%),url(assets/kingdom-dawn.png)}}
+.parkMap{display:block;width:min(230px,100%);margin:auto;text-anchor:middle;font:600 43px Fredoka;fill:#462151;border-radius:22px;border:4px solid white}
+.pipeBoard{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(80%,280px);margin:18px auto;background:#452869;border-radius:18px;padding:5px}
+.pipeBoard:before,.pipeBoard:after{position:absolute;font-size:28px;transform:translateY(-50%)}
+.pipeBoard:before{content:'💧';top:17%;right:100%}
+.pipeBoard:after{content:'🐰';top:83%;left:100%}
+.pipeBoard button{padding:0;aspect-ratio:1;border:2px solid #452869;background:#a17dcf;border-radius:15px;color:#fff5bd;cursor:pointer}
+.pipeBoard button.flowing{background:#206395;color:#65fff7}
+.pipeBoard svg{display:block;width:100%;stroke:currentColor;stroke-width:18;stroke-linecap:round}

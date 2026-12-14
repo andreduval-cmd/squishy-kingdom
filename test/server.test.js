@@ -46,7 +46,7 @@ test('two real peers share presence, validated movement, chat and departure', as
   const player = (await snap).players.find(p => p.id === alice.id);
   assert.equal(player.y, 14); assert.equal(player.avatar.c, 43); assert.equal(player.avatar.p, 0); assert.equal(player.avatar.n, 0);
   assert.equal(player.squish,true);
-  const chat = b.next(m => m.type === 'chat'); a.send({ type: 'chat', text: 'Hi Bob!' }); assert.equal((await chat).text, 'Hi Bob!');
+  const chat = b.next(m => m.type === 'chat'); a.send({ type: 'chat', text: 'Hello!' }); assert.equal((await chat).text, 'Hello!');
   const limited = a.next(m => m.type === 'error'); a.send({ type: 'chat', text: 'too fast' }); assert.match((await limited).message, /wait/);
   const left = b.next(m => m.type === 'left'); a.ws.close(); assert.equal((await left).id, alice.id);
 });
@@ -77,4 +77,39 @@ test('room capacity rejects extra private peers and splits public rooms', async 
   }
   const host = await join('create'); const denied = await join('private', host.code); assert.equal(denied.type, 'error');
   await join('public'); await join('public'); assert.equal(game.rooms.size, 3);
+});
+
+test('city race gates, shared fort, ride consent and region isolation', async t=>{
+  const {client}=await fixture(t), a=await client(), b=await client();
+  const enter=async(c,mode,code)=>{
+    const joined=c.next(m=>m.type==='joined'); c.send({type:'join',mode,code});return joined;
+  };
+  const host=await enter(a,'create'), friend=await enter(b,'private',host.code);
+  const state=(c,x,y,data={})=>c.send({type:'state',x,y,scene:'park0',...data});
+  const snap=check=>b.next(m=>m.type==='snapshot'&&check(m));
+  state(a,400,615,{ride:1,share:true});
+  await snap(m=>m.players.some(u=>u.share));
+  state(b,414,615,{passenger:host.id});
+  await snap(m=>m.players.some(u=>u.passenger===host.id));
+  state(b,414,615,{passenger:host.id,scene:'park1'});
+  await snap(m=>m.players.some(u=>u.id===friend.id&&u.scene==='park1'&&!u.passenger));
+  state(b,400,615);a.send({type:'race'});b.send({type:'race'});
+  const round=await snap(m=>Object.keys(m.parks?.park0?.race?.runners||{}).length===2);
+  assert.equal(round.parks.park0.race.runners[host.id].next,1);
+  KingdomRoutes.pillows.forEach(([x,y],i)=>state(i%2?a:b,x,y,{build:true}));
+  const built=await snap(m=>m.parks?.park0.fort===15);
+  assert.equal(built.parks.park0.round,1);
+  assert.equal(built.parks.park1.fort,0);
+});
+
+test('race validates ordered checkpoints and records elapsed time',async()=>{
+  const {parkState,signUp}=await import('../server/park.js');
+  const p={id:'driver',scene:'park0',x:400,y:615},room={players:new Set()};
+  const step=(q,now)=>{[p.x,p.y]=q;parkState(room,p,{},now,()=>0)};
+  const course=KingdomRoutes.course;
+  step(course[0],10);signUp(room,p,20);
+  const r=room.parks.park0.race.runners.driver;
+  step(course[1],30);step(course[3],9000);assert.equal(r.next,1);
+  course.slice(1).forEach((q,i)=>step(q,10000+i*1000));
+  assert.equal(r.time,8980);
 });

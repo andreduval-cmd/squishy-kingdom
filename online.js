@@ -11,7 +11,10 @@ class SquishyOnline {
     document.getElementById('world').append(this.panel);
     this.log = this.panel.querySelector('#online-log');
     this.form = this.panel.querySelector('form'); this.input = this.form.querySelector('input');
-    this.form.addEventListener('submit', e => { e.preventDefault(); if (this.send({ type: 'chat', text: this.input.value }) && this.input.value.trim()) this.input.value = ''; });
+    this.quick=document.createElement('select');this.quick.setAttribute('aria-label','Choose a message');
+    for(const phrase of KingdomRoutes.phrases)this.quick.add(new Option(phrase,phrase));
+    this.quick.hidden=true;this.form.prepend(this.quick);
+    this.form.addEventListener('submit', e => { e.preventDefault(); if (this.send({ type: 'chat', text: this.quick.hidden?this.input.value:this.quick.value }) && this.input.value.trim()) this.input.value = ''; });
     this.panel.querySelector('#online-toggle').onclick = e => {
       const body = this.panel.querySelector('#online-body'); body.hidden = !body.hidden;
       e.target.textContent = body.hidden ? 'Show chat' : 'Hide chat'; e.target.setAttribute('aria-expanded', String(!body.hidden));
@@ -40,7 +43,7 @@ class SquishyOnline {
   }
   disconnect() {
     this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
-    this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
+    this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
   }
   join(selection) {
@@ -61,12 +64,13 @@ class SquishyOnline {
       if (!current()) return;
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
       if (msg.type === 'joined') {
-        clearTimeout(this.joinTimer); this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
+        clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
         if (this.code) this.selection = { ...this.selection, mode: 'private', code: this.code };
         this.panel.querySelector('#online-invite').hidden = !this.code;
         this.setStatus(msg.public ? 'Public room · connected' : `Friends room · ${this.code}`);
         this.line('Connected. Walk around to meet other players.'); this.send({ type: 'state', ...this.state() });
       } else if (msg.type === 'snapshot') {
+        this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));
         this.setStatus(`${this.code ? 'Friends room' : 'Public room'} · ${msg.players.length} online`);
       } else if (msg.type === 'chat') {

@@ -1,3 +1,4 @@
+import { parkState, signUp } from './park.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -9,6 +10,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
+for(const name of ['city','routes'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, max) : '';
@@ -73,7 +75,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         }
         if (!room) { send(ws, { type: 'error', message: 'Room not found. Ask your friend for a new invite.' }); return; }
         if (room.players.size >= maxPlayers) { send(ws, { type: 'error', message: 'Room is full.' }); return; }
-        ws.player = { id: ws.id, name: clean(msg.name, 20) || 'Mochi', x: 400, y: 505, avatar: {}, scene: 'world', moving: false };
+        ws.player = { id: ws.id, name: room.public ? 'Jelly '+ws.id.slice(0,5) : clean(msg.name, 20) || 'Mochi', x: 400, y: 505, avatar: {}, scene: 'world', moving: false };
         ws.room = room; room.players.add(ws);
         send(ws, { type: 'joined', id: ws.id, code: room.public ? null : room.id, public: room.public });
         broadcast(room, { type: 'arrived', id: ws.id, name: ws.player.name });
@@ -81,15 +83,18 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return;
         ws.player.x = Math.max(14, Math.min(1146, msg.x));
         ws.player.y = Math.max(14, Math.min(1546, msg.y));
-        ws.player.scene = typeof msg.scene==='string' && /^(world|house(?:[0-9]|10))$/.test(msg.scene) ? msg.scene : 'inside';
+        ws.player.scene = typeof msg.scene==='string' && /^(world|park[0-5]|house(?:[0-9]|10))$/.test(msg.scene) ? msg.scene : 'inside';
         ws.player.moving = msg.moving === true;
         ws.player.squish = msg.squish === true;
         const source = msg.avatar && typeof msg.avatar === 'object' ? msg.avatar : {};
         ws.player.avatar = Object.fromEntries(Object.entries(avatarMax).map(([key, max]) => [key, integer(source[key], max)]));
+        parkState(ws.room,ws.player,msg,now,integer);
+      } else if(msg.type==='race'&&ws.room){
+        signUp(ws.room,ws.player,now);
       } else if (msg.type === 'chat' && ws.room) {
         if (now - ws.lastChat < 1000) { send(ws, { type: 'error', message: 'Please wait a second between messages.' }); return; }
         const text = clean(msg.text, 160);
-        if (!text) return;
+        if (!text || (ws.room.public&&!globalThis.KingdomRoutes.phrases.includes(text))) return;
         ws.lastChat = now;
         broadcast(ws.room, { type: 'chat', id: ws.id, name: ws.player.name, text });
       }
@@ -98,7 +103,12 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   const tick = setInterval(() => {
     for (const [id, room] of rooms) {
       if (!room.players.size) { if (Date.now() - room.emptySince > roomTTL) rooms.delete(id); continue; }
-      broadcast(room, { type: 'snapshot', players: [...room.players].map(ws => ws.player) });
+      for(const park of Object.values(room.parks||{})){
+        if(park.race)for(const id of Object.keys(park.race.runners)){
+          if(![...room.players].some(ws=>ws.id===id&&room.parks[ws.player.scene]===park))delete park.race.runners[id];
+        }
+      }
+      broadcast(room, { type: 'snapshot', parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
     }
   }, 100);
   const heartbeat = setInterval(() => {
