@@ -13,12 +13,20 @@ let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=fa
 let width=0,height=0, held=false, lastSound=0;
 const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[];
 const follow=new T.Vector3(16,0,20.2), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const grainData=new Uint8Array(64*64);for(let i=0;i<grainData.length;i++)grainData[i]=110+((i*73+(i*i*17))%70);
-const grain=new T.DataTexture(grainData,64,64,T.RedFormat);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(5,5);grain.needsUpdate=true;
+// Tileable woven loops: a shared neutral albedo and height map, tinted per toy.
+const fabricCanvas=document.createElement('canvas');fabricCanvas.width=fabricCanvas.height=256;
+const fabricContext=fabricCanvas.getContext('2d');fabricContext.fillStyle='#d9d5ce';fabricContext.fillRect(0,0,256,256);
+for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){
+  const offset=(y/8%2)*4;
+  fabricContext.strokeStyle='#a8a49e';fabricContext.lineWidth=2;fabricContext.beginPath();fabricContext.ellipse(x+offset,y+4,2.3,3.3,.28,0,Math.PI*2);fabricContext.stroke();
+  fabricContext.strokeStyle='#f5f0e8';fabricContext.lineWidth=1.2;fabricContext.beginPath();fabricContext.ellipse(x+offset-1,y+3,1.4,2.6,.28,Math.PI,Math.PI*2);fabricContext.stroke();
+}
+const grain=new T.CanvasTexture(fabricCanvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(2,2);grain.anisotropy=4;
+const fabric=grain.clone();fabric.colorSpace=T.SRGBColorSpace;fabric.needsUpdate=true;
 const canvas=document.createElement('canvas'); canvas.id='world3d'; canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Three-dimensional Squishy Kingdom with plush characters, rounded toy buildings and gardens');
 function mat(color, plush=false) {
   const key=color+':'+plush;
-  if(!materials.has(key)) materials.set(key,new T.MeshPhysicalMaterial({color,roughness:plush?.88:.62,metalness:0,sheen:plush?1:0,sheenRoughness:.85,sheenColor:new T.Color(color).lerp(new T.Color('#fff3e8'),.5),clearcoat:plush?0:.12,clearcoatRoughness:.55,bumpMap:plush?grain:null,bumpScale:plush?.012:0}));
+  if(!materials.has(key)) materials.set(key,new T.MeshPhysicalMaterial({color,roughness:plush?.97:.62,metalness:0,sheen:plush?1:0,sheenRoughness:.85,sheenColor:new T.Color(color).lerp(new T.Color('#fff3e8'),.5),clearcoat:plush?0:.12,clearcoatRoughness:.55,map:plush?fabric:null,bumpMap:plush?grain:null,bumpScale:plush?.045:0}));
   return materials.get(key);
 }
 function mesh(parent,geo,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,plush=false) {
@@ -84,6 +92,14 @@ function plush(appearance={},color='#efb4cf') {
     ball(body,color,0,.45,-.59,.24,.24,.23,true);
   }
   // Small seams catch the light, rather than making the plush look like hard plastic.
+  core.material=mat(color,true);
+  // Raised embroidered panel seam follows the stuffed body's surface.
+  if(![5,8].includes(kind)){
+    const points=[];for(let i=0;i<=32;i++){const a=i*Math.PI*2/32;points.push(new T.Vector3(Math.cos(a)*.49,.78+Math.sin(a)*.59,.43));}
+    mesh(body,new T.TubeGeometry(new T.CatmullRomCurve3(points,true),48,.013,5,true),new T.Color(color).lerp(new T.Color('#fff0df'),.45).getStyle());
+    const tag=box(body,'#fff0df',.7,.38,0,.19,.25,.055,.025);tag.rotation.z=-.25;
+    box(body,'#ad819c',.715,.39,.035,.07,.09,.015,.008);
+  }
   core.userData.plush=true;outer.userData={body,spring:0,velocity:0,lastX:null,lastZ:null,signature:JSON.stringify(appearance),moving:false};
   return outer;
 }
@@ -103,11 +119,12 @@ function updateActor(a,x,z,moving,squeeze,dt,time) {
   const dx=d.lastX==null?0:x-d.lastX,dz=d.lastZ==null?0:z-d.lastZ;d.lastX=x;d.lastZ=z;
   a.position.set(x,0,z);
   if(d.moving&&!moving&&!reduced)d.velocity+=1.25;
-  const target=squeeze?.38:0;
-  d.velocity+=(target-d.spring)*120*dt;d.velocity*=Math.exp(-10*dt);d.spring+=d.velocity*dt;
+  const target=squeeze?.48:0;
+  d.velocity+=(target-d.spring)*105*dt;d.velocity*=Math.exp(-8.5*dt);d.spring+=d.velocity*dt;
   const gait=moving&&!reduced?Math.sin(time*13):0, breath=reduced?0:Math.sin(time*2.3)*.018;
   const squash=d.spring+Math.max(0,-gait)*.065;
-  body.scale.set(1+squash*.52-breath*.3,1-squash+breath,1+squash*.45);
+  const heightScale=Math.max(.42,1-squash+breath),widthScale=1/Math.sqrt(heightScale);
+  body.scale.set(widthScale,heightScale,widthScale);
   body.position.y=moving&&!reduced?Math.max(0,gait)*.13:0;
   body.rotation.z=moving&&!reduced?Math.sin(time*6.5)*.055:0;
   if(Math.abs(dx)+Math.abs(dz)>.002){const targetYaw=Math.atan2(dx,dz);let diff=targetYaw-body.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));body.rotation.y+=diff*Math.min(1,dt*10);}
@@ -132,7 +149,7 @@ function building(b,i) {
   }
   const h=b.ti!=null?3.4:2.6;
   box(g,'#ded0b7',0,.14,0,w+.36,.28,d+.36,.25);
-  box(g,b.c,0,h/2+.2,0,w,h,d,.42);
+  box(g,b.c,0,h/2+.2,0,w,h,d,.65);
   box(g,'#fff0d3',0,.45,d/2+.02,w,.35,.17,.08);
   const roofColor=['#ae7f9b','#9185ad','#b87f98','#aa8b63'][i%4];
   const roofGeo=new T.CylinderGeometry(1,1,w+.65,24,1,false,0,Math.PI);roofGeo.rotateZ(Math.PI/2);
@@ -166,6 +183,15 @@ function building(b,i) {
   // Padded striped awning, scalloped valance and raised corner piping.
   for(let k=0;k<5;k++){const c=k%2?'#fff0d3':roofColor;const awning=box(g,c,(k-2)*.34,2.22,d/2+.52,.35,.17,.85,.075);awning.rotation.x=.13;ball(g,c,(k-2)*.34,2.12,d/2+.93,.18,.13,.1);}
   for(const side of [-1,1]){box(g,'#fff0d3',side*(w/2-.08),h/2+.22,d/2+.025,.16,h-.22,.17,.07);box(g,'#ddc9ad',side*.85,.28,d/2+.78,.22,.38,.24,.08);ball(g,'#f5dfad',side*.85,.55,d/2+.78,.16);}
+  // Blanket stitches around the facade make the whole house read as a sewn toy.
+  const thread=new T.Color(b.c).lerp(new T.Color('#fff7e3'),.65).getStyle();
+  for(const side of [-1,1])for(let k=0;k<10;k++){
+    const stitch=box(g,thread,side*(w/2-.19),.55+k*(h-.6)/10,d/2+.09,.16,.035,.04,.012);stitch.rotation.z=side*.4;
+  }
+  for(let k=0;k<Math.ceil(w/.24);k++)box(g,thread,-w/2+.2+k*.24,.48,d/2+.12,.035,.13,.04,.01);
+  // Felt applique hearts on side panels, with padded button centres.
+  for(const side of [-1,1]){ball(g,roofColor,side*(w/2+.02),1.55,0,.065,.42,.42,true);ball(g,'#fff0d3',side*(w/2+.09),1.55,0,.04,.12,.12,true);}
+  g.traverse(o=>{if(o.isMesh)o.material=mat('#'+o.material.color.getHexString(),true);});
   const sign=label(b.n);sign.position.set(0,h+2,d/2+.2);sign.scale.set(Math.min(w+.3,5.6),.85,1);g.add(sign);
   // Cloth pennant and a little rounded canopy make each doorway easy to spot.
   box(g,'#a58b79',-w*.5+.4,h+1,0,.055,1.7,.055,.01);
