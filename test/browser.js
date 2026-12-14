@@ -47,7 +47,7 @@ try {
   await b.waitForFunction(() => LB.p.some(p => p.label === 'Alice' && p.squish));
   await a.mouse.up(); await a.waitForFunction(() => Math.abs(Squishy3D.diagnostics.localSquash) < .035);
   await a.evaluate(() => { WS.p.x=400; WS.p.y=450; WS.vx=WS.vy=0; });
-  await a.keyboard.down('ArrowUp'); await a.waitForFunction(() => WS.p.y < 447); await a.keyboard.up('ArrowUp');
+  await a.keyboard.down('ArrowUp'); await a.waitForFunction(() => WS.p.y < 447); await a.waitForFunction(() => Squishy3D.diagnostics.buildingSquash > .025); await a.keyboard.up('ArrowUp');
   assert.ok(await a.evaluate(() => WS.p.y >= 444), '3D building collision follows existing world geometry');
   await a.waitForFunction(() => WS.near?.n.includes('League'));
   await a.locator('#wgo').click(); await a.waitForFunction(() => tab === 'hall');

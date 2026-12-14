@@ -11,7 +11,7 @@ const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
 let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=false, frame=0, last=0, zoom=1.08;
 let width=0,height=0, held=false, lastSound=0;
-const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[];
+const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[], softBuildings=[];
 const follow=new T.Vector3(16,0,20.2), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tileable woven loops: a shared neutral albedo and height map, tinted per toy.
 const fabricCanvas=document.createElement('canvas');fabricCanvas.width=fabricCanvas.height=256;
@@ -128,7 +128,12 @@ function updateActor(a,x,z,moving,squeeze,dt,time) {
   body.position.y=moving&&!reduced?Math.max(0,gait)*.13:0;
   body.rotation.z=moving&&!reduced?Math.sin(time*6.5)*.055:0;
   if(Math.abs(dx)+Math.abs(dz)>.002){const targetYaw=Math.atan2(dx,dz);let diff=targetYaw-body.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));body.rotation.y+=diff*Math.min(1,dt*10);}
-  body.children.forEach(o=>{if(o.userData.foot)o.position.y=.18+Math.max(0,gait*o.userData.foot)*.1;if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+(reduced?0:gait*.08+d.velocity*.045));if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38+(reduced?0:gait*.1-d.spring*.6));});
+  const speed=Math.min(1,Math.hypot(dx,dz)/Math.max(dt,.001)/5);
+  const flopTarget=reduced?0:gait*.24+Math.min(2,Math.max(-2,d.velocity))*.17;
+  d.flopVelocity=(d.flopVelocity||0)+((flopTarget-(d.flop||0))*65-(d.flopVelocity||0)*5.5)*dt;
+  d.flop=(d.flop||0)+d.flopVelocity*dt;
+  body.rotation.x=reduced?0:Math.sin(time*6.5)*speed*.055;
+  body.children.forEach(o=>{if(o.userData.foot)o.position.y=.18+Math.max(0,gait*o.userData.foot)*.1;if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+(reduced?0:d.flop));if(o.userData.ear)o.rotation.x=reduced?0:-d.flop*.7;if(o.userData.arm)o.rotation.x=reduced?0:d.flop*.8;if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38+(reduced?0:-d.flop*.85-d.spring*.6));});
   d.tag.position.y=2.65-d.spring*.45;d.moving=moving;d.squeezing=!!squeeze;
 }
 function tree(x,z,s=1,pink=false) {
@@ -196,6 +201,8 @@ function building(b,i) {
   // Cloth pennant and a little rounded canopy make each doorway easy to spot.
   box(g,'#a58b79',-w*.5+.4,h+1,0,.055,1.7,.055,.01);
   const flag=box(g,i%2?'#ba89ac':'#ac9bc4',-w*.5+.78,h+1.5,0,.7,.4,.06,.05);flag.rotation.z=-.08;
+  const toy={group:g,building:b,compression:0,velocity:0,leanX:0,leanZ:0,touching:false};softBuildings.push(toy);
+  g.traverse(o=>{if(o.isMesh)o.userData.toy=toy;});
   landmarks.push({group:g,building:b,sign});
 }
 function crystalsAt(x,z,count=3){
@@ -205,15 +212,15 @@ function crystalsAt(x,z,count=3){
 }
 function bakeStatic() {
   root.updateMatrixWorld(true);const batches=new Map(),remove=[];
-  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;let ancestor=o;while(ancestor){if(ancestor.userData.dynamic)return;ancestor=ancestor.parent;}const owner=o.userData.fadeBuilding;const key=o.material.uuid+(owner?':'+owner.k:'');
-    if(!batches.has(key))batches.set(key,{material:owner?o.material.clone():o.material,geometries:[],owner});
-    let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);
+  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;let ancestor=o;while(ancestor){if(ancestor.userData.dynamic)return;ancestor=ancestor.parent;}const owner=o.userData.fadeBuilding;const toy=o.userData.toy;const key=o.material.uuid+(owner?':'+owner.k:'')+(toy?':toy'+toy.group.id:'');
+    if(!batches.has(key))batches.set(key,{material:owner?o.material.clone():o.material,geometries:[],owner,toy});
+    let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(toy)g.applyMatrix4(toy.group.matrixWorld.clone().invert());
     // Align attributes across rounded boxes, spheres and cylinders before merging.
     for(const name of Object.keys(g.attributes))if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
     batches.get(key).geometries.push(g);remove.push(o);
   });
   for(const o of remove)o.parent.remove(o);
-  for(const {material,geometries,owner} of batches.values()){const merged=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!merged)continue;const m=new T.Mesh(merged,material);m.castShadow=true;m.receiveShadow=true;scene.add(m);if(owner){material.transparent=true;fadingRoofs.push({mesh:m,bounds:new T.Box3().setFromObject(m)});}}
+  for(const {material,geometries,owner,toy} of batches.values()){const merged=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!merged)continue;const m=new T.Mesh(merged,material);m.castShadow=true;m.receiveShadow=true;(toy?toy.group:scene).add(m);if(owner){material.transparent=true;fadingRoofs.push({mesh:m,bounds:new T.Box3().setFromObject(m)});}}
 }
 function environment(d) {
   root=new T.Group();scene.add(root);
@@ -351,7 +358,17 @@ function render(d) {
   camera.left=-span*w/h/2;camera.right=span*w/h/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();
   camera.position.set(follow.x+7.2,18,follow.z+20.5);camera.lookAt(follow.x,0,follow.z-1.2);camera.updateMatrixWorld();
   const focus=vec.set(px,.9,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
-  for(const roof of fadingRoofs){const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
+  for(const t of softBuildings){
+    const b=t.building,left=b.x/U,right=(b.x+b.w)/U,top=b.y/U,bottom=(b.y+b.h)/U;
+    const qx=Math.max(left,Math.min(right,px)),qz=Math.max(top,Math.min(bottom,pz)),nx=qx-px,nz=qz-pz,dist=Math.hypot(nx,nz);
+    const pushing=d.canPlay&&dist<.72&&dist>.001&&((d.intent?.x||0)*nx+(d.intent?.z||0)*nz)>.04;
+    if(pushing&&!t.touching&&!reduced){t.velocity+=1.55;t.leanX=nz/dist;t.leanZ=-nx/dist;}
+    t.touching=pushing;
+    const target=pushing&&!reduced?.075:0;t.velocity+=((target-t.compression)*95-t.velocity*8)*dt;t.compression+=t.velocity*dt;
+    const c=reduced?0:t.compression;t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
+    t.group.updateMatrixWorld(true);
+  }
+  for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
   sunlight.position.set(follow.x-9,27,follow.z+13);shadowTarget.position.set(follow.x,0,follow.z);shadowTarget.updateMatrixWorld();
   // Ground rings give a soft, tactile response without changing the coin economy.
   if(isHeld&&frame%12===0&&!reduced){
@@ -365,4 +382,4 @@ function render(d) {
 }
 function project(x,y,elevation=0){if(!camera)return null;const p=new T.Vector3(x/U,elevation,y/U).project(camera);const r=stage.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
 function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(!ray.ray.intersectPlane(groundPlane,vec))return null;return{x:vec.x*U,y:vec.z*U};}
-window.Squishy3D={render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
