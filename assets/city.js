@@ -17,16 +17,21 @@ const parkTasks=[
   [[185,615,'Pearl'],[510,510,'Pearl'],[615,390,'Pearl'],[185,185,'Lighthouse']],
   [[615,390,'Launch ring',1],[185,390,'Launch ring',1],[185,185,'Star dome']],
   [[290,290,'Glow 1'],[510,290,'Glow 2'],[510,510,'Glow 3'],[295,520,'Glow 4'],[185,185,'Elder tree']],
-  [[615,185,'Winding key'],[185,185,'Bell tower']],
-  [[185,615,'Mailbag'],[185,185,'Sky dock']],
-  [[510,510,'Water crystal'],[185,185,'Sun garden']]
+  [[615,185,'Winding key'],[295,185,'Bell tower gate']],
+  [[185,615,'Mailbag'],[295,185,'Sky dock gate']],
+  [[510,510,'Water crystal'],[295,185,'Garden gate']]
 ];
 const rides=['Walk','Jelly convertible','Hover pudding','Slime ski','Hamster ball'];
 const finishes=['#ff597b','#5fcbff','#ffcb41','#ac83fe','#47efd0'];
 const stations=['Plaza pop','Moon beats','Jelly jazz','Quiet'];
 const tunes=[[72,76,79,84,83,79,76,74,72,74,76,79,81,79,76,74],[57,0,69,72,0,76,74,0,64,0,67,71,72,0,69,0],[67,70,72,0,75,74,72,0,67,70,74,77,75,74,0,70]];
 
-const cityTune=i=>tunes[passport[4]]?.[i%16]||0;
+function cityTune(i){
+  const zone=expedition.zone,melody=tunes[passport[4]];
+  if(!melody)return 0;
+  const note=melody[(i*(zone===6?3:1)+zone*2)%16];
+  return note?note+[0,5,-5,2,-7,-3,7,4,-2][zone]:0;
+}
 const nearby=(p,q,r=39)=>Math.hypot(p.x-q[0],p.y-q[1])<r;
 const {course:lap,pillows:blocks}=KingdomRoutes;
 function familyBlocked(){try{return !!localStorage.sqFamily}catch{return false}}
@@ -73,13 +78,16 @@ function trailMap(t){
   </svg>`;
 }
 function cityMenu(){
-  if(A||KG.on||DLG)return;
+  if(room||A||KG.on||DLG)return;
   busy=true;WS.k={};destination=null;
   const t=expedition,i=t?.zone??0,zone=parks[i];
   const allies=t&&ONLINE.code?LB.p.filter(p=>p.scene==="world"&&p.zone===t.zone&&p.share&&nearby(here(),[p.tx,p.ty],80)):[];
   modal(`<h2>${zone[0]}</h2><p class="tripLevel">Level ${parkLevel()} · ${kingdomXP()} XP · ${passport[1].toString(2).split('1').length-1}/${parks.length} stamps</p>
   <p><b>${zone[1]}</b> · ${zone[2]}</p>
-  ${t?`<div class="parkActions">
+  ${t?`<h3>${KingdomRoutes.styles[i][4]} Indoor adventures</h3>
+    <p class="routeCaption">Choose a building to go inside, or walk up to its gold step and press E.</p>
+    <div class="parkActions venueList" style="--street:${KingdomRoutes.styles[i][0]};--local:${zone[3]}">${t.lots.map(([,,name],lot)=>`<button onclick="visitVenue(${lot})">${venueWon(i,lot)?'★ ':''}${name}<br><small>${venues[i][lot][0]}</small></button>`).join('')}</div>
+  <div class="parkActions">
     <button onclick="closeModal()">Continue</button>
     <button onclick="garage()">Garage</button>
     <button onclick="joinLap()">${ONLINE.connected?'Join race':'Time trial'}</button>
@@ -123,7 +131,7 @@ function homeKit(){
     <div class="parkActions">${['No pet','Bunny','Kitten','Star puff'].map((pet,i)=>`<button ${parkLevel()<i*2?'disabled':''} onclick="expedition.pet=passport[5]=${i};homeKit()">${passport[5]===i?'✓ ':''}${pet} ${i?'· Lv '+i*2:''}</button>`).join('')}
     ${['Garden','Lanterns','Chimney','Fence','Pool','Royal crest'].map((name,i)=>`<button ${parkLevel()<i*2+1?'disabled':''} onclick="expedition.furniture=passport[7]^=1<<${i};homeKit()">${passport[7]>>i&1?'✓ ':''}${name} · Lv ${i*2+1}</button>`).join('')}</div>
     ${finishes.slice(0,4).map((c,i)=>`<button class="swatch" style="background:${c}" aria-label="Cottage color ${i+1}" onclick="expedition.house=passport[6]=${i};homeKit()">${passport[6]===i?'✓':''}</button>`).join('')}
-    <button class="x-btn" onclick="parkSpot(185,615);saveNow();closeModal()">Visit cottage</button>`);
+    <button class="x-btn" onclick="if(!room)parkSpot(185,615);saveNow();closeModal()">${room?'Done':'Visit cottage'}</button>`);
 }
 function parkSpot(x,y){
   const t=expedition;Object.assign(t.p,{x,y});t.vx=t.vy=t.z=t.vz=0;t.passenger=destination=null;WS.k={};
@@ -261,7 +269,13 @@ function driveStep(dx,dy){
     if(t.spring>0)t.spring--;
     t.props.forEach((q,i)=>{
       if(nearby(p,q,24)&&(!t.bumps[i]||t.frame-t.bumps[i]>45)){
-        t.bumps[i]=t.frame;snd('pop');if(t.zone===3)t.boost=24;
+        t.bumps[i]=t.frame;
+        if(t.zone===6||t.zone===5){
+          const hz=(t.zone===6?330:440)*[1,1.125,1.25,1.5,1.875][i%5];
+          if(!muted&&actx)tone(actx.currentTime,hz,hz,.48);
+        }else snd('pop');
+        if(t.zone===3)t.boost=24;
+        if(t.zone===7&&!t.z&&!roadPlan){t.vz=6;snd('boing')}
       }
     });
     if(WS.mv&&t.frame%3===0){t.trail.unshift([p.x,p.y,t.z]);if(t.trail.length>13)t.trail.pop()}
@@ -272,11 +286,11 @@ function driveStep(dx,dy){
   if(parkLevel()>=12&&t.ride===2&&window.Squishy3D?.held){t.vz=0;t.z=Math.min(90,t.z+3)}
   const options=[
     ...(t.pausedChallenge&&t.mode==="quest"?[[t.goal,t.theme[1],()=>cityChallenge(t)]]:[]),
-    [[615,185],'Rescue pals',rescue],[[615,615],'Garage',garage],[[185,615],'My cottage',homeKit],
+    ...t.lots.map(([x,y,name],i)=>[[x,y<400?182:615],'Enter '+name,()=>enterVenue(i)]),
     [[400,400],'Build fort',fortQuest],[[400,615],'Race',joinLap],
     [[400,185],'World map',worldGuide]
   ];
-  const action=options.find(([q])=>nearby(p,q,53));
+  const action=options.find(([q])=>nearby(p,q,55));
   const [n,go]=action&&t.mode!=='race'&&t.mode!=='chase'?action.slice(1):
     [t.ride?'Hop off':'Borrow ride',()=>{t.ride=t.ride?0:passport[2]||1;t.share=false;snd('boing')}];
   WS.near={n,go};$('wgo').disabled=false;if($('wgo').textContent!==n)$('wgo').textContent=n;
@@ -286,7 +300,8 @@ function drawTrip(){
   if(!w||!h)return;
   const sc=Math.min(w,h)/490;
   WS.cam=[t.p.x-w/2/sc,t.p.y-h/2/sc,sc];
-  c.fillStyle='#a5daff';c.fillRect(0,0,w,h);
+  const [street,facade,trim,sky,icon]=KingdomRoutes.styles[t.zone];
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
   c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-t.p.x,-t.p.y);
   function tile(x,y,w,h,r,color){
     c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
@@ -296,15 +311,19 @@ function drawTrip(){
   for(let i=0;i<28;i++){
     const x=i<14?i%2?25:775:42+(i%14)*54,y=i<14?42+i*54:i%2?25:775;
     const g=atlasRoads.global(t.zone,{x,y});if(atlasRoads.onRoad(g.x,g.y))continue;
-    tile(x-21,y-10,42,38,16,'#65376b55');tile(x-21,y-22,42,41,17,finishes[i%5]);
-    tile(x-14,y-16,19,8,5,'#ffffff88');
+    tile(x-21,y-10,42,38,16,'#65376b55');tile(x-21,y-22,42,41,17,facade);
+    c.font='25px sans-serif';c.textAlign='center';c.fillStyle=trim;c.fillText(icon,x,y+7);
   }
   c.lineJoin='round';c.lineWidth=103;c.strokeStyle='#fff0cc';c.strokeRect(185,185,430,430);
-  c.strokeStyle='#7766ae';c.lineWidth=90;c.strokeRect(185,185,430,430);
+  c.strokeStyle=street;c.lineWidth=90;c.strokeRect(185,185,430,430);
   c.setLineDash([18,14]);c.lineWidth=4;c.strokeStyle='#fff4bb';c.strokeRect(185,185,430,430);c.setLineDash([]);
   c.textAlign='center';c.font='600 20px Fredoka';
   t.lots.forEach(([x,y,name],i)=>{
     tile(x-72,y-38,144,86,14,'#823f7e');tile(x-72,y-45,144,84,14,i===3?finishes[t.house]:t.theme[4]);
+    const dir=i<2?1:-1;
+    tile(x-19,y+dir*41-10,38,20,4,'#643858');
+    tile(x-25,y+dir*55-5,50,10,4,'#ffbe29');
+    c.fillStyle=trim;c.fillText(icon,x,y-24);
     tile(x-73,y-20,146,32,12,'#fff8eb');c.fillStyle='#562956';c.fillText(name,x,y+3,136);
   });
   for(const x of [185,615]){

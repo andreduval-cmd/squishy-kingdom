@@ -96,7 +96,7 @@ function resumeWorld(){
 }
 function journeySave(){
   const p=here();
-  return [Math.round(p.x),Math.round(p.y),rideState().ride,...routeSteps,personalLights].join('-');
+  return [Math.round(p.x),Math.round(p.y),rideState().ride,...routeSteps,personalLights,indoorWins].join('-');
 }
 function worldChart(){
   const p=here();
@@ -119,6 +119,7 @@ function worldGuide(){
   const friends=ONLINE.code?LB.p.filter(u=>u.share&&u.scene==='world'&&nearby(p,[u.tx,u.ty],80)):[];
   modal(`<h2>${regionName(zoneNow())}</h2>
     <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/${parks.length} stamps</p>
+    <p class="routeCaption">Indoor adventures · ${indoorWins.toString(2).replace(/0/g,'').length} / 36</p>
     <progress max="100" value="${xp%100}" aria-label="Progress to next level"></progress>
     ${worldChart()}
     <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Choose a route to follow the roads. Steer or tap the ground to take over.</p>

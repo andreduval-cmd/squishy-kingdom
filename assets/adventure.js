@@ -21,6 +21,7 @@ function toggleGuide(){
 $('mute').addEventListener('click',()=>window.speechSynthesis?.cancel());
 function mission(){
   $('city').hidden=!!room;
+  if(room?.venue){$("mission").textContent=room.hint;return}
   if(expedition)return tripHint();
   $('mission').textContent=room ? room.b.n+' · '+room.hint :
     starsWon===6?'★ 6/6 · Star keeper':`★ ${starsWon}/6 · ${BLD[trail[starsWon]].n} ›`;
@@ -80,13 +81,17 @@ function enterHouse(b){
   roomHint(kind===0?'Walk to each gold star':kind===1?'Step on bells '+room.notes.map(n=>n+1).join(' · '):'Push the moon into the gold goal',true);
 }
 function leaveHouse(){
+  const wasVenue=room?.venue;
   room=null;destination=null;WS.k={};WS.vx=WS.vy=0;WS.near=null;
   $('map').textContent='🗺️ Map';$('wgo').disabled=true;$('wgo').textContent='Find a door';
-  window.speechSynthesis?.cancel();mission();
+  window.speechSynthesis?.cancel();
+  if(wasVenue){regionUI();window.Squishy3D?.resetLook();return}
+  mission();
 }
 function finishHouse(){
   const r=room;
   if(r.done)return;
+  if(r.venue)return finishVenue(r);
   r.done=true;
   const earned=starsWon===r.level;
   if(earned)starsWon++;
@@ -107,6 +112,7 @@ function stepHouse(){
   WS.mv=Math.hypot(x-p.x,y-p.y)>.05; WS.t++; r.frame++;
   if(WS.mv){p.ph+=.25;if(WS.t%16===0)snd('step')}
   if(r.done)return;
+  if(r.venue&&r.kind!==2)return stepVenue(r);
   const pad=pads.findIndex(([a,b])=>Math.hypot(p.x-a,p.y-b)<24);
   if(r.kind===0){
     if(pad===r.lights[r.score]){
@@ -148,8 +154,9 @@ function drawHouse(){
   c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-400,-500);
   c.fillStyle=room.b.c;c.fillRect(250,380,300,240);
   c.textAlign='center';c.font='bold 24px sans-serif';c.fillStyle='#53285f';
+  if(room.venue)drawVenue(c,room);
   if(room.kind===2){c.fillStyle='#ffb214';c.fillRect(room.goal-40,380,80,22);c.fillText('🌕',room.ball.x,room.ball.y+9)}
-  else pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
+  else if(!room.venue)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
   for(const u of LB.p)if(u.scene===room.id)drawAv(c,u.tx,u.ty,17,u,u.ph);
   drawAv(c,room.p.x,room.p.y,17,av,room.p.ph);
 }

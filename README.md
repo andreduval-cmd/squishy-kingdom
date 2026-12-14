@@ -12,6 +12,14 @@ Cross a bridge to light it for everyone in your room. First visits give personal
 
 The server and clients use one outdoor coordinate system in `assets/routes.js`. `assets/realm.js` handles movement across regional boundaries, route planning and the world chart. The renderer loads nearby scenery as you approach. Regional races and forts keep their own coordinates. Buildings have separate interiors.
 
+## Inside the nine cities
+
+Each city has two local landmarks, a garage and a cottage. Walk to the gold step and press **E** or tap **Enter**. For direct access, open **Local** and pick a building under **Indoor adventures**. Tap **Adventure** to review instructions or restart. **Exit** or **M** returns you to the street with your ride.
+
+The 36 challenges use nine game types. Deliver a skier to the lodge, light the lighthouse, play the observatory melody, or match gems in the vault. Friends in the same multiplayer room see one another when they enter the same building. Each player solves their own challenge. First clears give 120 XP and 60 coins. Replays give 30 XP and 15 coins.
+
+Version 20 saves each completed adventure and the outdoor return point. Unfinished indoor rounds restart on entry. Earlier versions keep their existing progress. Challenge definitions live in `assets/venues.js` and city art in `src/localArt.js`. Run `npm run build` after changing the 3D source.
+
 ## Southern cities
 
 Follow the gold arrow to a key and set three clock times in Clockwork City. Catch five flying letters in Cloud Harbor, with an option to pause the wind. Find four matching pairs in Sunstone Oasis. Each first victory earns a stamp, 300 XP and 150 coins. Use **Restart trail** on the local map to play again.

@@ -1,3 +1,4 @@
+import { checkVenues } from './venues.js';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { createGameServer } from '../server/index.js';
@@ -107,6 +108,14 @@ try {
     await a.waitForFunction(i=>ONLINE.parks.park0.fort>>i&1,i);
   }
   await b.waitForFunction(()=>ONLINE.parks.park0.fort===15);
+  for(const page of [a,b])await page.evaluate(()=>{startTrip(8,true);parkSpot(615,182);wstep()});
+  await a.click('#wgo');
+  await b.keyboard.press('e');
+  await a.waitForFunction(()=>room?.id==='venue8-0'&&allPeers().some(p=>p.scene===room.id));
+  await b.waitForFunction(()=>room?.id==='venue8-0'&&allPeers().length===1);
+  await b.click('#map');
+  await a.waitForFunction(()=>!allPeers().length);
+  await a.keyboard.press('m');
   for(const page of [a,b])await page.evaluate(()=>{endTrip();closeModal()});
   // Mobile layout and save reload.
   await b.bringToFront();
@@ -271,6 +280,9 @@ try {
   });
   assert.equal(await restoredPage.evaluate(()=>{applyCode(encode());return passport[1]}),511);
   console.log('PASS: shared rides, collaborative fort, nine travel stamps and three rescue circuits.');
+  await restoredPage.evaluate(()=>closeModal());
+  assert.equal(await restoredPage.evaluate(checkVenues),2**36-1);
+  console.log('PASS: all 36 indoor adventures, private room presence, exits and v19 saves.');
   assert.deepEqual(errors, []);
   console.log('PASS: independent browsers: 3D rendering, soft squish synchronization, collision/doors, presence, movement, avatars, scenes, safe chat, reconnect, solo, invites, mobile, save reload.');
 } catch(error) {

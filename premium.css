@@ -340,3 +340,9 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .challenge-8{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:6px;font-size:32px}
 .challenge-8 button{aspect-ratio:1;border-radius:10px;font:clamp(24px,9vw,42px)/1 monospace;background:#ffdb94;color:#894b32;border:none;padding:0}
 .challenge-8 button:disabled{background:#77e3ff;color:#00588b}
+#modal .venueList button{
+  background:linear-gradient(145deg,#fff 28%,var(--local));
+  color:#422653;border-color:var(--street);padding:10px 6px;
+}
+#modal .venueList small{display:block;font:500 13px/1.3 Fredoka,sans-serif;margin-top:3px}
+#modal .venueList button:is(:focus-visible,:hover){outline:3px solid var(--street);outline-offset:1px}

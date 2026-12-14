@@ -40,3 +40,16 @@ KingdomRoutes.beacons=function(x,y){
   return this.roads.reduce((mask,[a,b,c,d],i)=>
     Math.hypot(x-(a+c)/2,y-(b+d)/2)<62?mask|(1<<i):mask,0);
 };
+
+// Street, facade, trim, evening sky and local emblem for the map and renderers.
+KingdomRoutes.styles=[
+  ['#6156a0','#fb7196','#ffd357','#977edb','♛'],
+  ['#c75b95','#ffc2de','#ad6ad5','#fd9ab0','🍬'],
+  ['#789ccc','#88b7e8','#356599','#aac1ff','❄'],
+  ['#329fae','#ff9668','#127587','#5f93d8','⚓'],
+  ['#493d89','#8263cc','#53ebed','#261956','✦'],
+  ['#a97750','#aace68','#257658','#325975','🍄'],
+  ['#47716b','#e6944f','#185665','#775072','⚙'],
+  ['#7ca7df','#fff4de','#eb6587','#e4b2f7','☁'],
+  ['#cf8752','#ffbb62','#008581','#e96763','☀']
+];

@@ -1112,7 +1112,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <section class="x-world" id="world" aria-label="World map" hidden>
           <div class="x-stage" id="wstage">
             <button id="city" onclick="if(roadPlan){roadPlan=null;WS.k={}}else worldGuide()">World map</button>
-            <button id="mission" onclick="expedition?cityMenu():journal()"></button>
+            <button id="mission" onclick="room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
             <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, hold Space to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
@@ -1677,7 +1677,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       }
 
 
-      let personalLights=0,routeSteps=Array(9).fill(0),lastPlace=[400,505,0];
+      let indoorWins=0,personalLights=0,routeSteps=Array(9).fill(0),lastPlace=[400,505,0];
       let expedition=null,passport=[0,0,0,0,0,0,0,0];
       let squeezes=0,puzzles=0,starsWon=0,room=null,destination=null;
       function renderHome(){
@@ -1942,7 +1942,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // v13 adds .bossDefeated (older codes count as beaten when the kingdom is already open)
       // v14 adds .swordMask.equippedSword+1.itemCounts (potion-shield-bomb-snack; older codes start empty)
       // v17 appends the travel passport to a v16 six-star save.
-      const encode = () => btoa([19, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave()].join("."));
+      const encode = () => btoa([20, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave()].join("."));
       function showSave() {
         if (rolling || DLG || busy) return;
         busy = true;
@@ -1965,10 +1965,11 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function applyCode(code) {
         {
           const p = atob(code.replace(/\s/g, "")).split(".");
-          const expanded=p[0]==="19";
+          const indoor=p[0]==="20",expanded=indoor||p[0]==="19";
           const journey=expanded||p[0]==="18"?(p[0]="17",p.pop().split("-").map(Number)):[400,505,0,0,0,0,0,0,0,0];
           if(!expanded&&journey.length===10)journey.splice(9,0,0,0,0);
-          if(journey.length!==13||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4160,2905,4,2,3,3,3,2,4,1,1,1,8191][i]))throw 0;
+          if(!indoor)journey.push(0);
+          if(journey.length!==14||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4160,2905,4,2,3,3,3,2,4,1,1,1,8191,2**36-1][i]))throw 0;
           const progress=p[0]==="17"?(p[0]="16",p.pop().split("-").map(Number)):Array(8).fill(0);
           if(progress.length!==8||progress.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>[999999,511,4,4,3,3,3,63][i]))throw 0;
           const stars = p[0]==="16" ? (p[0]="15",p.pop()) : "0";
@@ -2004,7 +2005,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           [look, priv] = ex; sname = ex[2] || sname; setLook(look); setSrv(srv);
           owned = []; uid = 0; sq.forEach(add); newTraders();
           [QS, QM, QK, QR] = qx; if (QS === 2 && shN() < SHD.length) QS = 1; WS.pz = pzHome(); WS.pn = 0; wins = wx[0]; SC = cx[0]; GR = gn; BD = bdx ? bdx[0] || QK : QK ? 1 : 0;
-          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,12);personalLights=journey[12];
+          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,12);personalLights=journey[12];indoorWins=journey[13];
         }
       }
 
@@ -3454,7 +3455,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         p.x = nx; p.y = ny;
       }
       function wstep() {
-        const k = WS.k, p = expedition?.p || room?.p || WS.p;
+        const k = WS.k, p = room?.p || expedition?.p || WS.p;
         let dx = (k.r ? 1 : 0) - (k.l ? 1 : 0), dy = (k.d ? 1 : 0) - (k.u ? 1 : 0);
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         if (window.Squishy3D?.ready) {
@@ -3471,7 +3472,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(r<8 || --destination.life<=0) destination=null;
           else {dx=x/Math.max(16,r);dy=y/Math.max(16,r);}
         }
-        if(expedition)return driveStep(dx,dy);
+        if(expedition&&!room)return driveStep(dx,dy);
         const sp = BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride]; if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
         const sq = window.Squishy3D?.held;
@@ -3517,8 +3518,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         ["🧘 ASMR",665,780],["🍬 Candy",140,1020],["🟢 Slime",660,1020],["🧗 Climb",400,730]
       ];
       function showMap(){
-        if(expedition)return cityMenu();
         if(room)return leaveHouse();
+        if(expedition)return cityMenu();
         if(busy||DLG||A||KG.on)return;
         busy=true; WS.k={};
         const clues=["Look above the Box Shop.","Go around the hedge in the Woods.","Explore the left side of the maze.","Explore the right side of the maze.","Sail to Shell Island.","Help a gloomy friend below the maze.","Search the shore below the maze."];
@@ -3541,8 +3542,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (window.Squishy3D && window.kingdom3DBridge && Squishy3D.render(kingdom3DBridge.read())) {
           WS.cam = [0, 0, 1]; return;
         }
-        if(expedition)return drawTrip();
         if(room)return drawHouse();
+        if(expedition)return drawTrip();
         const r = devicePixelRatio || 1, st = $("wstage");
         if (wcv.width !== Math.round(st.clientWidth * r) || wcv.height !== Math.round(st.clientHeight * r)) { wcv.width = Math.round(st.clientWidth * r); wcv.height = Math.round(st.clientHeight * r); }
         const cw = wcv.width, ch = wcv.height, sc = cw / (cw / (devicePixelRatio || 1) > 700 ? 640 : 380), vw = cw / sc, vh = ch / sc, p = WS.p, c = wg, t = WS.t;
@@ -4399,7 +4400,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
         read: () => ({ buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
-          expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
+          expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
           boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
@@ -4407,6 +4408,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/realm.js"></script>
     <script src="assets/city.js"></script>
     <script src="assets/adventure.js"></script>
+    <script src="assets/venues.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
   </body>

@@ -1,3 +1,4 @@
+import {landmark} from './localArt.js';
 import {makePark} from './park.js';
 let drawPark,spanNow;
 import * as T from 'three';
@@ -320,7 +321,7 @@ function prepareViews(){
   box(inside,'#9c5f70',16,-.28,20,12.8,.48,10.6);
   for(let i=0;i<12;i++)box(inside,i%2?'#f9dcac':'#ffe8bd',10.5+i,0,20,.99,.13,10);
   const rug=box(inside,'#fabed4',16,.07,20,10.8,.05,8.7);
-  box(inside,'#fff3d5',16,.11,20,10.4,.045,8.3);
+  const floor=box(inside,'#fff3d5',16,.11,20,10.4,.045,8.3);
   for(const z of [15,25])box(inside,'#bc796a',16,.27,z,12.6,.57,.33);
   for(const x of [10,22]){
     box(inside,'#bc796a',x,.28,20,.33,.59,10);
@@ -347,7 +348,10 @@ function prepareViews(){
     const disk=mesh(g,cylinder,['#ff779d','#58dcdc','#ab97ff','#93d972'][i],0,.22,0,.93,.18,.93);
     const number=label(String(i+1),76);number.position.y=1;number.scale.set(.86,.86,1);g.add(number);
     const prize=mesh(g,star,'#ffac00',0,1,0,.55,.55,.55);
-    return {g,disk,number,prize};
+    const token=new T.Group();g.add(token);
+    ball(token,'#ffd041',0,.54,0,.41);
+    for(const dx of [-.13,.13])ball(token,'#45234c',dx,.61,.38,.05,.08,.05);
+    return {g,disk,number,prize,token};
   });
   const enclosure=new T.Group();inside.add(enclosure);
   for(const x of [10,22]){
@@ -360,13 +364,76 @@ function prepareViews(){
   box(enclosure,'#f6d6ba',16,2.2,25,12,4.6,.25);
   box(enclosure,'#9c5167',16,1.5,24.8,2.4,3,.32);
   ball(enclosure,'#ffd687',15.23,1.4,24.53,.14);
-  inside.userData={moon,goal,bells,rug,wall,enclosure};
+  inside.userData={floor,moon,goal,bells,rug,wall,enclosure};
+}
+// Reuse one room shell. Rebuild its exhibits only when the building changes.
+function furnish(r){
+  const data=inside.userData;
+  if(data.venueId===r.id)return;
+  data.venueId=r.id;
+  if(data.exhibit){
+    inside.remove(data.exhibit);
+    data.exhibit.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}});
+    data.exhibit=null;
+  }
+  if(!r.venue){data.floor.material=mat('#fff3d5');return}
+  const group=data.exhibit=new T.Group();inside.add(group);
+  const [street,wall,trim]=KingdomRoutes.styles[r.zone];
+  data.floor.material=mat(new T.Color(r.b.c).lerp(new T.Color('#fff8e7'),.58).getHex());
+  const name=label(r.b.n,310);
+  name.scale.set(3.65,.89,1);name.position.set(16,2.12,15.77);group.add(name);
+  // Inlaid paths, a medallion and a different trim pattern on each floor.
+  mesh(group,cylinder,street,16,.144,20,1.11,.015,1.11);
+  mesh(group,cylinder,wall,16,.156,20,.89,.015,.89);
+  mesh(group,star,'#fff8d5',16,.174,20,.63,.63,.025).rotation.x=-Math.PI/2;
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    const gem=box(group,i%2?trim:wall,16+4.47*Math.cos(a),.15,20+3.63*Math.sin(a),.38,.025,.38);
+    gem.rotation.y=a+r.zone*.28;
+  }
+  for(let i=0;i<4;i++){
+    const x=12.4+i*2.4;
+    box(group,street,x,.15,23.93,1.8,.02,.12);
+    box(group,street,x,.15,16.07,1.8,.02,.12);
+  }
+  for(const side of [-1,1]){
+    const x=16+side*4.82;
+    box(group,trim,x,.48,16,1.36,.86,1.38);
+    const display=new T.Group();group.add(display);
+    display.position.set(x,.9,16);display.scale.setScalar(.66);
+    landmark(display,r.zone,{mesh,box,ball,cylinder,cone,star},wall);
+    for(let j=0;j<3;j++){
+      const z=18.1+j*2.43,edge=16+side*5.67;
+      if(r.lot===2){
+        for(let k=0;k<2;k++)mesh(group,cylinder,'#44305a',edge,.38+k*.45,z,.57,.41,.57);
+        mesh(group,cylinder,'#ffd12a',edge,1.08,z,.35,.11,.35);
+      }else if(r.lot===3){
+        box(group,street,edge,.67,z,.83,1.18,1.92);
+        for(let k=-1;k<=1;k++)box(group,k?trim:wall,edge,1.57,z+k*.46,.7,.79,.36);
+      }else if(r.lot===0){
+        mesh(group,cylinder,trim,edge,.58,z,.45,.92,.45);
+        ball(group,j===1?wall:'#ffbb34',edge,1.24,z,.51);
+      }else{
+        box(group,street,edge,.55,z,.73,1,1.27);
+        mesh(group,star,'#ffbf23',edge,1.45,z,.46,.46,.46);
+      }
+    }
+  }
+}
+function padText(b,text){
+  if(b.text===text)return;
+  b.text=text;
+  const prior=b.number;
+  b.g.remove(prior);prior.material.map.dispose();prior.material.dispose();
+  const sprite=b.number=label(text,Math.max(80,text.length*21+36));
+  sprite.scale.set(Math.max(.92,text.length*.34+.58),.94,1);
+  sprite.position.y=1.18;b.g.add(sprite);
 }
 function decorate(d,now,px,pz){
   const r=d.room;
   outside.visible=!r;inside.visible=!!r;
   scene.background.set(r?'#cea7d9':'#aedff7');
-  sky.visible=first&&!d.expedition;
+  sky.visible=first&&!d.expedition&&!r;
   beacon.visible=!!d.objective;
   if(d.objective){
     const b=d.objective;
@@ -376,13 +443,26 @@ function decorate(d,now,px,pz){
   if(r){
     inside.userData.enclosure.visible=first;
     const {moon,goal,bells,rug,wall}=inside.userData;
-    wall.material=rug.material=mat(r.b.c);
+    furnish(r);
+    wall.material=rug.material=mat(r.venue?KingdomRoutes.styles[r.zone][2]:r.b.c);
+    if(r.venue)scene.background.set(KingdomRoutes.styles[r.zone][3]);
+    moon.material=mat(r.venue?r.accent:'#ff9c4f');
     moon.visible=goal.visible=r.kind===2;
     moon.position.set(r.ball.x/U,.78,r.ball.y/U);
     moon.rotation.x+=r.ball.vy/16;moon.rotation.z-=r.ball.vx/16;
     goal.position.set(r.goal/U,0,15.9);
-    bells.forEach(({g,disk,number,prize},i)=>{
-      g.visible=r.kind===1||(r.kind===0&&r.lights[r.score]===i);
+    bells.forEach((bell,i)=>{
+      const point=r.venue?r.points[i]:[[316,485],[400,427],[484,485],[400,536]][i];
+      if(!point||r.kind===2){bell.g.visible=false;return}
+      padText(bell,r.venue?r.labels[i]:String(i+1));
+      const {g,disk,number,prize}=bell;
+      g.position.set(point[0]/U,0,point[1]/U);
+      disk.material=mat(r.venue?(r.stop?'#ff4455':r.active.includes(i)?'#ffb400':r.type==='sneak'?'#64db80':KingdomRoutes.styles[r.zone][0]):['#ff779d','#58dcdc','#ab97ff','#93d972'][i]);
+      bell.token.visible=r.venue&&(r.active.includes(i)||r.type==='catch'||r.type==='sneak');
+      bell.token.position.y=reduced?0:.11*Math.sin(now*4);
+      if(bell.token.visible)bell.token.children[0].material=mat(r.stop?'#e33541':r.type==='sneak'?'#49c980':'#ffd041');
+      number.position.y=r.venue?1.48:1;
+      g.visible=r.kind===3||r.kind===1||(r.kind===0&&r.lights[r.score]===i);
       prize.visible=!r.kind;number.visible=!!r.kind;
       prize.position.y=reduced?1:1+Math.sin(now*4)*.19;
       prize.quaternion.copy(camera.quaternion);if(!reduced)prize.rotateZ(Math.sin(now*2)*.24);
@@ -490,7 +570,7 @@ function render(d) {
   const px=d.player.x/U,pz=d.player.y/U;
   if(frame===0||Math.hypot(follow.x-px,follow.z-pz)>15)follow.set(px,0,pz);
   else follow.lerp(vec.set(px,0,pz),1-Math.exp(-dt*7));
-  me.visible=!first;
+  me.visible=!first;me.userData.tag.visible=!d.room;
   decorate(d,now,px,pz);
   outside.visible=!d.room&&d.player.x<(first?3100:2020);
   if(!d.room){

@@ -10,7 +10,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['city','routes','realm'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['city','routes','realm','venues'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, max) : '';
@@ -86,7 +86,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
         ws.player.x=Math.max(14,Math.min(world?4160:1146,point.x));
         ws.player.y=Math.max(14,Math.min(world?2905:1546,point.y));
-        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^house(?:[0-9]|10)$/.test(msg.scene)?msg.scene:'inside';
+        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;
         ws.player.squish = msg.squish === true;
