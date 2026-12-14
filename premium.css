@@ -296,3 +296,5 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .pipeBoard button{padding:0;aspect-ratio:1;border:2px solid #452869;background:#a17dcf;border-radius:15px;color:#fff5bd;cursor:pointer}
 .pipeBoard button.flowing{background:#206395;color:#65fff7}
 .pipeBoard svg{display:block;width:100%;stroke:currentColor;stroke-width:18;stroke-linecap:round}
+.at-park .x-whint:not(.x-srvtag){display:none}
+.at-park .x-whint.x-srvtag{top:14px;right:14px;left:auto;max-width:45%}

@@ -90,6 +90,7 @@ function cityMenu(){
   <button class="x-btn ghost" onclick="closeModal()">Close</button>`);
 }
 function endTrip(){
+  $('wstage').classList.remove('at-park');
   expedition=null;WS.near=destination=null;WS.k={};WS.vx=WS.vy=0;
   $('wgo').textContent='Find a door';$('wgo').disabled=true;$('map').textContent='🗺️ Map';
   $('tripArrow').hidden=true;$('tripTools').hidden=true;
@@ -97,6 +98,7 @@ function endTrip(){
 }
 function startTrip(zone){
   if(room)leaveHouse();
+  $('wstage').classList.add('at-park');
   const p={x:400,y:615,ph:0};
   expedition={p,zone,id:'park'+zone,mode:'quest',index:0,ride:passport[2]||1,vx:0,vy:0,z:0,vz:0,
     frame:0,fort:0,cd:0,spring:0,bumps:{},pet:passport[5],house:passport[6],furniture:passport[7],
@@ -283,16 +285,42 @@ function driveStep(dx,dy){
 }
 function drawTrip(){
   const t=expedition,c=wg,w=wcv.width=wcv.clientWidth,h=wcv.height=wcv.clientHeight;
-  const sc=Math.min(w,h)/835;WS.cam=[400-w/2/sc,400-h/2/sc,sc];
-  c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-400,-400);
-  c.fillStyle=t.theme[3];c.fillRect(0,0,800,800);c.lineWidth=96;c.strokeStyle='#fff0cc';c.strokeRect(185,185,430,430);
-  c.textAlign='center';c.font='bold 32px Fredoka';c.fillStyle='#613669';
-  t.lots.forEach(([x,y,name])=>c.fillText(name,x,y));
-  c.fillText('↥',185,390);c.fillText('↥',615,390);c.fillText('Fort '+t.fort.toString(2).replace(/0/g,'').length,400,400);
-  if(t.goal)c.fillText('⭐',...t.goal.slice(0,2));
-  if(t.mode==='chase'&&t.bubble)c.fillText('🫧',...t.bubble);
+  if(!w||!h)return;
+  const sc=Math.min(w,h)/490;
+  WS.cam=[t.p.x-w/2/sc,t.p.y-h/2/sc,sc];
+  c.fillStyle='#a5daff';c.fillRect(0,0,w,h);
+  c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-t.p.x,-t.p.y);
+  function tile(x,y,w,h,r,color){
+    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+  }
+  tile(0,0,800,800,50,t.theme[3]);
+  for(let i=0;i<28;i++){
+    const x=i<14?i%2?25:775:42+(i%14)*54,y=i<14?42+i*54:i%2?25:775;
+    tile(x-21,y-10,42,38,16,'#65376b55');tile(x-21,y-22,42,41,17,finishes[i%5]);
+    tile(x-14,y-16,19,8,5,'#ffffff88');
+  }
+  c.lineJoin='round';c.lineWidth=103;c.strokeStyle='#fff0cc';c.strokeRect(185,185,430,430);
+  c.strokeStyle='#7766ae';c.lineWidth=90;c.strokeRect(185,185,430,430);
+  c.setLineDash([18,14]);c.lineWidth=4;c.strokeStyle='#fff4bb';c.strokeRect(185,185,430,430);c.setLineDash([]);
+  c.textAlign='center';c.font='600 20px Fredoka';
+  t.lots.forEach(([x,y,name],i)=>{
+    tile(x-72,y-38,144,86,14,'#823f7e');tile(x-72,y-45,144,84,14,i===3?finishes[t.house]:t.theme[4]);
+    tile(x-73,y-20,146,32,12,'#fff8eb');c.fillStyle='#562956';c.fillText(name,x,y+3,136);
+  });
+  for(const x of [185,615]){
+    tile(x-32,352,64,76,7,'#ffba2a');
+    for(let j=0;j<3;j++)tile(x-21+j*18,362,6,56,2,'#fff9e9');
+  }
+  for(let i=0;i<4;i++){
+    const [x,y]=blocks[i];
+    if(t.fort>>i&1)tile(356+i%2*46,356+Math.floor(i/2)*46,43,43,12,finishes[i]);
+    else if(t.mode==='fort')tile(x-19,y-19,38,38,10,finishes[i]);
+  }
+  c.fillStyle='#532855';c.fillText('Pillow fort',400,340);
+  if(t.goal){c.beginPath();c.arc(t.goal[0],t.goal[1],32,0,7);c.fillStyle='#ffb018';c.fill();c.fillStyle='#fff';c.font='36px sans-serif';c.fillText('★',t.goal[0],t.goal[1]+12)}
+  if(t.mode==='chase'&&t.bubble)tile(t.bubble[0]-20,t.bubble[1]-20,40,40,20,'#58aaff');
   for(const u of LB.p)if(u.scene===t.id)drawAv(c,u.tx,u.ty,19,u,u.ph);
-  if(t.ride)c.fillText('🚗',t.p.x,t.p.y+23);
+  if(t.ride)tile(t.p.x-30,t.p.y-8-t.z*.3,60,38,14,finishes[passport[3]]);
   drawAv(c,t.p.x,t.p.y-t.z*.3,23,av,t.p.ph);
 }
 $('wstage').insertAdjacentHTML('beforeend','<span id="tripArrow" hidden aria-hidden="true">↑</span><div id="tripTools" hidden><button onclick="cityHorn()">Honk</button><button onclick="garage()">Rides</button></div>');
