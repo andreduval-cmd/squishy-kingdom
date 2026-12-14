@@ -19,7 +19,7 @@ const rides=['Walk','Jelly convertible','Hover pudding','Slime ski','Hamster bal
 const finishes=['#ff597b','#5fcbff','#ffcb41','#ac83fe','#47efd0'];
 const stations=['Plaza pop','Moon beats','Jelly jazz','Quiet'];
 const tunes=[[72,76,79,84,83,79,76,74,72,74,76,79,81,79,76,74],[57,0,69,72,0,76,74,0,64,0,67,71,72,0,69,0],[67,70,72,0,75,74,72,0,67,70,74,77,75,74,0,70]];
-const parkLevel=()=>1+Math.floor((passport[0]+starsWon*50)/100);
+
 const cityTune=i=>tunes[passport[4]]?.[i%16]||0;
 const nearby=(p,q,r=39)=>Math.hypot(p.x-q[0],p.y-q[1])<r;
 const {course:lap,pillows:blocks}=KingdomRoutes;
@@ -49,8 +49,8 @@ function parkReward(amount,msg){
   snd('sparkle');renderTop();saveNow();toast(msg+' · +'+amount+' XP');
 }
 function tripState(){
-  const t=expedition;
-  return t?{ride:t.ride,paint:passport[3],lift:Math.round(t.z),share:t.share,passenger:t.passenger,build:t.build}: {};
+  const t=room||BT.on?null:rideState();
+  return t?{ride:t.ride,paint:passport[3],lift:Math.round(t.z||0),share:t.share,passenger:t.passenger,build:t.build}: {};
 }
 function trailMap(t){
   const line=t.mode==='quest'?t.route:lap;
@@ -61,7 +61,7 @@ function trailMap(t){
     <polyline points="${path}" stroke="#ac59ad" stroke-width="13" stroke-dasharray="18 12" fill="none"/>
     ${t.lots.map(([x,y,n])=>`<text x="${x}" y="${y}">${n}</text>`).join('')}
     <text x="400" y="400">Fort</text>
-    ${LB.p.filter(p=>p.scene===t.id).map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="22" fill="#8a2bb9"/>`).join('')}
+    ${LB.p.filter(p=>p.scene==="world"&&p.zone===t.zone).map(u=>`<circle cx="${u.tx-atlasRoads.origin(t.zone)[0]}" cy="${u.ty-atlasRoads.origin(t.zone)[1]}" r="22" fill="#8a2bb9"/>`).join('')}
     ${t.goal?`<circle cx="${t.goal[0]}" cy="${t.goal[1]}" r="33" fill="#ffb713" stroke="#fff" stroke-width="8"/>`:''}
     <circle cx="${t.p.x}" cy="${t.p.y}" r="24" fill="#282dc3" stroke="#fff" stroke-width="7"/>
   </svg>`;
@@ -70,8 +70,8 @@ function cityMenu(){
   if(A||KG.on||DLG)return;
   busy=true;WS.k={};destination=null;
   const t=expedition,i=t?.zone??0,zone=parks[i];
-  const allies=t&&ONLINE.code?LB.p.filter(p=>p.scene===t.id&&p.share&&nearby(t.p,[p.tx,p.ty],80)):[];
-  modal(`<h2>${zone[0]}</h2><p class="tripLevel">Level ${parkLevel()} · ${passport[0]+starsWon*50} XP · ${passport[1].toString(2).split('1').length-1}/6 stamps</p>
+  const allies=t&&ONLINE.code?LB.p.filter(p=>p.scene==="world"&&p.zone===t.zone&&p.share&&nearby(here(),[p.tx,p.ty],80)):[];
+  modal(`<h2>${zone[0]}</h2><p class="tripLevel">Level ${parkLevel()} · ${kingdomXP()} XP · ${passport[1].toString(2).split('1').length-1}/6 stamps</p>
   <p><b>${zone[1]}</b> · ${zone[2]}</p>
   ${t?`<div class="parkActions">
     <button onclick="closeModal()">Continue</button>
@@ -79,35 +79,22 @@ function cityMenu(){
     <button onclick="joinLap()">${ONLINE.connected?'Join race':'Time trial'}</button>
     <button onclick="fortQuest()">Pillow fort</button>
     <button onclick="homeKit()">My cottage</button>
-    <button onclick="startTrip(${i})">Restart trail</button>
+    <button onclick="startTrip(${i},true)">Restart trail</button>
     <button onclick="tagRun()">Bubble chase</button><button onclick="rescue()">Factory rescue</button>
     <button onclick="endTrip();closeModal()">Return to plaza</button>
     ${ONLINE.code&&t.ride?`<button onclick="expedition.share=!expedition.share;cityMenu()">Ride sharing · ${t.share?'On':'Off'}</button>`:''}
     ${allies.map(p=>`<button onclick="boardRide('${p.id}')">Ride with friend</button>`).join('')}
     </div>${trailMap(t)}`: `<button class="x-btn" onclick="startTrip(0)">Visit New Squish City →</button>`}
-  <h3>Travel passport</h3><div class="parkActions">${parks.map(([name,,,,color],j)=>`<button style="border-color:${color}" onclick="startTrip(${j})">${passport[1]>>j&1?'★ ':''}${name}</button>`).join('')}</div>
+  <h3>Fast travel · passport</h3><div class="parkActions">${parks.map(([name,,,,color],j)=>`<button style="border-color:${color}" onclick="startTrip(${j})">${passport[1]>>j&1?'★ ':''}${name}</button>`).join('')}</div>
   <p>Follow the gold arrow. Tap the ground or steer with WASD. Use H for your horn. Invite friends in Settings to share a ride.</p>
   <button class="x-btn ghost" onclick="closeModal()">Close</button>`);
 }
 function endTrip(){
-  $('wstage').classList.remove('at-park');
-  expedition=null;WS.near=destination=null;WS.k={};WS.vx=WS.vy=0;
-  $('wgo').textContent='Find a door';$('wgo').disabled=true;$('map').textContent='🗺️ Map';
-  $('tripArrow').hidden=true;$('tripTools').hidden=true;
-  window.Squishy3D?.resetLook();mission();
+  relocate({x:400,y:505},{ride:0});
 }
-function startTrip(zone){
+function startTrip(zone,restart=false){
   if(room)leaveHouse();
-  $('wstage').classList.add('at-park');
-  const p={x:400,y:615,ph:0};
-  expedition={p,zone,id:'park'+zone,mode:'quest',index:0,ride:passport[2]||1,vx:0,vy:0,z:0,vz:0,
-    frame:0,fort:0,cd:0,spring:0,bumps:{},pet:passport[5],house:passport[6],furniture:passport[7],
-    lots:[[615,98,parks[zone][5]],[185,98,parks[zone][6]],[615,699,'Garage'],[185,699,'Cottage']],
-    props:Array.from({length:18},(_,i)=>[i%2?230:570,220+Math.floor(i/2)*44]),
-    theme:parks[zone],route:parkTasks[zone],trail:[],blocks};
-  WS.k={};WS.near=destination=null;WS.vx=WS.vy=0;
-  window.Squishy3D?.resetLook();$('tripArrow').hidden=false;$('tripTools').hidden=false;
-  $('map').textContent='Travel';$('city').hidden=true;
+  relocate(atlasRoads.global(zone,{x:400,y:615}),{ride:passport[2]||1,restart});
   closeModal();unlock();snd('boing');speakGuide(parks[zone][2]);tripHint();
 }
 function garage(){
@@ -155,8 +142,8 @@ function tagRun(){
 function tripHint(){
   const t=expedition;
   if(!t)return;
-  const goal=t.goal;
-  const hint=t.passenger?'Sharing a ride':t.wait||(
+  const goal=roadPlan?null:t.goal;
+  const hint=roadPlan?'To '+regionName(roadPlan.zone):t.passenger?'Sharing a ride':t.wait||(
     t.mode==='race'?'Race · Gate '+t.index+'/8':t.mode==='fort'?'Fort · '+t.fort.toString(2).replace(/0/g,'').length+'/4':
     t.mode==='chase'?'Bubble chase · '+t.index+'/8':t.mode==='tour'?t.theme[0]:'Lv '+parkLevel()+' · '+(goal?.[2]||t.theme[1]));
   if($('mission').textContent!==hint)$('mission').textContent=hint;
@@ -180,6 +167,7 @@ function parkProgress(t){
     t.goal=t.route[t.index];
     if(nearby(p,t.goal,42)&&(!t.goal[3]||t.z>13)){
       snd('coin');t.index++;
+      routeSteps[t.zone]=t.index%t.route.length;saveSoon();
       if(t.index===t.route.length){
         const replay=passport[1]>>t.zone&1;passport[1]|=1<<t.zone;
         return tripWin(t.theme[1]+' complete',replay?100:300);
@@ -240,18 +228,14 @@ function parkProgress(t){
 function driveStep(dx,dy){
   const t=expedition,p=t.p;
   t.frame++;WS.t++;
-  const rider=LB.p.find(u=>u.id===t.passenger&&u.share&&u.scene===t.id);
-  if(t.passenger&&!rider){t.passenger=null;toast('Ride ended')}
   const freeze=t.mode==='race'&&Date.now()<t.start;
-  if(rider){
-    p.x=rider.tx+15;p.y=rider.ty;t.z=rider.lift||0;WS.mv=rider.moving;
-  }else if(!freeze){
+  if(!freeze){
     const speed=[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1);
     if(t.boost>0)t.boost--;
-    const grip=t.zone===2?.083:t.ride?.16:.29;
+    const grip=roadPlan ? .42 : t.zone===2 ? .083 : t.ride ? .16 : .29;
     t.vx+=(dx*speed-t.vx)*grip;t.vy+=(dy*speed-t.vy)*grip;
     const x=p.x,y=p.y;
-    const blocked=(a,b)=>a<55||a>745||b<55||b>745||t.lots.some(([u,v])=>Math.abs(a-u)<76&&Math.abs(b-v)<59);
+    const blocked=(a,b)=>!parkOpen(t.zone,a,b);
     if(blocked(x+t.vx,y))t.vx*=-.48;else p.x+=t.vx;
     if(blocked(p.x,y+t.vy))t.vy*=-.48;else p.y+=t.vy;
     WS.mv=Math.hypot(p.x-x,p.y-y)>.2;
@@ -271,15 +255,17 @@ function driveStep(dx,dy){
     });
     if(WS.mv&&t.frame%3===0){t.trail.unshift([p.x,p.y,t.z]);if(t.trail.length>13)t.trail.pop()}
   }
-  parkProgress(t);tripHint();
+  if(crossBoundary())return;
+  if(!roadPlan)parkProgress(t);
+  tripHint();
   if(parkLevel()>=12&&t.ride===2&&window.Squishy3D?.held){t.vz=0;t.z=Math.min(90,t.z+3)}
   const options=[
     [[615,185],'Rescue pals',rescue],[[615,615],'Garage',garage],[[185,615],'My cottage',homeKit],
     [[400,400],'Build fort',fortQuest],[[400,615],'Race',joinLap],
-    [[400,185],'Next land',()=>startTrip((t.zone+1)%6)]
+    [[400,185],'World map',worldGuide]
   ];
   const action=options.find(([q])=>nearby(p,q,53));
-  const [n,go]=rider?['Hop off',()=>t.passenger=null]:action&&t.mode!=='race'&&t.mode!=='chase'?action.slice(1):
+  const [n,go]=action&&t.mode!=='race'&&t.mode!=='chase'?action.slice(1):
     [t.ride?'Hop off':'Borrow ride',()=>{t.ride=t.ride?0:passport[2]||1;t.share=false;snd('boing')}];
   WS.near={n,go};$('wgo').disabled=false;if($('wgo').textContent!==n)$('wgo').textContent=n;
 }
@@ -294,8 +280,10 @@ function drawTrip(){
     c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
   }
   tile(0,0,800,800,50,t.theme[3]);
+  drawRoads2D(c,t.zone);
   for(let i=0;i<28;i++){
     const x=i<14?i%2?25:775:42+(i%14)*54,y=i<14?42+i*54:i%2?25:775;
+    const g=atlasRoads.global(t.zone,{x,y});if(atlasRoads.onRoad(g.x,g.y))continue;
     tile(x-21,y-10,42,38,16,'#65376b55');tile(x-21,y-22,42,41,17,finishes[i%5]);
     tile(x-14,y-16,19,8,5,'#ffffff88');
   }
@@ -319,7 +307,7 @@ function drawTrip(){
   c.fillStyle='#532855';c.fillText('Pillow fort',400,340);
   if(t.goal){c.beginPath();c.arc(t.goal[0],t.goal[1],32,0,7);c.fillStyle='#ffb018';c.fill();c.fillStyle='#fff';c.font='36px sans-serif';c.fillText('★',t.goal[0],t.goal[1]+12)}
   if(t.mode==='chase'&&t.bubble)tile(t.bubble[0]-20,t.bubble[1]-20,40,40,20,'#58aaff');
-  for(const u of LB.p)if(u.scene===t.id)drawAv(c,u.tx,u.ty,19,u,u.ph);
+  for(const u of LB.p)if(u.scene==="world"){const q=atlasRoads.local(t.zone,{x:u.tx,y:u.ty});drawAv(c,q.x,q.y,19,u,u.ph)}
   if(t.ride)tile(t.p.x-30,t.p.y-8-t.z*.3,60,38,14,finishes[passport[3]]);
   drawAv(c,t.p.x,t.p.y-t.z*.3,23,av,t.p.ph);
 }

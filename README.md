@@ -4,19 +4,27 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 **Play:** [Squishy Kingdom on Railway](https://squishy-kingdom-production.up.railway.app)
 
+## One world and one character
+
+Walk or drive east from Crown Plaza along the path through Whisper Woods. Eight rainbow bridges connect the kingdom and six regions. **World** shows friends, your level, lanterns and connecting roads. Choose a land for automatic steering. Move manually, click the ground or tap **Stop** to take over. **Ride to New Squish City** starts a guided trip. Optional fast travel remains on the local maps.
+
+Cross a bridge to light it for everyone in your room. First visits give personal XP. Stars, shards, league promotions, wins, puzzles and regional rewards advance one level. Version 18 adds your outdoor location, current ride, regional trail steps and personal lanterns to the save. Older codes start in the plaza. Rooms, races and temporary activities do not persist across sessions.
+
+The server and clients use one outdoor coordinate system in `assets/routes.js`. `assets/realm.js` handles movement across regional boundaries, route planning and the world chart. The renderer loads nearby scenery as you approach. Regional races and forts keep their own coordinates. Buildings have separate interiors.
+
 ## New Squish City and the travel passport
 
-Select **Explore New Squish City** on the title screen for direct solo entry. In multiplayer, use **New Squish City** from the plaza. Travel between six themed tracks, with the original kingdom as a seventh destination. Follow the gold arrow, cross ramps to leap through rings, and tap **Travel** for a route map, time trials, a bubble chase, pillow building and the three-stage Stiff-Bot rescue. Visit the garage to choose four rides, five colors and three tunes. Press **H** to honk.
+Follow the gold arrow, cross ramps to leap through rings, and tap **Local** for time trials, a bubble chase, pillow building and the three-stage Stiff-Bot rescue. Visit the garage to choose four rides, five colors and three tunes. Press **H** to honk.
 
 XP unlocks companions and cottage decorations. Level 12 enables hovering by holding Squish in the hover pudding. Version 17 saves include passport stamps, XP, garage choices and cottage settings. The game accepts earlier codes.
 
-Invite rooms allow a driver to switch on sharing. A nearby friend can then use **Travel → Ride with friend**. A race sign-up starts an eight-second entry window in that region. The server tracks gate order and times. Fort blocks are shared per region across the room. The track uses client-reported positions, so times are for casual play. Progression, minigame scores and items remain local.
+Invite rooms allow a driver to switch on sharing. A nearby friend can then use **World → Ride with friend**. A race sign-up starts an eight-second entry window in that region. The server tracks gate order and times. Fort blocks are shared per region across the room. The track uses client-reported positions, so times are for casual play. Progression, minigame scores and items remain local.
 
 Public rooms have generated names and preset chat. Friends rooms still support free text. **Settings → Family settings** can lock the browser to solo play with a PIN. This local preference does not apply across devices and can be cleared with browser data.
 
 ## Six stars of Prism
 
-Use **Play with friends** to create or join a room, or **Play solo** to explore offline from other players. Both start in the plaza. The star banner opens the adventure journal and voice guide controls. The guide uses browser speech synthesis where supported, alongside on-screen text.
+Use **Play with friends** to create or join a room, or **Play solo** to explore offline from other players. New players start in the plaza. The star banner opens the adventure journal and voice guide controls. The guide uses browser speech synthesis where supported, alongside on-screen text.
 
 Click or tap the ground to move. In 3D, drag to look, scroll to zoom and press **V** to switch between first and third person. **M** opens the map or exits a building. Gold highlights the next stop. At a door, press **E** to enter, then press **E** again for that building’s shop, tower or menu.
 
@@ -53,7 +61,7 @@ Friends rooms are free. **Copy invite** shares a URL with a random 12-character 
 - Avatar appearance and world movement sent ten times per second, with interpolated peer rendering.
 - Room chat, speech bubbles, arrival/departure notices, safe text rendering, message length and rate limits.
 - Public rooms with automatic overflow, isolated invite rooms, solo mode, heartbeat cleanup and reconnect backoff.
-- Existing collecting, NPC trading, battles, towers, quests, avatar editor and version 17 local saves.
+- Existing collecting, NPC trading, battles, towers, quests, avatar editor and version 18 local saves.
 
 The shared system covers presence, chat, rides, races and forts. Progression, enemies, coins, collections, gifts and NPC trades still run locally. Players cannot directly trade inventories or share battle rewards. There are no accounts, cloud saves, chat history, moderation console or authoritative economy yet. Display names are not verified identities. Client-reported world positions are bounded, but movement and unlocks are not enforced by the server. Do not use this version for purchases or a competitive economy.
 

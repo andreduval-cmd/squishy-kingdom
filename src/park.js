@@ -1,16 +1,45 @@
 import * as T from 'three';
 
-// One reusable stage, recolored and dressed on arrival in each region.
-export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software}){
+// Local landmark geometry. The road network places each district in world space.
+// Batch stationary meshes by geometry and tint instances individually. Keep
+// interactive pieces separate so they can animate without rebuilding the land.
+function batchScenery(root,skip=[]){
+  const omit=new Set(skip),batches=new Map();
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert();
+  function visit(obj){
+    if(!obj.visible||omit.has(obj))return;
+    if(obj.isMesh){
+      if(!batches.has(obj.geometry))batches.set(obj.geometry,[]);
+      batches.get(obj.geometry).push(obj);
+    }
+    obj.children.forEach(visit);
+  }
+  visit(root);
+  for(const [geometry,objects] of batches){
+    if(objects.length<2)continue;
+    const material=objects[0].material.clone();
+    material.color.set(0xffffff);
+    const mesh=new T.InstancedMesh(geometry,material,objects.length);
+    objects.forEach((o,i)=>{
+      mesh.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
+      mesh.setColorAt(i,o.material.color);o.removeFromParent();
+    });
+    mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);
+  }
+}
+function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software}){
   const land=new T.Group(),cars=new Map(),lots=[],trees=[],props=[],foam=[],weather=[],trail=[],pieces=[];
   scene.add(land);
+  const [ox,oy]=KingdomRoutes.origin(zone);
+  land.position.set(ox/25,0,oy/25);
   const gold='#ffbc24',cream='#fff6dd',pink='#ff6299',blue='#66caff',mint='#5aeec3',violet='#935ff2';
   const palette=[pink,blue,gold,violet,mint];
   const hoop=new T.TorusGeometry(1.35,.14,8,28),tire=new T.CylinderGeometry(.34,.34,.38,12);
   const group=(parent,x,y,z)=>{const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
   const sign=(parent,text,x,y,z)=>{const l=label(text);parent.add(l);l.position.set(x,y,z);return l};
   const ground=box(land,mint,16,-.65,16,32,1.25,32,.55);
-  const ocean=box(land,blue,16,-1.6,16,120,1.1,120,.1);
+
   for(const edge of [7.4,24.6]){
     box(land,cream,edge,0,16,5.6,.13,22,.1);
     box(land,cream,16,0,edge,22,.13,5.6,.1);
@@ -31,7 +60,7 @@ export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduc
   }
   for(let i=0;i<10;i++)box(gate,i%2?pink:cream,0,3.55,-2.25+i*.5,.24,.52,.5);
   sign(gate,'Rainbow Rally',0,4.54,0);
-  sign(land,'Next land →',16,1.8,7.4);
+  sign(land,'World map',16,1.8,7.4);
   for(let i=0;i<4;i++){
     const g=group(land,i%2?7.4:24.6,0,i<2?3.92:27.96);
     const color=palette[i],wall=box(g,color,0,1.45,0,4.9,3,3.25,.45);
@@ -71,6 +100,7 @@ export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduc
   mesh(pieces[5],star,gold,0,4.8,0,.67,.67,.67);
   for(let i=0;i<28;i++){
     const x=i<14?i%2?1:31:2+(i%14)*2.1,z=i<14?2+i*2.1:i%2?1:31;
+    if(KingdomRoutes.roads.some(([a,b,c,d])=>ox+x*25>a-70&&ox+x*25<c+70&&oy+z*25>b-70&&oy+z*25<d+70))continue;
     const g=group(land,x,0,z),h=2.2+(i*17%9)*.45;
     const tower=group(g,0,0,0);
     box(tower,palette[i%5],0,h/2,0,1.95,h,1.95,.43);
@@ -123,7 +153,7 @@ export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduc
   for(let i=0;i<12;i++){
     const x=9+i*1.26;
     ball(propsByZone[3],i%2?mint:blue,x,.14,24.6,.59,.28,.59);
-    box(land,i%2?pink:gold,x,2.82,1.5,.92,.69,.11).rotation.z=.13;
+    if(Math.abs(x-16)>3)box(land,i%2?pink:gold,x,2.82,1.5,.92,.69,.11).rotation.z=.13;
   }
   const fort=group(land,16,0,16);
   mesh(fort,cylinder,cream,0,.05,0,3.7,.24,3.7);
@@ -142,6 +172,61 @@ export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduc
   ball(bubble,cream,-.28,.4,.76,.22);
   for(let i=0;i<12;i++)trail.push(ball(land,palette[i%5],0,0,0,.18));
   for(let i=0;i<36;i++)weather.push(ball(land,i%2?cream:gold,0,0,0,.08));
+  let current=-1;
+  return {land,draw(t,now,moving){
+    if(current!==t.zone){
+      current=t.zone;
+      propsByZone.forEach((g,i)=>g.visible=i===current);
+      ground.material=mat(t.theme[3]);
+      trees.forEach(({tower,tree,top,peak,snow},i)=>{
+        tower.visible=current===0&&i<20;peak.visible=snow.visible=current===2;
+        tree.visible=!tower.visible&&!peak.visible;
+        top.material=mat(current===5?'#37b574':palette[(i+current)%5]);
+      });
+      lots.forEach(({g,wall},i)=>{
+        const l=g.userData.sign;if(l){g.remove(l);l.material.map.dispose();l.material.dispose()}
+        g.userData.sign=sign(g,t.lots[i][2],0,3.14,i<2?2.4:-2.4);
+        wall.material=mat(palette[(current+i)%5]);
+      });
+      batchScenery(land,[lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
+    }
+    if(current===3)for(const m of propsByZone[3].children)if(m.isMesh)
+      m.scale.y=Math.hypot(m.position.x-t.p.x/25,24.6-t.p.y/25)<1?.035:.28;
+    lots[3].wall.material=mat(palette[t.house]);pieces.forEach((g,i)=>g.visible=!!(t.furniture>>i&1));
+    foam.forEach(({pillow,cube},i)=>{
+      pillow.visible=!!(t.fort>>i&1);cube.visible=t.mode==='fort'&&!pillow.visible;
+      cube.position.set(t.blocks[i][0]/25,.93,t.blocks[i][1]/25);
+    });
+    roof.visible=t.fort===15;
+    props.forEach((g,i)=>{
+      const f=t.frame-(t.bumps[i]||-100),k=f<45&&!reduced?Math.sin(f*.28)*Math.exp(-f/14):0;
+      g.rotation.z=k*1.6;g.scale.y=1-Math.abs(k)*.8;
+    });
+    target.visible=!!t.goal;
+    if(t.goal){
+      target.position.set(t.goal[0]/25,0,t.goal[1]/25);
+      prize.position.y=t.goal[3]?2.68:1.6;prize.rotation.y=reduced?0:Math.sin(now*2)*.76;
+    }
+    bubble.visible=t.mode==='chase'&&!!t.bubble;
+    if(bubble.visible)bubble.position.set(t.bubble[0]/25,1,t.bubble[1]/25);
+    trail.forEach((m,i)=>{const q=t.trail[i];m.visible=!reduced&&!!q&&moving;if(q)m.position.set(q[0]/25,.22+q[2]/25,q[1]/25)});
+    const dusk=current===4?1:reduced?0:(1-Math.cos(now/30))*.5;
+
+    weather.forEach((o,i)=>{
+      o.visible=!reduced&&(current===2||current===4||dusk>.56);
+      o.position.set((i*7.73)%32,9-((now*(current===4?.4:1.8)+i*2.13)%9),(i*11.7)%32);
+    });
+   }};
+}
+
+export function makePark(api){
+  const {scene,mesh,box,ball,label,cylinder,reduced}=api;
+  const land=new T.Group(),cars=new Map(),districts=[],bridges=[];
+  scene.add(land);
+  const gold='#ffbc24',cream='#fff6dd',pink='#ff6299';
+  const palette=[pink,'#66caff',gold,'#935ff2','#5aeec3'];
+  const hoop=new T.TorusGeometry(1.35,.14,8,28),tire=new T.CylinderGeometry(.34,.34,.38,12);
+  const group=(parent,x,y,z)=>{const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
   function car(type,paint){
     const g=group(land,0,0,0),color=palette[paint]||pink;
     if(type===1){
@@ -172,58 +257,69 @@ export function makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduc
     if(type===4)v.g.rotation.y+=actor.position.z;
     actor.position.y+=[0,.73,.91,.56,.47][type];
   }
-  let current=-1;
-  return function draw(d,actors,first,now){
-    const t=d.expedition;land.visible=!!t;
-    if(!t)return;
-    if(current!==t.zone){
-      current=t.zone;
-      propsByZone.forEach((g,i)=>g.visible=i===current);
-      ground.material=mat(t.theme[3]);ocean.material=mat(current===4?'#312862':'#66c9ff');
-      trees.forEach(({tower,tree,top,peak,snow},i)=>{
-        tower.visible=current===0&&i<20;peak.visible=snow.visible=current===2;
-        tree.visible=!tower.visible&&!peak.visible;
-        top.material=mat(current===5?'#37b574':palette[(i+current)%5]);
-      });
-      lots.forEach(({g,wall},i)=>{
-        const l=g.userData.sign;if(l){g.remove(l);l.material.map.dispose();l.material.dispose()}
-        g.userData.sign=sign(g,t.lots[i][2],0,3.14,i<2?2.4:-2.4);
-        wall.material=mat(palette[(current+i)%5]);
-      });
+
+  const sea=box(land,'#79c8e4',80,-1.72,40,260,1.19,180,.1);
+  const sky=new T.Color('#5754a6');
+  function bridge([a,b,c,e,l,r],names){
+    const g=group(land,(a+c)/50,0,(b+e)/50),n=Math.hypot(c-a,e-b)/25;
+    if(a===c)g.rotation.y=-Math.PI/2;
+    box(g,'#986190',0,-.14,0,n,.4,4.06);
+    box(g,'#ffda88',0,.08,0,n,.15,3.85);
+    for(let i=-6;i<=6;i++){
+      box(g,cream,i*n/14,.18,0,.66,.05,.14);
+      if(Math.abs(i)<4)for(const side of [-1,1]){
+        const x=i*n/14,z=side*1.88;
+        box(g,palette[(i+4)%5],x,.14,0,n/14,.055,3.64);
+        mesh(g,cylinder,cream,x,.57,z,.105,1,.105);
+        ball(g,gold,x,1.14,z,.19);
+      }
     }
-    if(current===3)for(const m of propsByZone[3].children)if(m.isMesh)
-      m.scale.y=Math.hypot(m.position.x-t.p.x/25,24.6-t.p.y/25)<1?.035:.28;
-    lots[3].wall.material=mat(palette[t.house]);pieces.forEach((g,i)=>g.visible=!!(t.furniture>>i&1));
-    const me=actors.get('local');me.position.y=.16+t.z/25;
-    vehicle('local',t.ride,d.paint,me,t.angle,!first);
-    if(t.spring&&!reduced)me.userData.body.scale.y*=1-t.spring*.02;
+    for(const sign of [-1,1]){
+      box(g,cream,0,.84,sign*1.88,n*.49,.13,.14);
+      const banner=label(sign>0?names[r][0]:l<0?'Crown Plaza':names[l][0]);
+      banner.position.set(sign*n*.28,2.05,sign*1.87);g.add(banner);
+    }
+    batchScenery(g);
+    g.userData.lamps=[-1,1].map(side=>ball(g,'#8f76b8',0,1.6,side*1.88,.32,.43,.32));
+    return g;
+  }
+  return function draw(d,actors,first,now){
+    land.visible=!d.room;
+    const t=d.expedition,player=d.player;
+    KingdomRoutes.roads.forEach((road,i)=>{
+      const [a,b,c,e]=road;
+      const visible=Math.hypot((a+c)/2-player.x,(b+e)/2-player.y)<(first?2450:1100);
+      if(visible&&!bridges[i])bridges[i]=bridge(road,d.regions);
+      if(bridges[i]){
+        bridges[i].visible=visible;
+        for(const lamp of bridges[i].userData.lamps){
+          lamp.material=api.mat(d.lights>>i&1?'#fff38d':'#8f76b8');
+          lamp.scale.y=d.lights>>i&1?.54:.35;
+        }
+      }
+    });
+    for(const [i,[x,y]] of KingdomRoutes.origins.entries()){
+      const visible=!d.room&&Math.hypot(Math.max(0,Math.abs(player.x-x-400)-400),Math.max(0,Math.abs(player.y-y-400)-400))<(first?1900:850);
+      if(!visible){if(districts[i])districts[i].land.visible=false;continue}
+      const region=districts[i]??={...district(i,api),idle:d.regionModel(i)};
+      region.land.visible=true;
+      const model=t?.zone===i?t:region.idle;
+      if(model!==t){model.house=d.home[0];model.furniture=d.home[1];model.fort=d.shared[model.id]?.fort||0}
+      region.draw(model,now,model===t&&d.moving);
+    }
+    if(d.room)return;
+    if(t){
+      const dusk=t.zone===4?1:reduced?0:(1-Math.cos(now/30))*.5;
+      const distance=Math.max(Math.abs(t.p.x-400),Math.abs(t.p.y-400));
+      scene.background.lerp(sky,dusk*Math.max(0,Math.min(1,(500-distance)/220)));
+    }
+    const me=actors.get('local');me.position.y+=.16+(t?.z||0)/25;
+    vehicle('local',d.ride,d.paint,me,t?.angle??me.userData.body.rotation.y,!first);
+    if(t?.spring&&!reduced)me.userData.body.scale.y*=1-t.spring*.02;
     for(const p of d.peers){
       const a=actors.get('peer:'+p.id);a.position.y=.16+(p.lift||0)/25;
       vehicle('peer:'+p.id,p.ride,p.paint,a,a.userData.body.rotation.y,true);
     }
     for(const [id,v] of cars)if(!actors.has(id)){land.remove(v.g);cars.delete(id)}
-    foam.forEach(({pillow,cube},i)=>{
-      pillow.visible=!!(t.fort>>i&1);cube.visible=t.mode==='fort'&&!pillow.visible;
-      cube.position.set(t.blocks[i][0]/25,.93,t.blocks[i][1]/25);
-    });
-    roof.visible=t.fort===15;
-    props.forEach((g,i)=>{
-      const f=t.frame-(t.bumps[i]||-100),k=f<45&&!reduced?Math.sin(f*.28)*Math.exp(-f/14):0;
-      g.rotation.z=k*1.6;g.scale.y=1-Math.abs(k)*.8;
-    });
-    target.visible=!!t.goal;
-    if(t.goal){
-      target.position.set(t.goal[0]/25,0,t.goal[1]/25);
-      prize.position.y=t.goal[3]?2.68:1.6;prize.rotation.y=reduced?0:Math.sin(now*2)*.76;
-    }
-    bubble.visible=t.mode==='chase'&&!!t.bubble;
-    if(bubble.visible)bubble.position.set(t.bubble[0]/25,1,t.bubble[1]/25);
-    trail.forEach((m,i)=>{const q=t.trail[i];m.visible=!reduced&&!!q&&d.moving;if(q)m.position.set(q[0]/25,.22+q[2]/25,q[1]/25)});
-    const dusk=current===4?1:reduced?0:(1-Math.cos(now/30))*.5;
-    scene.background.set('#8edfff').lerp(new T.Color('#5754a6'),dusk);
-    weather.forEach((o,i)=>{
-      o.visible=!reduced&&(current===2||current===4||dusk>.56);
-      o.position.set((i*7.73)%32,9-((now*(current===4?.4:1.8)+i*2.13)%9),(i*11.7)%32);
-    });
   };
 }

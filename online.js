@@ -43,7 +43,7 @@ class SquishyOnline {
   }
   disconnect() {
     this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
-    this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
+    this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
   }
   join(selection) {
@@ -70,6 +70,8 @@ class SquishyOnline {
         this.setStatus(msg.public ? 'Public room · connected' : `Friends room · ${this.code}`);
         this.line('Connected. Walk around to meet other players.'); this.send({ type: 'state', ...this.state() });
       } else if (msg.type === 'snapshot') {
+        if(this.lanterns!==255&&msg.lanterns===255)this.line('All eight bridge lanterns are shining!');
+        this.lanterns=msg.lanterns||0;
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));
         this.setStatus(`${this.code ? 'Friends room' : 'Public room'} · ${msg.players.length} online`);

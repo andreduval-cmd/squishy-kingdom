@@ -20,7 +20,7 @@ function toggleGuide(){
 }
 $('mute').addEventListener('click',()=>window.speechSynthesis?.cancel());
 function mission(){
-  $('city').hidden=!!room||!!expedition;
+  $('city').hidden=!!room;
   if(expedition)return tripHint();
   $('mission').textContent=room ? room.b.n+' · '+room.hint :
     starsWon===6?'★ 6/6 · Star keeper':`★ ${starsWon}/6 · ${BLD[trail[starsWon]].n} ›`;
@@ -156,7 +156,7 @@ function drawHouse(){
 let dragStart;
 wcv.addEventListener('pointerdown',e=>{
   if(!kingdom3DBridge.canPlay()||!e.isPrimary)return;
-  destination=null; wcv.setPointerCapture(e.pointerId);
+  destination=roadPlan=null; wcv.setPointerCapture(e.pointerId);
   dragStart={x:e.clientX,y:e.clientY,moved:false};
 });
 wcv.addEventListener('pointermove',e=>{

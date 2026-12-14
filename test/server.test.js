@@ -92,7 +92,7 @@ test('city race gates, shared fort, ride consent and region isolation', async t=
   state(b,414,615,{passenger:host.id});
   await snap(m=>m.players.some(u=>u.passenger===host.id));
   state(b,414,615,{passenger:host.id,scene:'park1'});
-  await snap(m=>m.players.some(u=>u.id===friend.id&&u.scene==='park1'&&!u.passenger));
+  await snap(m=>m.players.some(u=>u.id===friend.id&&u.scene==='world'&&u.zone===1&&!u.passenger));
   state(b,400,615);a.send({type:'race'});b.send({type:'race'});
   const round=await snap(m=>Object.keys(m.parks?.park0?.race?.runners||{}).length===2);
   assert.equal(round.parks.park0.race.runners[host.id].next,1);
@@ -104,12 +104,33 @@ test('city race gates, shared fort, ride consent and region isolation', async t=
 
 test('race validates ordered checkpoints and records elapsed time',async()=>{
   const {parkState,signUp}=await import('../server/park.js');
-  const p={id:'driver',scene:'park0',x:400,y:615},room={players:new Set()};
-  const step=(q,now)=>{[p.x,p.y]=q;parkState(room,p,{},now,()=>0)};
+  const p={id:'driver',scene:'world',zone:0,x:400,y:615},room={players:new Set()};
+  const step=(q,now)=>{Object.assign(p,KingdomRoutes.global(0,{x:q[0],y:q[1]}));parkState(room,p,{},now,()=>0)};
   const course=KingdomRoutes.course;
   step(course[0],10);signUp(room,p,20);
   const r=room.parks.park0.race.runners.driver;
   step(course[1],30);step(course[3],9000);assert.equal(r.next,1);
   course.slice(1).forEach((q,i)=>step(q,10000+i*1000));
   assert.equal(r.time,8980);
+});
+
+test('a shared outdoor room keeps passengers and lanterns through a bridge crossing',async t=>{
+  const {client}=await fixture(t);
+  const driver=await client(),passenger=await client();
+  const joined=driver.next(m=>m.type==='joined');
+  driver.send({type:'join',mode:'create'});
+  const host=await joined;
+  const accepted=passenger.next(m=>m.type==='joined');
+  passenger.send({type:'join',mode:'private',code:host.code});
+  const friend=await accepted;
+  for(const x of [1240,1270,1410]){
+    const snapshot=passenger.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===friend.id&&p.x===x+10));
+    driver.send({type:'state',scene:'world',x,y:505,ride:1,share:true});
+    await driver.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===host.id&&p.x===x));
+    passenger.send({type:'state',scene:'world',x:x+10,y:505,passenger:host.id});
+    const msg=await snapshot;
+    assert.equal(msg.lanterns,1);
+    assert.equal(msg.players.find(p=>p.id===friend.id).passenger,host.id);
+    assert.ok(msg.players.every(p=>p.scene==='world'&&p.zone===(x<1260?-1:0)));
+  }
 });

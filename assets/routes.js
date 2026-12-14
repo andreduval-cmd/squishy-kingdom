@@ -4,3 +4,37 @@ globalThis.KingdomRoutes = {
   pillows:[[295,520],[510,510],[510,290],[290,290]],
   phrases:['Hello!','Race with me!','Meet at the fort','Follow me!','Great job!','Thank you!','I need help','See you soon!']
 };
+
+// Outdoor coordinates are shared by the renderer, both input modes and the room server.
+// The northern road through Whisper Woods joins a two-row loop of islands.
+Object.assign(KingdomRoutes,{
+  origins:[[1360,105],[2360,105],[3360,105],[3360,1105],[2360,1105],[1360,1105]],
+  origin(zone){return this.origins[zone]||[0,0]},
+  region(x,y){
+    if(x<1260)return -1;
+    const col=Math.min(2,Math.floor((x-1260)/1000));
+    return y<1005?col:5-col;
+  },
+  global(zone,p){
+    const [x,y]=this.origin(zone);
+    return {x:p.x+x,y:p.y+y};
+  },
+  local(zone,p){
+    const [x,y]=this.origin(zone);
+    return {x:p.x-x,y:p.y-y};
+  },
+  roads:[
+    [990,505,1545,505,-1,0],
+    [1975,505,2545,505,0,1],[2975,505,3545,505,1,2],
+    [1975,1505,2545,1505,5,4],[2975,1505,3545,1505,4,3],
+    [1760,720,1760,1290,0,5],[2760,720,2760,1290,1,4],[3760,720,3760,1290,2,3]
+  ],
+  onRoad(x,y,margin=0){
+    return this.roads.some(([a,b,c,d])=>x>=a-35+margin&&x<=c+35-margin&&y>=b-35+margin&&y<=d+35-margin);
+  }
+});
+// Shared rooms and solo games light the same eight bridge beacons.
+KingdomRoutes.beacons=function(x,y){
+  return this.roads.reduce((mask,[a,b,c,d],i)=>
+    Math.hypot(x-(a+c)/2,y-(b+d)/2)<62?mask|(1<<i):mask,0);
+};
