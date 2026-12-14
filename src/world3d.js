@@ -11,14 +11,14 @@ const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
 let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=false, frame=0, last=0, zoom=1.08;
 let width=0,height=0, held=false, lastSound=0;
-const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[];
+const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[];
 const follow=new T.Vector3(16,0,20.2), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const grainData=new Uint8Array(64*64);for(let i=0;i<grainData.length;i++)grainData[i]=110+((i*73+(i*i*17))%70);
 const grain=new T.DataTexture(grainData,64,64,T.RedFormat);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(5,5);grain.needsUpdate=true;
 const canvas=document.createElement('canvas'); canvas.id='world3d'; canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Three-dimensional Squishy Kingdom with plush characters, rounded toy buildings and gardens');
 function mat(color, plush=false) {
   const key=color+':'+plush;
-  if(!materials.has(key)) materials.set(key,new T.MeshStandardMaterial({color,roughness:plush?.94:.76,metalness:0,bumpMap:plush?grain:null,bumpScale:plush?.022:0}));
+  if(!materials.has(key)) materials.set(key,new T.MeshPhysicalMaterial({color,roughness:plush?.88:.62,metalness:0,sheen:plush?1:0,sheenRoughness:.85,sheenColor:new T.Color(color).lerp(new T.Color('#fff3e8'),.5),clearcoat:plush?0:.12,clearcoatRoughness:.55,bumpMap:plush?grain:null,bumpScale:plush?.012:0}));
   return materials.get(key);
 }
 function mesh(parent,geo,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,plush=false) {
@@ -51,7 +51,7 @@ function plush(appearance={},color='#efb4cf') {
   else {core=ball(body,color,0,.77,0,.74,.79,.62,true);}
   const front=kind===8?.3:kind===5?.22:.54;
   if(kind===1||(kind===0&&![2,4].includes(appearance.f))||appearance.f===3){
-    [-1,1].forEach(s=>{const ear=ball(body,color,s*.35,1.62,-.03,.21,.64,.22,true);ear.rotation.z=s*-.16;ball(ear,'#e7a2bd',0,.02,.75,.53,.66,.15);});
+    [-1,1].forEach(s=>{const ear=ball(body,color,s*.35,1.62,-.03,.21,.64,.22,true);ear.rotation.z=s*-.16;ear.userData.ear=s;ball(ear,'#e7a2bd',0,.02,.75,.53,.66,.15);});
   }
   if(kind===2||kind===4||appearance.f===2){[-1,1].forEach(s=>ball(body,color,s*.5,1.4,-.03,.28,.29,.22,true));}
   if(kind===3||appearance.f===4){[-1,1].forEach(s=>ball(body,color,s*.42,1.39,.05,.29,.28,.25,true));}
@@ -62,7 +62,7 @@ function plush(appearance={},color='#efb4cf') {
     else {ball(body,'#382c42',s*.245,eyeY,front,appearance.e===2?.105:.075,appearance.e===2?.12:.095,.045);ball(body,'#fffdf2',s*.245-.02,eyeY+.03,front+.04,appearance.e===2?.038:.022);if(appearance.e===2)ball(body,'#fffdf2',s*.245+.04,eyeY-.035,front+.04,.018);}
     if(!appearance.n)ball(body,'#ed9eb2',s*.405,.76,front-.015,.115,.057,.027);
     const foot=ball(body,color,s*.38,.18,.23,.23,.17,.3,true);foot.userData.foot=s;
-    const arm=ball(body,color,s*.69,.59,.01,.18,.31,.22,true);arm.rotation.z=s*-.38;
+    const arm=ball(body,color,s*.69,.59,.01,.18,.31,.22,true);arm.rotation.z=s*-.38;arm.userData.arm=s;
   });
   if(appearance.m===2)ball(body,'#5b3b53',0,.74,front+.07,.075,.095,.025);
   else if(appearance.m===1){for(const s of [-1,1]){const curve=new T.QuadraticBezierCurve3(new T.Vector3(0,.78,front+.06),new T.Vector3(s*.06,.65,front+.1),new T.Vector3(s*.14,.78,front+.05));mesh(body,new T.TubeGeometry(curve,8,.022,5,false),'#5b3b53');}}
@@ -78,6 +78,11 @@ function plush(appearance={},color='#efb4cf') {
   if(appearance.t===1){for(let i=0;i<6;i++)ball(body,'#fff0e2',Math.sin(i*2.4)*.45,.38+(i%3)*.09,front-.015,.06,.045,.023);}
   if(appearance.t===2){for(let i=0;i<2;i++)box(body,'#fff0e2',0,.38+i*.11,front-.02,.6,.045,.025,.01);}
   if(appearance.g||appearance.t===3){for(let i=0;i<5;i++){const s=mesh(body,star,'#fff6d9',Math.sin(i*2.7)*.47,.43+(i%3)*.11,front+.01,.045,.045,.02);s.rotation.z=i;}}
+  if(![5,8].includes(kind)){
+    ball(body,'#fff0e2',0,.48,.52,.33,.27,.085,true);
+    for(let i=0;i<11;i++){const a=i*Math.PI/10;const stitch=box(body,'#d4b8b2',Math.cos(a)*.29,.48-Math.sin(a)*.23,.601,.035,.016,.012,.005);stitch.rotation.z=a;}
+    ball(body,color,0,.45,-.59,.24,.24,.23,true);
+  }
   // Small seams catch the light, rather than making the plush look like hard plastic.
   core.userData.plush=true;outer.userData={body,spring:0,velocity:0,lastX:null,lastZ:null,signature:JSON.stringify(appearance),moving:false};
   return outer;
@@ -97,19 +102,21 @@ function updateActor(a,x,z,moving,squeeze,dt,time) {
   if(d.interpolate&&d.lastX!=null){const blend=1-Math.exp(-dt*14);x=a.position.x+(x-a.position.x)*blend;z=a.position.z+(z-a.position.z)*blend;}
   const dx=d.lastX==null?0:x-d.lastX,dz=d.lastZ==null?0:z-d.lastZ;d.lastX=x;d.lastZ=z;
   a.position.set(x,0,z);
-  const target=squeeze?.32:0;
-  d.velocity+=(target-d.spring)*120*dt;d.velocity*=Math.exp(-13*dt);d.spring+=d.velocity*dt;
+  if(d.moving&&!moving&&!reduced)d.velocity+=1.25;
+  const target=squeeze?.38:0;
+  d.velocity+=(target-d.spring)*120*dt;d.velocity*=Math.exp(-10*dt);d.spring+=d.velocity*dt;
   const gait=moving&&!reduced?Math.sin(time*13):0, breath=reduced?0:Math.sin(time*2.3)*.018;
   const squash=d.spring+Math.max(0,-gait)*.065;
   body.scale.set(1+squash*.52-breath*.3,1-squash+breath,1+squash*.45);
   body.position.y=moving&&!reduced?Math.max(0,gait)*.13:0;
   body.rotation.z=moving&&!reduced?Math.sin(time*6.5)*.055:0;
   if(Math.abs(dx)+Math.abs(dz)>.002){const targetYaw=Math.atan2(dx,dz);let diff=targetYaw-body.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));body.rotation.y+=diff*Math.min(1,dt*10);}
-  body.children.forEach(o=>{if(o.userData.foot)o.position.y=.18+Math.max(0,gait*o.userData.foot)*.07;});
+  body.children.forEach(o=>{if(o.userData.foot)o.position.y=.18+Math.max(0,gait*o.userData.foot)*.1;if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+(reduced?0:gait*.08+d.velocity*.045));if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38+(reduced?0:gait*.1-d.spring*.6));});
   d.tag.position.y=2.65-d.spring*.45;d.moving=moving;d.squeezing=!!squeeze;
 }
 function tree(x,z,s=1,pink=false) {
   const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);root.add(g);
+  g.userData.dynamic=true;softTrees.push({group:g,scale:s,phase:x*.7+z});
   mesh(g,cylinder,'#a38b6e',0,.65,0,.14,1.3,.14);
   ball(g,pink?'#e8c2d5':'#a8c796',0,1.65,0,.94,.91,.89);
   ball(g,pink?'#efd3df':'#c2d7a5',-.43,1.86,.12,.57,.6,.6);
@@ -156,6 +163,9 @@ function building(b,i) {
     box(g,'#c296a5',s*w*.32,.82,d/2+.24,.9,.22,.38,.09);
     for(let j=0;j<3;j++)ball(g,['#dfafcb','#cbb1df','#f2d99e'][j],s*w*.32+(j-1)*.23,.99,d/2+.26,.15);
   }
+  // Padded striped awning, scalloped valance and raised corner piping.
+  for(let k=0;k<5;k++){const c=k%2?'#fff0d3':roofColor;const awning=box(g,c,(k-2)*.34,2.22,d/2+.52,.35,.17,.85,.075);awning.rotation.x=.13;ball(g,c,(k-2)*.34,2.12,d/2+.93,.18,.13,.1);}
+  for(const side of [-1,1]){box(g,'#fff0d3',side*(w/2-.08),h/2+.22,d/2+.025,.16,h-.22,.17,.07);box(g,'#ddc9ad',side*.85,.28,d/2+.78,.22,.38,.24,.08);ball(g,'#f5dfad',side*.85,.55,d/2+.78,.16);}
   const sign=label(b.n);sign.position.set(0,h+2,d/2+.2);sign.scale.set(Math.min(w+.3,5.6),.85,1);g.add(sign);
   // Cloth pennant and a little rounded canopy make each doorway easy to spot.
   box(g,'#a58b79',-w*.5+.4,h+1,0,.055,1.7,.055,.01);
@@ -169,7 +179,7 @@ function crystalsAt(x,z,count=3){
 }
 function bakeStatic() {
   root.updateMatrixWorld(true);const batches=new Map(),remove=[];
-  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const owner=o.userData.fadeBuilding;const key=o.material.uuid+(owner?':'+owner.k:'');
+  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;let ancestor=o;while(ancestor){if(ancestor.userData.dynamic)return;ancestor=ancestor.parent;}const owner=o.userData.fadeBuilding;const key=o.material.uuid+(owner?':'+owner.k:'');
     if(!batches.has(key))batches.set(key,{material:owner?o.material.clone():o.material,geometries:[],owner});
     let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);
     // Align attributes across rounded boxes, spheres and cylinders before merging.
@@ -323,6 +333,7 @@ function render(d) {
     const ring=new T.Mesh(new T.RingGeometry(.55,.66,32),material);ring.rotation.x=-Math.PI/2;ring.position.set(px,.23,pz);scene.add(ring);rings.push({mesh:ring,age:0});
   }
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.age+=dt;r.mesh.scale.setScalar(1+r.age*2);r.mesh.material.opacity=Math.max(0,.6-r.age*.8);if(r.age>.75){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();rings.splice(i,1);}}
+  for(const t of softTrees){const dist=Math.hypot(px-t.group.position.x,pz-t.group.position.z);const touch=Math.max(0,1-dist/2.4);const wave=reduced?0:Math.sin(now*2+t.phase)*.012+Math.sin(now*9+t.phase)*touch*.045;t.group.rotation.z=wave;t.group.scale.set(t.scale*(1+Math.abs(wave)*.6),t.scale*(1-Math.abs(wave)),t.scale);}
   renderer.render(scene,camera);frame++;
   return true;
 }
