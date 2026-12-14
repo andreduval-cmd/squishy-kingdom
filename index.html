@@ -1111,8 +1111,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <main class="x-main" id="main"></main>
         <section class="x-world" id="world" aria-label="World map" hidden>
           <div class="x-stage" id="wstage">
+            <button id="mission" onclick="journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
-            <canvas id="wcv" role="img" aria-label="Squishy World controls: move with arrow keys or WASD, hold Space to squish, and use E at a door"></canvas>
+            <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, hold Space to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
             <div class="x-vig" id="vig" aria-hidden="true"></div>
             <button class="x-me" id="me" aria-label="Edit my avatar"><canvas id="mecv" width="120" height="120" aria-hidden="true"></canvas><span>Me</span></button>
@@ -1123,7 +1124,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <p class="x-whint x-srvtag" id="srvtag">🌎 Public lobby</p>
             <div class="x-pad x-dpad" id="wpad" aria-label="Walk"><button data-k="u" class="x-arw" aria-label="Walk up">⬆️</button><button data-k="l" class="x-arw" aria-label="Walk left">⬅️</button><button data-k="r" class="x-arw" aria-label="Walk right">➡️</button><button data-k="d" class="x-arw" aria-label="Walk down">⬇️</button></div>
           </div>
-          <div class="x-wbar"><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
+          <div class="x-wbar"><button id="viewMode" class="x-btn ghost" hidden>1st person</button><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
         </section>
         <nav class="x-tabs" role="tablist">
           <button role="tab" data-tab="home" aria-selected="true"><span>🏠</span>Squish</button>
@@ -1141,15 +1142,28 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         </section>
         <div class="x-ov" id="ov"><div class="x-modal" id="modal" role="dialog" aria-modal="true" aria-label="Game options" tabindex="-1"></div></div>
         <section class="x-start" id="start" aria-label="Start">
-          <div class="kingdom-brand start-brand"><div><strong>Squishy Kingdom</strong><small>A LITTLE WORLD OF WONDER</small></div></div>
-          <p class="start-eyebrow">Your next cozy adventure</p>
-          <h1>Squishy<br><span>Kingdom.</span></h1>
-          <p class="x-sub">Find your favorite squishies. Make a few friends.<br>Build a little world that feels like you.</p>
-          <button class="x-btn x-enter" id="go">Enter the kingdom</button>
-          <div class="x-row x-srvs"><button class="x-btn ghost" id="gopriv" onclick="showSrv()">Play with friends</button></div>
-          <div class="start-links"><button class="x-btn ghost" id="sload">Load adventure</button><button class="x-btn ghost" id="shelp">How to play</button></div>
-          <p class="start-footer">Collect a little joy. Stay awhile.</p>
-          <p class="start-caption">Welcome to your happy place.<small>The kingdom awaits</small></p>
+          <div id="vista">
+            <div class="stardust" aria-hidden="true">✦</div>
+            <div class="hero-copy">
+              <div class="ribbon">✦ &nbsp; A multiplayer adventure &nbsp; ✦</div>
+              <h1>Squishy<span>Kingdom</span></h1>
+              <p>Gather your friends and light the six stars of the kingdom.</p>
+              <button class="x-btn" id="gopriv" onclick="showSrv()">Play with friends <span>➜</span></button>
+              <button class="x-btn x-enter" id="go">Play solo</button>
+              <div class="start-links"><button class="x-btn ghost" id="sload">Load adventure</button><button class="x-btn ghost" id="shelp">How to play</button></div>
+            </div>
+            <button class="more" onclick="$('story').scrollIntoView()">Explore the kingdom ⌄</button>
+          </div>
+          <div id="story">
+            <h2>One kingdom, six lost stars</h2>
+            <p>Princess Prism needs a little help. Follow the stars from the plaza to the towers, then set sail for Shell Island.</p>
+            <div class="chapters">
+              <article><b>✦</b><h3>Find the lights</h3>Step inside the Box Shop and chase a trail of floating stars.</article>
+              <article><b>♫</b><h3>Play the bells</h3>Follow the notes in Trade Plaza to wake the kingdom’s music.</article>
+              <article><b>●</b><h3>Roll for glory</h3>Bump the bouncing moon through the golden goal in League Hall.</article>
+            </div>
+            <button class="x-btn" onclick="$('vista').scrollIntoView()">Back to play ↑</button>
+          </div>
         </section>
         <section class="x-asmr" id="asmr" aria-label="ASMR Tower" hidden>
           <div class="x-ahud">
@@ -1619,7 +1633,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         focusObserver.observe($(id),{attributes:true,attributeFilter:["hidden","class"]});
       focusObserver.observe($("app"),{childList:true});
       syncFocus();
-      function modal(html) {
+      function modal(html) { destination=null;
         $("modal").innerHTML = html; $("modal").scrollTop=0; $("ov").classList.add("on"); syncFocus(); $("modal").focus({preventScroll:true}); }
       document.addEventListener("keydown",e=>{
         if(e.key!=="Tab" || !$("ov").classList.contains("on")) return;
@@ -1661,7 +1675,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       }
 
 
-      let squeezes=0,puzzles=0;
+      let squeezes=0,puzzles=0,starsWon=0,room=null,destination=null;
       function renderHome(){
         const friend=owned.at(-1),s=S[friend.s], unique=new Map(owned.map(o=>[o.s,o])), fn=famN();
         const cards=[...unique.values()].map(o=>{
@@ -1872,6 +1886,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         modal(`<h2>My avatar</h2><p style="margin:0 0 4px"><span class="x-cps">⚔️ Wins: ${wins}</span></p><div id="avm">${avMaker()}</div><div class="x-row" style="justify-content:center;flex-wrap:wrap"><button class="x-btn" onclick="closeModal()">✨ Done</button><button class="x-btn ghost" onclick="showRedeem()">🎁 Redeem Gift</button></div>`);
       }
       function setTab(t) {
+        if(room && t!=="world") leaveHouse();
+        destination=null;
+        if(t==="world") mission();
         chat(false); WS.k={}; WS.vx=WS.vy=0; tab = t;
         document.querySelectorAll(".x-tabs button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === t));
         $("main").scrollTop = 0; render();
@@ -1919,8 +1936,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // v12 adds .redeemedGiftNonces (6 base36 chars each, joined by "-"; older codes start with none)
       // v13 adds .bossDefeated (older codes count as beaten when the kingdom is already open)
       // v14 adds .swordMask.equippedSword+1.itemCounts (potion-shield-bomb-snack; older codes start empty)
-      // v15 appends squeeze progress and Star Pairs wins.
-      const encode = () => btoa([15, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles].join("."));
+      // v16 adds the six-star adventure to v15 saves.
+      const encode = () => btoa([16, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon].join("."));
       function showSave() {
         if (rolling || DLG || busy) return;
         busy = true;
@@ -1936,13 +1953,15 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function loadCode() {
         try {
           applyCode($("load").value);
-          ONLINE.disconnect(); setSrv("solo"); closeModal(); $("start").hidden = true; setTab("home"); toast("Save loaded! Welcome back 💕"); saveNow();
+          ONLINE.disconnect(); setSrv("solo"); closeModal(); $("start").hidden = true; setTab("world"); toast("Save loaded! Welcome back 💕"); saveNow();
         } catch (e) { $("lerr").textContent = "That code doesn't work. Check you copied all of it."; }
       }
       // reads a save code into the game (throws if it is not valid); used by 📂 Load save and the auto-load
       function applyCode(code) {
         {
           const p = atob(code.replace(/\s/g, "")).split(".");
+          const stars = p[0]==="16" ? (p[0]="15",p.pop()) : "0";
+          if(!/^[0-6]$/.test(stars)) throw 0;
           const play = p[0]==="15" ? (p[0]="14",p.splice(39).map(Number)) : [0,0];
           if(play.length!==2 || play[0]>9 || play.some(x=>!Number.isSafeInteger(x)||x<0)) throw 0;
           const mkx = p[0] === "14" ? ((p[0] = "13"), p.splice(36)) : null, mki = mkx ? (mkx[2] || "").split("-").map(Number) : [0, 0, 0, 0];
@@ -1974,7 +1993,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           [look, priv] = ex; sname = ex[2] || sname; setLook(look); setSrv(srv);
           owned = []; uid = 0; sq.forEach(add); newTraders();
           [QS, QM, QK, QR] = qx; if (QS === 2 && shN() < SHD.length) QS = 1; WS.pz = pzHome(); WS.pn = 0; wins = wx[0]; SC = cx[0]; GR = gn; BD = bdx ? bdx[0] || QK : QK ? 1 : 0;
-          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play;
+          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;
         }
       }
 
@@ -2025,7 +2044,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
 
       function showHelp() {
         busy = true;
-        modal(`<h2>How to play</h2><ul class="x-how">${["♥ Tap a squishy 10 times for 25 extra coins.", "🌟 Match stars to find a friend every 3 wins.", "🎁 Open a box for a surprise friend.", "🗺️ In World, tap Map to meet Prism or visit a tower.", "🏆 Check Hall to see your next goal.", "💾 Copy your save code to keep a backup."].map((l) => `<li><b>${l.slice(0, l.indexOf(" "))}</b>${l.slice(l.indexOf(" ") + 1)}</li>`).join("")}</ul>
+        modal(`<h2>How to play</h2><ul class="x-how">${["★ Follow the six-star quest in World. Try a door or tap the star banner.", "👣 Click or tap to walk. Use WASD or the arrows too.", "👁 Drag to look around. Press V to switch views in 3D.", "🚪 Press E or the door button to enter. Exit brings you back outside.", "♥ Tap a squishy 10 times for 25 extra coins.", "🌟 Match stars to find a friend every 3 wins.", "🎁 Open a box for a surprise friend.", "🗺️ In World, tap Map to meet Prism or visit a tower.", "🏆 Check Hall to see your next goal.", "💾 Copy your save code to keep a backup."].map((l) => `<li><b>${l.slice(0, l.indexOf(" "))}</b>${l.slice(l.indexOf(" ") + 1)}</li>`).join("")}</ul>
           <button class="x-btn" onclick="closeModal()">👍 OK!</button>
           <details class="x-load"><summary>📂 Load a save</summary><textarea class="x-code" id="load" placeholder="Paste your save code" aria-label="Save code to load"></textarea>
           <p class="x-sub bad" id="lerr" role="alert"></p><button class="x-btn ghost" onclick="loadCode()">Load game</button></details>`);
@@ -2255,7 +2274,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (document.hidden || !$("start").hidden || !actx || muted || !mus || HUSH || (A && A.zen) || AZ.z || actx.state !== "running") return void (mt = 0);
         const now = actx.currentTime; if (mt < now) mt = now + .05;
         while (mt < now + .6) {
-          const n = TUNE[mi % 16]; if (n) tone(mt, mf(n), mf(n), .45, "triangle", .03);
+          const n = room ? [76,79,83,86,0,83,79,74,72,76,79,84,83,79,76,0][mi%16] : TUNE[mi % 16]; if (n) tone(mt, mf(n), mf(n), .45, "triangle", .03);
           if (mi % 4 === 0) tone(mt, mf(BASS[(mi >> 2) % 4]), mf(BASS[(mi >> 2) % 4]), 1.2, "sine", .04);
           mi++; mt += .32;
         }
@@ -3423,12 +3442,18 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         p.x = nx; p.y = ny;
       }
       function wstep() {
-        const k = WS.k, p = WS.p, sol = solids();
+        const k = WS.k, p = room?.p || WS.p;
         let dx = (k.r ? 1 : 0) - (k.l ? 1 : 0), dy = (k.d ? 1 : 0) - (k.u ? 1 : 0);
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         if (window.Squishy3D?.ready) {
-          const angle = Math.atan2(7.2, 21.7), vx = dx * Math.cos(angle) + dy * Math.sin(angle);
+          const angle = Squishy3D.angle, vx = dx * Math.cos(angle) + dy * Math.sin(angle);
           dy = dy * Math.cos(angle) - dx * Math.sin(angle); dx = vx;
+        }
+        if(m) destination=null;
+        if(destination){
+          const x=destination.x-p.x,y=destination.y-p.y,r=Math.hypot(x,y);
+          if(r<8 || --destination.life<=0) destination=null;
+          else {dx=x/Math.max(16,r);dy=y/Math.max(16,r);}
         }
         const sp = BT.on ? 2.6 : 3; if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
@@ -3437,6 +3462,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         WS.vy = (WS.vy || 0) + ((sq ? 0 : dy * sp) - (WS.vy || 0)) * .28;
         if (Math.abs(WS.vx) < .015) WS.vx = 0;
         if (Math.abs(WS.vy) < .015) WS.vy = 0;
+        if(room) return stepHouse();
+        const sol=solids();
         const oldX = p.x, oldY = p.y;
         WS.t++; wmove(p, WS.vx, 0, sol); wmove(p, 0, WS.vy, sol); seaStep();
         WS.mv = Math.hypot(p.x - oldX, p.y - oldY) > .03; if (WS.mv) { p.ph += 0.25; if (WS.t % 13 === 0 && !BT.on) snd("step"); }
@@ -3453,7 +3480,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         WS.npc.forEach((n, i) => { if (!near && Math.hypot(n.x - p.x, n.y - p.y) < 40) near = { n: `${NPC[i][1]} 💬 Talk!`, go: () => talkN(i) }; });
         if (!near && srv !== "solo") { const u = LB.p.find((u) => u.scene === "world" && Math.hypot(u.x - p.x, u.y - p.y) < 34); if (u) near = { n: `💬 Talk · ${u.label}`, go: () => talkU(u) }; }
         if (!near) for (const b of BLD) {
-          if (inR(p, b.soft ? b : { x: b.x + b.w / 2 - 34, y: b.y + b.h, w: 68, h: 44 })) { near = league < (b.lg || 0) ? { n: `🔒 ${b.e} ${LG[b.lg].e}`, off: 1 } : { n: `🚪 ${b.e} ${b.k}!`, go: b.go }; break; }
+          if (inR(p, b.soft ? b : { x: b.x + b.w / 2 - 34, y: b.y + b.h, w: 68, h: 44 })) { near = league < (b.lg || 0) ? { n: `🔒 ${b.e} ${LG[b.lg].e}`, off: 1 } : { n: `🚪 ${b.e} ${b.k}!`, go: () => b.soft ? b.go() : enterHouse(b) }; break; }
         }
         if (!near) for (const g of GATE)
           if (league < g.lg && p.x > 360 && p.x < 440 && p.y > g.y && p.y < g.y + 60) near = { n: `🔒 ${LG[g.lg].e} ${LG[g.lg].n}`, off: 1 };
@@ -3463,6 +3490,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       }
       function useNear() {
         const n = WS.near;
+        destination=null;
         if (!n || n.off || busy || A) return;
         WS.k = {}; WS.j = null; n.go();
       }
@@ -3472,16 +3500,17 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         ["🧘 ASMR",665,780],["🍬 Candy",140,1020],["🟢 Slime",660,1020],["🧗 Climb",400,730]
       ];
       function showMap(){
+        if(room)return leaveHouse();
         if(busy||DLG||A||KG.on)return;
         busy=true; WS.k={};
         const clues=["Look above the Box Shop.","Go around the hedge in the Woods.","Explore the left side of the maze.","Explore the right side of the maze.","Sail to Shell Island.","Help a gloomy friend below the maze.","Search the shore below the maze."];
         const hint=QS===1?clues.find((_,i)=>!(QM>>i&1)):QS>=3?"Visit the crystal door left of Prism.":"Meet Princess Prism in the plaza!";
-        modal(`<h2>Where to?</h2><p class="x-sub">${hint}</p>
+        modal(`<h2>Kingdom map</h2>${atlas()}<p class="x-sub">${hint}</p>
           <div class="activities">${stops.map(([label],i)=>`<button class="activity" onclick="travel(${i})">${label}</button>`).join("")}</div>
           <button class="x-btn ghost" onclick="closeModal()">Stay here</button>`);
       }
       function travel(i){
-        const [label,x,y]=stops[i];
+        destination=null; const [label,x,y]=stops[i];
         Object.assign(BT,BT0,{on:false});
         Object.assign(WS.p,{x,y}); WS.vx=WS.vy=0; WS.pn=0; WS.near=null;
         $("wgo").disabled=true; $("wgo").textContent="🚶 Find a door";
@@ -3492,6 +3521,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (window.Squishy3D && window.kingdom3DBridge && Squishy3D.render(kingdom3DBridge.read())) {
           WS.cam = [0, 0, 1]; return;
         }
+        if(room)return drawHouse();
         const r = devicePixelRatio || 1, st = $("wstage");
         if (wcv.width !== Math.round(st.clientWidth * r) || wcv.height !== Math.round(st.clientHeight * r)) { wcv.width = Math.round(st.clientWidth * r); wcv.height = Math.round(st.clientHeight * r); }
         const cw = wcv.width, ch = wcv.height, sc = cw / (cw / (devicePixelRatio || 1) > 700 ? 640 : 380), vw = cw / sc, vh = ch / sc, p = WS.p, c = wg, t = WS.t;
@@ -3943,7 +3973,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         }
       }
       function afkTick(dt) {
-        const p = WS.p, z = tab === "world" && !A && !busy && !document.hidden ? AFK.find((r) => inR(p, r)) || null : null;
+        const p = WS.p, z = tab === "world" && !room && !A && !busy && !document.hidden ? AFK.find((r) => inR(p, r)) || null : null;
         if (z !== AZ.z) {
           if (!z && AZ.got) toast(`💤 +${AZ.got} 🪙 while relaxing`);
           AZ.z = z; AZ.t = AZ.idle = AZ.got = 0; AZ.s = -1; $("afk").hidden = $("cozy").hidden = !z; $("vig").classList.toggle("on", !!z);
@@ -4015,21 +4045,20 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         tutd = 1; try { localStorage.sqTut = 1; } catch (e) {}
         busy = true; WS.k = {};
         const app = $("app"), ar = () => app.getBoundingClientRect(), el = (q) => () => document.querySelector(q).getBoundingClientRect();
-        const door = () => { const w = wcv.getBoundingClientRect(), [cx, cy, s] = WS.cam, x = w.left + (400 - cx) * s, y = w.top + (430 - cy) * s; const pp = window.Squishy3D?.ready ? Squishy3D.project(400, 430, 1) : { x, y }; return { left: pp.x, right: pp.x, top: pp.y, bottom: pp.y }; };
-        const ST = [["Tap arrows to walk", el("#wpad")], ["Walk into doors", door], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
+        const ST = [["Tap the ground to walk, or use W A S D.", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
         const o = document.createElement("div"); o.className = "x-tut";o.style.zIndex=70; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "How to play");
         o.innerHTML = `<div class="x-mbox"><span>🍡</span><b id="tcap"></b><small id="tdot"></small></div><div class="x-hand bob" id="thand"><i></i></div>`;
         app.appendChild(o);
         let i = 0;
         const show = () => {
           const [cap, rf] = ST[i], r = rf(), a = ar(), h = $("thand"), x = (r.left + r.right) / 2 - a.left, up = (r.top + r.bottom) / 2 - a.top > a.height * .55;
-          $("tcap").textContent = cap; $("tdot").textContent = "Tap to continue · "+ST.map((_, j) => (j === i ? "●" : "○")).join("");
+          speakGuide(cap); $("tcap").textContent = cap; $("tdot").textContent = "Tap to continue · "+ST.map((_, j) => (j === i ? "●" : "○")).join("");
           h.querySelector("i").textContent = up ? "👇" : "👆"; h.style.left = x + "px";
           h.style.top = (up ? r.top - a.top - 72 : r.bottom - a.top + 6) + "px"; snd("click");
         };
         o.tabIndex=0; syncFocus(); o.focus();
         o.onkeydown=e=>{if(e.key==="Enter" || e.key===" " || e.key==="Escape"){e.preventDefault();e.stopPropagation();if(e.key==="Escape")i=ST.length;o.click();}};
-        o.addEventListener("click", () => { if (++i < ST.length) show(); else { o.remove(); busy = false; snd("ding"); } });
+        o.addEventListener("click", () => { if (++i < ST.length) show(); else { o.remove(); window.speechSynthesis?.cancel(); busy = false; snd("ding"); } });
         show();
       }
       $("wgo").addEventListener("click", useNear);
@@ -4038,6 +4067,11 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (A || tab !== "world" || !$("start").hidden) return;
         if (busy || DLG || KG.on || /TEXTAREA|INPUT/.test(e.target.tagName)) { WS.k = {}; return; }
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if(ev==="keydown"&&!e.repeat){
+          if(key==="v") $("viewMode").click();
+          if(key==="m") showMap();
+          if(key==="Escape"&&room) leaveHouse();
+        }
         if (WK[key]) { e.preventDefault(); WS.k[WK[key]] = ev === "keydown"; }
         else if (key === "e" && ev === "keydown") useNear();
       }));
@@ -4178,7 +4212,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function enter(m, code = '') {
         if ($('online-name')) playerName = $('online-name').value.trim().slice(0, 20) || 'Mochi';
         try { localStorage.setItem('sqPlayerName', playerName); } catch {}
-        pend = 0; setSrv(m); closeModal(); $('start').hidden = true; setTab(m==='solo'?'home':'world');
+        if(room)leaveHouse();
+        pend = 0; setSrv(m); closeModal(); $('start').hidden = true; setTab('world');
         if (m === 'solo') ONLINE.disconnect();
         else ONLINE.join({ mode: m === 'pub' ? 'public' : code ? 'private' : 'create', code, name: playerName });
         if(m!=='solo') toast('Connecting to live players…');
@@ -4187,7 +4222,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       const lcv = $('lcv'), lgx = lcv.getContext('2d');
       const LB = { on: false, last: 0, p: [] };
       const ONLINE = new SquishyOnline({
-        state: () => ({ x: WS.p.x, y: WS.p.y, avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden ? 'world' : 'inside' }),
+        state: () => ({ x: (room||WS).p.x, y: (room||WS).p.y, avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden ? room?.id || 'world' : 'inside' }),
         players: peers => {
           const old = new Map(LB.p.map(p => [p.id, p]));
           LB.p = peers.map(p => {
@@ -4207,7 +4242,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (lcv.width !== cw || lcv.height !== ch) { lcv.width = cw; lcv.height = ch; }
         const dt = LB.last ? Math.min(100, ts - LB.last) : 16; LB.last = ts;
         c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
-        if (window.Squishy3D?.ready || srv === 'solo' || A || !cw || !ch) return;
+        if (room || window.Squishy3D?.ready || srv === 'solo' || A || !cw || !ch) return;
         const sc = cw / (cw / (devicePixelRatio || 1) > 700 ? 640 : 380), vw = cw / sc, vh = ch / sc, p = WS.p;
         const cx = Math.max(0, Math.min(WMW - vw, p.x - vw / 2)), cy = vh >= WMH ? (WMH - vh) / 2 : Math.max(0, Math.min(WMH - vh, p.y - vh / 2));
         c.setTransform(sc, 0, 0, sc, -cx * sc, -cy * sc); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -4333,11 +4368,12 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
         read: () => ({ buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
-          player: WS.p, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: LB.p, npcs: WS.npc, prism: WS.pz,
+          room, destination, starsWon, objective: BLD[trail[starsWon]], player: (room||WS).p, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: LB.p.filter(p=>p.scene===(room?.id||'world')), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
           boat: BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
     </script>
+    <script src="assets/adventure.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
   </body>

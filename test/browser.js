@@ -50,6 +50,8 @@ try {
   await a.keyboard.down('ArrowUp'); await a.waitForFunction(() => WS.p.y < 447); await a.waitForFunction(() => Squishy3D.diagnostics.buildingSquash > .025); await a.keyboard.up('ArrowUp');
   assert.ok(await a.evaluate(() => WS.p.y >= 444), '3D building collision follows existing world geometry');
   await a.waitForFunction(() => WS.near?.n.includes('League'));
+  await a.locator('#wgo').click(); await a.waitForFunction(() => room?.id === 'house3');
+  await b.waitForFunction(() => LB.p.some(p => p.scene === 'house3'));
   await a.locator('#wgo').click(); await a.waitForFunction(() => tab === 'hall');
   await a.evaluate(() => setTab('world'));
   await a.evaluate(() => { WS.p.x = 450; av.c = 14; });
@@ -89,10 +91,12 @@ try {
   console.log('3D interactions passed; checking saved progress in a fresh browser session.');
   const restored = await browser.newContext({ storageState: await contexts[0].storageState() });
   restored.setDefaultTimeout(45000);
-  const restoredPage = await restored.newPage(); await restoredPage.goto(base);
+  const restoredPage = await restored.newPage(); restoredPage.on('pageerror', e => errors.push(e.message));
+  await restoredPage.goto(base);
   await restoredPage.waitForFunction(() => typeof ONLINE !== 'undefined');
   assert.ok((await restoredPage.locator('#go').textContent()).includes('Continue'));
   await restoredPage.locator('#go').click();
+  await restoredPage.locator('[data-tab=home]').click();
   await restoredPage.locator('.buddy').waitFor();
   assert.equal(await restoredPage.evaluate(() => ONLINE.connected),false);
   await restoredPage.locator('.activity').first().click();
@@ -102,6 +106,51 @@ try {
   await restoredPage.locator('#map').click();
   await restoredPage.locator('#modal .activity').nth(3).click();
   await restoredPage.waitForFunction(() => WS.near?.n.includes('Sail'));
+  // Travel with pointer input, then check the camera and each authored level.
+  await restoredPage.evaluate(() => visitHouse(2));
+  const stage = restoredPage.locator('#wcv');
+  const area = await stage.boundingBox();
+  const mouse = restoredPage.mouse;
+  await restoredPage.waitForFunction(() => Squishy3D.ready && !busy);
+  await restoredPage.locator('#viewMode').click();
+  assert.equal(await restoredPage.locator('#viewMode').textContent(),'3rd person');
+  const angle = await restoredPage.evaluate(() => Squishy3D.angle);
+  await mouse.move(area.x+area.width*.5,area.y+area.height*.5);
+  await mouse.down();
+  await mouse.move(area.x+area.width*.6,area.y+area.height*.5,{steps:4});
+  await mouse.up();
+  assert.notEqual(await restoredPage.evaluate(() => Squishy3D.angle),angle);
+  await restoredPage.keyboard.press('v');
+  assert.equal(await restoredPage.locator('#viewMode').textContent(),'1st person');
+  await restoredPage.evaluate(() => Squishy3D.resetLook());
+  await restoredPage.evaluate(() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+  const point=await restoredPage.evaluate(() => Squishy3D.project(...pads[0]));
+  await mouse.click(point.x,point.y);
+  await restoredPage.waitForFunction(() => room.score===1);
+  for(let level=0;level<6;level++){
+    const result=await restoredPage.evaluate(()=>{
+      WS.vx=WS.vy=0;destination=null;
+      if(room.kind===2){
+        WS.k={u:true};
+        for(let tick=0;tick<110&&!room.done;tick++) wstep();
+      }else{
+        const route=room.kind?room.notes:room.lights;
+        for(const pad of route.slice(room.score)){
+          [room.p.x,room.p.y]=pads[pad];wstep();
+        }
+      }
+      return [starsWon,room.done];
+    });
+    assert.deepEqual(result,[level+1,true]);
+    if(level<5)await restoredPage.locator('#modal .x-btn').first().click();
+  }
+  assert.deepEqual(await restoredPage.evaluate(()=>{
+    const code=encode();applyCode(code);
+    const won=starsWon,old=atob(code).split('.');
+    old.pop();old[0]='15';applyCode(btoa(old.join('.')));
+    return [won,starsWon];
+  }),[6,0]);
+  console.log('PASS: mouse travel, camera rotation, all six star challenges, v16 saves and v15 migration.');
   assert.deepEqual(errors, []);
   console.log('PASS: independent browsers: 3D rendering, soft squish synchronization, collision/doors, presence, movement, avatars, scenes, safe chat, reconnect, solo, invites, mobile, save reload.');
 } catch(error) {

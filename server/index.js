@@ -7,6 +7,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 const root = new URL('../', import.meta.url);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/online.js', ['online.js', 'text/javascript']], ['/online.css', ['online.css', 'text/css']]]);
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
+assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
+assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, max) : '';
@@ -79,7 +81,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return;
         ws.player.x = Math.max(14, Math.min(1146, msg.x));
         ws.player.y = Math.max(14, Math.min(1546, msg.y));
-        ws.player.scene = msg.scene === 'world' ? 'world' : 'inside';
+        ws.player.scene = typeof msg.scene==='string' && /^(world|house(?:[0-9]|10))$/.test(msg.scene) ? msg.scene : 'inside';
         ws.player.moving = msg.moving === true;
         ws.player.squish = msg.squish === true;
         const source = msg.avatar && typeof msg.avatar === 'object' ? msg.avatar : {};

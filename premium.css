@@ -205,3 +205,62 @@ button:active:not(:disabled) { transform: translateY(2px); }
 @media(min-width:780px){.x-main>.activities{grid-template-columns:repeat(4,1fr)}}
 @media(max-height:650px){#start{justify-content:safe center;overflow:auto;padding:20px}#start>*{flex-shrink:0}#start .start-footer,#start .start-caption,#start .start-eyebrow{display:none}}
 .x-main .x-card:has(.x-tbl){overflow-x:auto}
+
+/* Storybook title and adventure controls */
+@font-face{font-family:Fredoka;src:url('assets/fredoka.woff2') format('woff2');font-weight:300 700;font-display:swap}
+#app:has(#start:not([hidden])){inset:0;max-width:none;border:0;border-radius:0}
+#app #start{display:block;padding:0;overflow:auto;scroll-behavior:smooth;overscroll-behavior:contain;background:#452b70;text-align:center;scrollbar-width:thin}
+#app #start[hidden],#start:before{display:none}
+#vista{min-height:100%;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:54px 6vw 78px;background:linear-gradient(0deg,#3e235bab,transparent 23%),linear-gradient(90deg,#56246b80,transparent 64%),url(assets/kingdom-dawn.png) 62% center/cover}
+.hero-copy{width:min(42vw,550px);color:white;display:grid;justify-items:center;position:relative}
+.hero-copy:before{content:'';position:absolute;z-index:-1;inset:-20%;background:radial-gradient(ellipse,#723b80aa,transparent 69%)}
+#vista h1,#vista h1 span{font:700 clamp(70px,7.9vw,112px)/.83 Fredoka,sans-serif;letter-spacing:-.04em;display:block;color:#fff8e5;paint-order:stroke fill;-webkit-text-stroke:.102em #6a3162;text-shadow:0 .07em #c45b85,0 .115em #6a3162,0 .15em .2em #54245c77;transform:rotate(-4deg)}
+#vista h1 span{font-size:.93em;color:#ffdf5a;transform:none;margin-top:.07em;text-shadow:0 .07em #f08a3e,0 .115em #6a3162,0 .16em .2em #54245c77}
+.ribbon,#vista p,.more{font:500 19px/1.35 Fredoka,sans-serif;color:white;text-shadow:0 2px 5px #4b1c5e,0 1px 2px #4b1c5e}
+.ribbon{letter-spacing:2px;font-size:13px;text-transform:uppercase;margin-bottom:24px}
+#vista p{max-width:330px;margin:34px auto 24px}
+#vista #gopriv,#vista #go,#story .x-btn{border:3px solid #fff1bb;background:linear-gradient(#ffe973,#ffb436);color:#602747;font:650 22px Fredoka,sans-serif;box-shadow:inset 0 -4px #f99839,0 5px #9c4161,0 10px 20px #3d124959;border-radius:40px;min-height:62px;max-width:300px;width:100%;justify-content:center;gap:14px;transition:transform .2s}
+#vista #go{background:linear-gradient(#a97bf9,#7743ce);box-shadow:inset 0 -4px #6732b4,0 5px #512971,0 10px 20px #3d124949;color:#fff;border-color:#e9d2ff;font-size:19px;min-height:54px;margin:16px auto 0}
+#vista .start-links{margin-top:18px;gap:19px}
+#vista .start-links button,.more{color:white;text-shadow:0 1px 4px #37184e;font-size:14px;font-weight:650;background:none;border:0;cursor:pointer}
+#vista button:hover{transform:scale(1.04)}
+.more{position:absolute;bottom:16px;left:0;right:0;margin:auto;padding:8px;letter-spacing:1px}
+.stardust{position:absolute;top:12%;left:52%;color:#fffccd;font-size:28px;text-shadow:0 0 16px #fff,16vw 11vh white,30vw 26vh white,-7vw 43vh white,40vw 62vh white,4vw 60vh white,-45vw 10vh white;animation:drift 5s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateY(18px);opacity:.42}}
+#story{background:radial-gradient(ellipse at top,#79409b,transparent 75%);padding:80px 6vw;color:#fff;font:500 18px/1.5 Fredoka,sans-serif}
+#story h2{font:650 clamp(36px,5vw,70px)/1 Fredoka;color:#ffdf7a;margin:0}
+#story p{max-width:620px;margin:20px auto;color:#fff}
+.chapters{display:flex;flex-wrap:wrap;gap:20px;max-width:1000px;margin:36px auto}
+.chapters article{flex:1 1 240px;border-radius:32px;background:#fff2df;padding:30px;color:#55345d}
+.chapters article:nth-child(2){background:#bef3ec}
+.chapters article:last-child{background:#ffcbe3}
+.chapters h3{font:650 26px Fredoka;margin:8px 0}
+.chapters b{display:block;color:#8b469f;font-size:44px}
+#app .x-btn:not(.ghost):not(:disabled):not(#go):not(#gopriv){background:linear-gradient(#9654db,#713bbf);border-radius:20px;color:#fff;box-shadow:0 4px #51298d;font-family:Fredoka,sans-serif}
+#mission{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:10px 17px;background:#512b77ee;border:2px solid #ffdb79;border-radius:25px;font:550 15px Fredoka,sans-serif;color:#ffedac;cursor:pointer;box-shadow:0 3px 9px #33125144}
+#world #viewMode,#world #map{width:auto;flex:none;padding:0 14px}
+#world #wgo{min-width:0;padding:0 6px;font-size:15px}
+.questList{display:grid;gap:6px}
+.questList button{padding:12px;display:flex;justify-content:space-between;background:#efe2ff;color:#4d2577;border:0;border-radius:14px;font:500 14px Fredoka;cursor:pointer}
+.questList button:disabled{opacity:.65;cursor:default}
+.atlas{display:block;width:min(100%,250px);margin:10px auto;border-radius:23px;border:4px solid #fff;box-shadow:0 2px 12px #552c6d22}
+.atlas text{text-anchor:middle;fill:#482550;font:600 43px Fredoka}
+.atlas+small{display:block;color:#3856aa;margin:12px 0}
+@media(max-width:1000px){#mission{top:56px;max-width:66%;width:max-content;padding:7px 10px;font-size:13px}#world #viewMode,#world #map{padding:0 9px;font-size:12px}#world #wgo{font-size:13px}}
+@media(max-width:740px){
+  #vista{align-items:flex-end;justify-content:center;padding:42vh 16px 62px;background:linear-gradient(0deg,#421b68 0%,#643073 43%,transparent 64%),url(assets/kingdom-dawn.png) 85% top/auto 57% no-repeat}
+  .hero-copy{width:min(100%,370px)}
+  #vista h1{font-size:clamp(56px,16vw,78px)}
+  #vista p{font-size:17px;margin:24px auto 16px}
+  .ribbon{display:none}
+  #vista #gopriv{min-height:54px}
+  #vista #go{min-height:49px;margin-top:12px}
+  #vista .start-links{margin-top:12px}
+  .more{bottom:9px;font-size:12px}
+  #world3d-controls>span{display:none}
+}
+@media(prefers-reduced-motion:reduce){#app #start{scroll-behavior:auto}.stardust{animation:none}}
+.x-tut .x-mbox{white-space:normal;width:min(90%,440px)}
+.x-tut .x-mbox b{font:600 22px/1.2 Fredoka,sans-serif}
+#world #wcv{cursor:crosshair}
+#world #wcv:active{cursor:grabbing}
