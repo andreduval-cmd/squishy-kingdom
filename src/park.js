@@ -61,6 +61,46 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   for(let i=0;i<10;i++)box(gate,i%2?pink:cream,0,3.55,-2.25+i*.5,.24,.52,.5);
   sign(gate,'Rainbow Rally',0,4.54,0);
   sign(land,'World map',16,1.8,7.4);
+  const animated=[];
+  function balloon(parent,x,y,z,color){
+    const g=group(parent,x,y,z);
+    ball(g,color,0,1.8,0,1.45,1.64,1.45);
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      ball(g,j%2?cream:color,.85*Math.cos(a),1.8,.85*Math.sin(a),.72,1.58,.72);
+    }
+    for(const dx of [-.36,.36])box(g,'#794655',dx,0,0,.06,1.12,.06);
+    box(g,gold,0,-.56,0,1,.65,.86,.13);
+    animated.push({g,y});
+  }
+  function clock(parent,x,y,z){
+    const g=group(parent,x,y,z);
+    box(g,'#226775',0,1.95,0,2.25,4,2.1,.23);
+    for(const h of [.3,1.8,3.9])box(g,gold,0,h,0,2.55,.22,2.42);
+    mesh(g,cone,'#e56a3f',0,5,0,1.85,2.2,1.85);
+    ball(g,gold,0,6.2,0,.26);
+    for(const face of [-1,1]){
+      const dial=group(g,0,2.66,face*1.1);
+      dial.rotation.y=face>0?0:Math.PI;
+      ball(dial,gold,0,0,0,1.13,1.13,.21);
+      ball(dial,cream,0,0,.08,.96,.96,.2);
+      for(let i=0;i<12;i++)ball(dial,'#833748',.78*Math.cos(i*Math.PI/6),.78*Math.sin(i*Math.PI/6),.25,.073);
+      const hand=group(dial,0,0,.31);
+      box(hand,'#48345c',0,.37,0,.1,.74,.1);
+      box(dial,'#48345c',.24,0,.31,.48,.12,.1);
+      animated.push({g:hand});
+    }
+  }
+  function dome(parent,x,y,z){
+    mesh(parent,cylinder,cream,x,y+1,z,1.4,2,1.4);
+    mesh(parent,cylinder,gold,x,y+2,z,1.55,.27,1.55);
+    ball(parent,'#00a69b',x,y+2,z,1.45,1.45,1.45);
+    mesh(parent,cone,gold,x,y+3.6,z,.34,1.35,.34);
+    for(const dx of [-1.75,1.75]){
+      mesh(parent,cylinder,'#ed9150',x+dx,y+1.58,z,.31,3.16,.31);
+      ball(parent,gold,x+dx,y+3.38,z,.45,.83,.45);
+    }
+  }
   for(let i=0;i<4;i++){
     const g=group(land,i%2?7.4:24.6,0,i<2?3.92:27.96);
     const color=palette[i],wall=box(g,color,0,1.45,0,4.9,3,3.25,.45);
@@ -72,7 +112,10 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
       box(g,blue,1.55*side,1.45,face*1.8,.89,1.02,.12);
     }
     for(let j=-3;j<=3;j++)box(g,j%2?cream:color,j*.68,2.45,face*2,.7,.32,1).rotation.x=face*.22;
-    if(i===0){
+    if(zone===6&&i<2)clock(g,0,3.25,0);
+    else if(zone===7&&i<2)balloon(g,0,5,0,i?pink:blue);
+    else if(zone===8&&i<2)dome(g,0,3.25,0);
+    else if(i===0){
       mesh(g,cylinder,'#faa966',0,3.76,0,1.53,1.14,1.53);
       mesh(g,cylinder,pink,0,4.33,0,1.58,.27,1.58);
       for(let j=0;j<10;j++)ball(g,cream,1.26*Math.cos(j*.628),4.52,1.26*Math.sin(j*.628),.27);
@@ -118,11 +161,21 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
     mesh(stem,cylinder,violet,0,.55,0,.1,1.1,.1);
     ball(stem,palette[i%5],0,1.23,0,.44);props.push(stem);
   }
-  const propsByZone=Array.from({length:6},()=>group(land,0,0,0));
+  const propsByZone=Array.from({length:KingdomRoutes.origins.length},()=>group(land,0,0,0));
   // District centerpieces stay clear of the track and the shared fort.
   for(const side of [-1,1]){
     for(const row of [-1,1]){
-      const x=16+side*4.1,z=16+row*4.1;
+      const offset=zone>=6?2.65:4.1;
+      const x=16+side*offset,z=16+row*offset;
+      if(zone===6)clock(land,x,0,z);
+      if(zone===7){
+        balloon(land,x,3+side,z,row>0?gold:violet);
+        for(let i=-1;i<=1;i++)ball(land,cream,x+i,.45,z,1.25,i?.6:1,1.05);
+      }
+      if(zone===8){
+        for(let i=0;i<6;i++)box(land,i===5?gold:'#ee9954',x,.28+i*.55,z,3-i*.48,.56,3-i*.48);
+        mesh(land,star,gold,x,3.95,z,.52,.52,.52);
+      }
       const candy=group(propsByZone[1],x,0,z);
       mesh(candy,cylinder,cream,0,.88,0,.1,1.75,.1);
       ball(candy,pink,0,2,0,.75,.75,.32);
@@ -179,7 +232,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
       propsByZone.forEach((g,i)=>g.visible=i===current);
       ground.material=mat(t.theme[3]);
       trees.forEach(({tower,tree,top,peak,snow},i)=>{
-        tower.visible=current===0&&i<20;peak.visible=snow.visible=current===2;
+        tower.visible=(current===0||current===6)&&i<20;peak.visible=snow.visible=current===2;
         tree.visible=!tower.visible&&!peak.visible;
         top.material=mat(current===5?'#37b574':palette[(i+current)%5]);
       });
@@ -188,8 +241,12 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
         g.userData.sign=sign(g,t.lots[i][2],0,3.14,i<2?2.4:-2.4);
         wall.material=mat(palette[(current+i)%5]);
       });
-      batchScenery(land,[lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
+      batchScenery(land,[...animated.map(a=>a.g),lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
     }
+    if(!reduced)animated.forEach(({g,y},i)=>{
+      if(y===undefined)g.rotation.z=-now*.63;
+      else g.position.y=y+Math.sin(now+i)*.42;
+    });
     if(current===3)for(const m of propsByZone[3].children)if(m.isMesh)
       m.scale.y=Math.hypot(m.position.x-t.p.x/25,24.6-t.p.y/25)<1?.035:.28;
     lots[3].wall.material=mat(palette[t.house]);pieces.forEach((g,i)=>g.visible=!!(t.furniture>>i&1));

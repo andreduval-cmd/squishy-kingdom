@@ -304,3 +304,39 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #modal progress{accent-color:#a345d0;width:90%;height:12px}
 #city{font-size:14px}
 @media(max-width:1000px){#wstage.at-park #city{bottom:106px;font-size:12px;padding:6px 10px}}
+
+/* Let the game occupy the viewport. The compact dock stays reachable in full screen. */
+#app:has(#world:not([hidden])){inset:0;max-width:none;border:0;border-radius:0}
+#world{padding:0;gap:0}
+#world #wstage{border:0;border-radius:0}
+#world .x-wbar{padding:3px 8px;align-items:center}
+#world .x-wbar .x-btn{min-height:42px}
+#world #wideView{width:44px;flex:none;font-size:22px;padding:0}
+.x-full #app:has(#world:not([hidden])) :is(.x-top,.x-tabs,.online-panel){display:none!important}
+.x-full #world:not([hidden]){display:flex;position:relative}
+.x-full #world .x-wbar{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(500px,100%);background:#fffaf2db;border-radius:18px;z-index:6;box-sizing:border-box}
+@media(max-width:930px){
+  .x-full #world :is(#world3d-controls,#wpad,#tripTools,#city){translate:0 calc(-56px - env(safe-area-inset-bottom))}
+  .x-full #world .at-park #city{translate:0 -56px}
+}
+@media(max-width:430px){
+  #world .x-wbar{gap:4px;padding-inline:4px}
+  #world #map,#world #viewMode{padding-inline:6px}
+}
+#taskBoard{margin:14px auto;width:min(100%,340px);color:#492652}
+#taskBoard button{cursor:pointer}
+.bellClock{width:160px;height:160px;border-radius:50%;background:#fff5d9;border:10px solid #ffb345;box-shadow:0 6px #ac6049;position:relative;margin:18px auto;font:700 24px Fredoka}
+.bellClock b{position:absolute;translate:-50% -50%;left:50%;top:10%}
+.bellClock b:nth-child(2){left:90%;top:50%}
+.bellClock b:nth-child(3){top:90%}
+.bellClock b:nth-child(4){left:10%;top:50%}
+.bellClock i{position:absolute;bottom:50%;left:calc(50% - 5px);width:10px;height:36%;background:#ad3774;border-radius:8px;transform-origin:bottom;transition:transform .2s}
+.challenge-7{border-radius:18px;background:linear-gradient(#92d7ff,#eeefff);padding:10px;box-sizing:border-box}
+.freezeMail{background:white;border-radius:14px;padding:8px 16px;color:#492652}
+.mailLane{height:52px;position:relative;background:radial-gradient(ellipse 32px 11px at 24% 50%,white 90%,transparent),radial-gradient(ellipse 29px 13px at 80% 40%,white 90%,transparent)}
+.mailLane button{position:absolute;top:0;width:52px;height:52px;font-size:32px;border:none;background:none;padding:0;animation:skyMail 3.6s infinite alternate ease-in-out}
+@keyframes skyMail{from{left:0}to{left:calc(100% - 52px)}}
+.calm .mailLane button,.mailLane button:is(:disabled,:focus-visible,:hover){animation-play-state:paused}
+.challenge-8{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:6px;font-size:32px}
+.challenge-8 button{aspect-ratio:1;border-radius:10px;font:clamp(24px,9vw,42px)/1 monospace;background:#ffdb94;color:#894b32;border:none;padding:0}
+.challenge-8 button:disabled{background:#77e3ff;color:#00588b}

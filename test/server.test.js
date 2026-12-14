@@ -134,3 +134,27 @@ test('a shared outdoor room keeps passengers and lanterns through a bridge cross
     assert.ok(msg.players.every(p=>p.scene==='world'&&p.zone===(x<1260?-1:0)));
   }
 });
+
+test('southern bridges and cities share coordinates and lanterns with friends',async t=>{
+  const {client}=await fixture(t);
+  const driver=await client(),friend=await client();
+  const joined=driver.next(m=>m.type==='joined');
+  driver.send({type:'join',mode:'create'});
+  const host=await joined;
+  const accepted=friend.next(m=>m.type==='joined');
+  friend.send({type:'join',mode:'private',code:host.code});
+  await accepted;
+  let lanterns=0;
+  for(const [i,road] of KingdomRoutes.roads.entries()){
+    const [a,b,c,d,,zone]=road;
+    for(const [x,y] of [[(a+c)/2,(b+d)/2],[c,d]]){
+      const snapshot=friend.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===host.id&&p.x===x&&p.y===y));
+      driver.send({type:'state',scene:'world',x,y,ride:1});
+      const msg=await snapshot;
+      lanterns|=1<<i;
+      assert.equal(msg.lanterns,lanterns);
+      if(x===c&&y===d)assert.equal(msg.players.find(p=>p.id===host.id).zone,zone);
+    }
+  }
+  assert.equal(lanterns,8191);
+});

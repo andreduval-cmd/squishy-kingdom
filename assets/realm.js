@@ -100,7 +100,7 @@ function journeySave(){
 }
 function worldChart(){
   const p=here();
-  return `<svg class="realmChart" viewBox="-80 -110 4350 2150" role="img" aria-label="Connected kingdom. Blue marks your player. Purple marks friends.">
+  return `<svg class="realmChart" viewBox="-80 -110 4350 3150" role="img" aria-label="Connected kingdom. Blue marks your player. Purple marks friends.">
   <rect x="0" y="0" width="1160" height="1100" rx="140" fill="#9cdb9b"/>
   <ellipse cx="330" cy="1392" rx="180" ry="90" fill="#ffdf99"/>
   ${atlasRoads.origins.map(([x,y],i)=>`<rect x="${x}" y="${y}" width="800" height="800" rx="110" fill="${parks[i][3]}"/>`).join('')}
@@ -108,7 +108,7 @@ function worldChart(){
     ${atlasRoads.roads.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join('')}</g>
   ${atlasRoads.roads.map(([a,b,c,d],i)=>`<circle cx="${(a+c)/2}" cy="${(b+d)/2}" r="58" fill="${lights()>>i&1?'#ffb411':'#736293'}" stroke="#fff" stroke-width="18"/>`).join('')}
   <text x="560" y="310">Kingdom</text><text x="350" y="1640">Shell Island</text>
-  ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest'][i]}</text>`).join('')}
+  ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest','Clock','Cloud','Oasis'][i]}</text>`).join('')}
   ${LB.p.filter(u=>u.scene==='world').map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
   <circle cx="${p.x}" cy="${p.y}" r="77" fill="#1649c4" stroke="white" stroke-width="24"/></svg>`;
 }
@@ -118,11 +118,11 @@ function worldGuide(){
   const xp=kingdomXP(),s=rideState(),p=here();
   const friends=ONLINE.code?LB.p.filter(u=>u.share&&u.scene==='world'&&nearby(p,[u.tx,u.ty],80)):[];
   modal(`<h2>${regionName(zoneNow())}</h2>
-    <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/6 stamps</p>
+    <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/${parks.length} stamps</p>
     <progress max="100" value="${xp%100}" aria-label="Progress to next level"></progress>
     ${worldChart()}
-    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/8</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Choose a route to follow the roads. Steer or tap the ground to take over.</p>
-    <div class="parkActions">${[-1,0,1,2,3,4,5].map(i=>`<button onclick="guideTo(${i})">${i===zoneNow()?'◆ ':''}${regionName(i)}</button>`).join('')}
+    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Choose a route to follow the roads. Steer or tap the ground to take over.</p>
+    <div class="parkActions">${[-1,...parks.keys()].map(i=>`<button onclick="guideTo(${i})">${i===zoneNow()?'◆ ':''}${regionName(i)}</button>`).join('')}
     <button onclick="closeModal()">Continue</button></div>
     <div class="parkActions">${rides.map((r,i)=>`<button aria-pressed="${s.ride===i}" onclick="worldRide(${i})">${r}</button>`).join('')}
     ${ONLINE.code&&s.ride?`<button onclick="rideState().share=!rideState().share;worldGuide()">Sharing · ${s.share?'On':'Off'}</button>`:''}
@@ -148,7 +148,7 @@ function roadPath(from,to){
     }
     return x>=PR&&x<=1146&&y>=PR&&y<=1088&&!walls.some(r=>x+PR>r.x&&x-PR<r.x+r.w&&y+PR>r.y&&y-PR<r.y+r.h);
   };
-  const step=15,cols=280,rows=130,prev=new Int32Array(cols*rows).fill(-1);
+  const step=15,cols=280,rows=200,prev=new Int32Array(cols*rows).fill(-1);
   const at=(x,y)=>Math.round(y/step)*cols+Math.round(x/step);
   const xy=i=>({x:i%cols*step,y:Math.floor(i/cols)*step});
   const start=at(from.x,from.y),goal=at(to.x,to.y),queue=[start];prev[start]=start;
@@ -220,7 +220,7 @@ function visitBeacon(){
   const {x,y}=here(),bit=atlasRoads.beacons(x,y);
   if(!bit||personalLights&bit)return;
   personalLights|=bit;
-  parkReward(25,personalLights===255?'All eight bridges lit!':'Bridge lantern lit');
+  parkReward(25,personalLights===8191?'All thirteen bridges lit!':'Bridge lantern lit');
 }
 function countLights(mask){
   return mask.toString(2).replace(/0/g,'').length;

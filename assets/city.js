@@ -5,7 +5,10 @@ const parks=[
   ['Mochi Mountain','Snow rescue','Find two lost pufflings and bounce them back to the lodge.','#c8e7ff','#738bd3','Snow lodge','Ski lift'],
   ['Bubblewrap Bay','Pearl dive','Skim the lagoon for three pearls and bring them to the lighthouse.','#66dfda','#ffc86a','Coral cave','Lighthouse'],
   ['Galaxy Gardens','Orbit run','Use low gravity to fly through two launch rings and reach the observatory.','#8274d1','#ff8fc7','Moon lab','Star dome'],
-  ['Enchanted Forest','Firefly trail','Follow the glowing trail and guide the fireflies back to their tree.','#76cc91','#a492ff','Moss den','Elder tree']
+  ['Enchanted Forest','Firefly trail','Follow the glowing trail and guide the fireflies back to their tree.','#76cc91','#a492ff','Moss den','Elder tree'],
+  ['Clockwork City','Midnight bells','Pick up the winding key and set the hands of the bell tower.','#91d1c8','#ffb632','Key shop','Bell tower'],
+  ['Cloud Harbor','Sky mail','Collect a mailbag and catch the flying letters at the sky dock.','#b5e3ff','#ff7898','Air post','Sky dock'],
+  ['Sunstone Oasis','The lost spring','Find the water crystal and match the buried treasures to water the garden.','#ffda89','#1fbabe','Crystal vault','Sun garden']
 ];
 const parkTasks=[
   [[615,185,'Bakery'],[615,390,'Spring ring',1],[185,185,'Bounce House']],
@@ -13,7 +16,10 @@ const parkTasks=[
   [[510,290,'Puffling'],[290,520,'Puffling'],[185,390,'Spring ring',1],[615,185,'Snow lodge']],
   [[185,615,'Pearl'],[510,510,'Pearl'],[615,390,'Pearl'],[185,185,'Lighthouse']],
   [[615,390,'Launch ring',1],[185,390,'Launch ring',1],[185,185,'Star dome']],
-  [[290,290,'Glow 1'],[510,290,'Glow 2'],[510,510,'Glow 3'],[295,520,'Glow 4'],[185,185,'Elder tree']]
+  [[290,290,'Glow 1'],[510,290,'Glow 2'],[510,510,'Glow 3'],[295,520,'Glow 4'],[185,185,'Elder tree']],
+  [[615,185,'Winding key'],[185,185,'Bell tower']],
+  [[185,615,'Mailbag'],[185,185,'Sky dock']],
+  [[510,510,'Water crystal'],[185,185,'Sun garden']]
 ];
 const rides=['Walk','Jelly convertible','Hover pudding','Slime ski','Hamster ball'];
 const finishes=['#ff597b','#5fcbff','#ffcb41','#ac83fe','#47efd0'];
@@ -71,7 +77,7 @@ function cityMenu(){
   busy=true;WS.k={};destination=null;
   const t=expedition,i=t?.zone??0,zone=parks[i];
   const allies=t&&ONLINE.code?LB.p.filter(p=>p.scene==="world"&&p.zone===t.zone&&p.share&&nearby(here(),[p.tx,p.ty],80)):[];
-  modal(`<h2>${zone[0]}</h2><p class="tripLevel">Level ${parkLevel()} · ${kingdomXP()} XP · ${passport[1].toString(2).split('1').length-1}/6 stamps</p>
+  modal(`<h2>${zone[0]}</h2><p class="tripLevel">Level ${parkLevel()} · ${kingdomXP()} XP · ${passport[1].toString(2).split('1').length-1}/${parks.length} stamps</p>
   <p><b>${zone[1]}</b> · ${zone[2]}</p>
   ${t?`<div class="parkActions">
     <button onclick="closeModal()">Continue</button>
@@ -156,7 +162,7 @@ function tripWin(title,xp){
   const t=expedition;t.mode='tour';t.goal=null;t.wait='';t.build=false;t.tail=null;
   parkReward(xp,title);busy=true;WS.k={};destination=null;
   modal(`<h2>★ ${title}</h2><p>+${xp} XP · Level ${parkLevel()} · +${Math.floor(xp/2)} coins</p>
-    <button class="x-btn" onclick="startTrip(${(t.zone+1)%6})">Explore ${parks[(t.zone+1)%6][0]} →</button>
+    <button class="x-btn" onclick="startTrip(${(t.zone+1)%parks.length})">Explore ${parks[(t.zone+1)%parks.length][0]} →</button>
     <button class="x-btn ghost" onclick="cityMenu()">More adventures</button>
     <button class="x-btn ghost" onclick="closeModal()">Keep exploring</button>`);
 }
@@ -165,7 +171,12 @@ function parkProgress(t){
   t.wait='';t.goal=null;
   if(t.mode==='quest'){
     t.goal=t.route[t.index];
+    if(!nearby(p,t.goal,55))t.pausedChallenge=false;
     if(nearby(p,t.goal,42)&&(!t.goal[3]||t.z>13)){
+      if(t.zone>=6&&t.index===t.route.length-1){
+        if(!t.pausedChallenge)cityChallenge(t);
+        return;
+      }
       snd('coin');t.index++;
       routeSteps[t.zone]=t.index%t.route.length;saveSoon();
       if(t.index===t.route.length){
@@ -260,6 +271,7 @@ function driveStep(dx,dy){
   tripHint();
   if(parkLevel()>=12&&t.ride===2&&window.Squishy3D?.held){t.vz=0;t.z=Math.min(90,t.z+3)}
   const options=[
+    ...(t.pausedChallenge&&t.mode==="quest"?[[t.goal,t.theme[1],()=>cityChallenge(t)]]:[]),
     [[615,185],'Rescue pals',rescue],[[615,615],'Garage',garage],[[185,615],'My cottage',homeKit],
     [[400,400],'Build fort',fortQuest],[[400,615],'Race',joinLap],
     [[400,185],'World map',worldGuide]
@@ -357,4 +369,90 @@ function rescue(round=0){
   }
   buttons.forEach((b,i)=>b.onclick=()=>{tiles[i]=tiles[i].map(n=>(n+1)%4);snd('tap');flow()});
   flow();
+}
+
+// The final checkpoint stays in the save until the player solves the puzzle.
+function cityChallenge(t){
+  busy=true;WS.k={};t.vx=t.vy=0;t.pausedChallenge=true;
+  modal(`<h2>${t.theme[1]}</h2><p id="taskText" aria-live="polite"></p>
+    <div id="taskBoard" class="challenge-${t.zone}"></div>
+    <button class="x-btn ghost" onclick="closeModal()">Try later</button>`);
+  const board=$('taskBoard'),hint=$('taskText');
+  const win=()=>{
+    if(expedition!==t||!board.isConnected)return;
+    const replay=passport[1]>>t.zone&1;
+    passport[1]|=1<<t.zone;routeSteps[t.zone]=0;t.pausedChallenge=false;
+    tripWin(t.theme[1]+' complete',replay?100:300);
+  };
+  const say=text=>{hint.textContent=text;speakGuide(text)};
+  if(t.zone===6){
+    board.innerHTML=`<div class="bellClock"><b>12</b><b>3</b><b>6</b><b>9</b><i></i></div>
+      <div class="parkActions"><button aria-label="Back one hour">↶ −1</button><button aria-label="Forward one hour">+1 ↷</button></div>
+      <button class="x-btn" id="chime">Ring the bell</button>`;
+    let hour=12,round=0;
+    const times=[3,9,12];
+    const show=()=>{
+      board.querySelector('i').style.transform='rotate('+hour*30+'deg)';
+      hint.textContent='Set the clock to '+times[round]+' o’clock. Now showing '+((hour%12+12)%12||12)+'.';
+    };
+    board.querySelectorAll('.parkActions button').forEach((b,i)=>b.onclick=()=>{
+      hour+=i?1:-1;snd('coin');show();
+    });
+    $('chime').onclick=()=>{
+      if((hour-times[round])%12!==0)return say('Keep turning the hand to '+times[round]+'.');
+      snd('chime');if(++round===times.length)return win();
+      show();speakGuide(hint.textContent);
+    };
+    show();speakGuide(hint.textContent);
+  }else if(t.zone===7){
+    say('Catch five letters! Let the clouds float by.');
+    let caught=0;
+    board.innerHTML='<button class="freezeMail">Pause wind</button>';
+    const pause=board.firstChild;
+    let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function wind(){
+      board.classList.toggle('calm',paused);
+      pause.textContent=paused?'Start wind':'Pause wind';
+    }
+    pause.onclick=()=>{paused=!paused;wind()};wind();
+    for(let i=0;i<5;i++){
+      const lane=document.createElement('div');
+      lane.className='mailLane';board.append(lane);
+      const letter=document.createElement('button');
+      letter.textContent='💌';letter.ariaLabel='Catch letter '+(i+1);
+      letter.style.animationDelay=-(Math.random()*4)+'s';
+      letter.onclick=()=>{
+        letter.disabled=true;letter.textContent='⭐';snd('coin');
+        hint.textContent=++caught+' of 5 letters caught!';
+        if(caught===5)win();
+      };
+      lane.append(letter);
+    }
+  }else{
+    say('Find four matching pairs to bring the spring back to life.');
+    const faces=['🌵','🌴','☀️','💧','🌵','🌴','☀️','💧'];
+    for(let i=faces.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [faces[i],faces[j]]=[faces[j],faces[i]];
+    }
+    let first=null,pairs=0,waiting=false;
+    faces.forEach((face,i)=>{
+      const tile=document.createElement('button');
+      const hide=b=>{b.textContent='✦';b.ariaLabel='Explore tile '+(1+[...board.children].indexOf(b))};
+      board.append(tile);hide(tile);
+      tile.onclick=()=>{
+        if(waiting||first===tile)return;
+        tile.textContent=face;tile.ariaLabel=face;snd('coin');
+        if(!first){first=tile;return}
+        if(first.textContent===face){
+          first.disabled=tile.disabled=true;first=null;snd('chime');
+          hint.textContent=++pairs+' of 4 pairs found!';
+          if(pairs===4)win();
+        }else{
+          waiting=true;
+          setTimeout(()=>{hide(first);hide(tile);first=null;waiting=false},950);
+        }
+      };
+    });
+  }
 }

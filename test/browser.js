@@ -174,6 +174,10 @@ try {
   assert.deepEqual(await restoredPage.evaluate(()=>{
     const code=encode();applyCode(code);
     const won=starsWon,old=atob(code).split('.');
+    const legacy=old.slice();
+    legacy[0]='18';legacy[legacy.length-1]='400-505-1-2-3-3-3-2-4-255';
+    applyCode(btoa(legacy.join('.')));
+    if(routeSteps.join()!=='2,3,3,3,2,4,0,0,0'||personalLights!==255)throw Error('v18 migration');
     old.pop();old[0]='17';applyCode(btoa(old.join('.')));if(starsWon!==6)throw Error('v17 migration');old.pop();old[0]='16';applyCode(btoa(old.join('.')));if(starsWon!==6)throw Error("v16 migration");old.pop();old[0]='15';applyCode(btoa(old.join('.')));
     return [won,starsWon];
   }),[6,0]);
@@ -183,7 +187,7 @@ try {
   await restoredPage.getByText('New Squish City',{exact:true}).first().click();
   const crossings=await restoredPage.evaluate(()=>{
     const route=[];
-    for(const zone of [0,1,2,3,4,5,0,1,4,5,0,-1]){
+    for(const zone of [0,1,2,3,4,5,6,7,8,3,4,7,6,5,0,1,4,5,0,-1]){
       if(!roadPlan)guideTo(zone);
       let max=0,frames=0;
       while(roadPlan&&frames++<2400){
@@ -195,7 +199,7 @@ try {
     }
     return route;
   });
-  assert.equal(crossings.length,12);
+  assert.equal(crossings.length,20);
   const priorXP=await restoredPage.evaluate(()=>passport[0]);
   const passportData=await restoredPage.evaluate(()=>{
     for(let n=0;n<6;n++){
@@ -227,7 +231,46 @@ try {
     }
     if(passport[0]!==prior+200)throw Error('Missing rescue reward');
   });
-  console.log('PASS: shared rides, collaborative fort, six travel stamps and three rescue circuits.');
+  await restoredPage.evaluate(()=>closeModal());
+  await restoredPage.click('#wideView');
+  await restoredPage.waitForFunction(()=>$('wstage').clientWidth===innerWidth&&$('wstage').clientHeight===innerHeight);
+  await restoredPage.click('#wideView');
+  assert.deepEqual(await restoredPage.evaluate(()=>{
+    const initial=passport[0];
+    for(let zone=6;zone<=8;zone++){
+      startTrip(zone,true);
+      for(const [x,y] of expedition.route){parkSpot(x,y);wstep()}
+      if(zone===6){
+        for(const n of [3,6,3]){
+          for(let i=0;i<n;i++)document.querySelector('[aria-label="Forward one hour"]').click();
+          $('chime').click();
+        }
+      }else if(zone===7){
+        document.querySelectorAll('.mailLane button').forEach(b=>b.click());
+      }else{
+        if(!document.querySelector('.challenge-8'))throw Error('Missing spring');
+        // Reaching the spring alone must not award a stamp.
+        if(passport[1]!==255)throw Error('Premature stamp');
+      }
+    }
+    return [passport[1],passport[0]-initial];
+  }),[255,600]);
+  await restoredPage.evaluate(()=>{
+    const tiles=[...document.querySelectorAll('.challenge-8 button')];
+    return new Promise(resolve=>{
+      const play=()=>{
+        const left=tiles.filter(b=>!b.disabled);
+        if(!left.length)return resolve();
+        left[0].click();
+        const next=left.find((b,i)=>i&&b.dataset.seen===left[0].textContent)||left.find((b,i)=>i&&!b.dataset.seen);
+        next.click();next.dataset.seen=next.textContent;
+        setTimeout(play,next.disabled?0:1020);
+      };
+      play();
+    });
+  });
+  assert.equal(await restoredPage.evaluate(()=>{applyCode(encode());return passport[1]}),511);
+  console.log('PASS: shared rides, collaborative fort, nine travel stamps and three rescue circuits.');
   assert.deepEqual(errors, []);
   console.log('PASS: independent browsers: 3D rendering, soft squish synchronization, collision/doors, presence, movement, avatars, scenes, safe chat, reconnect, solo, invites, mobile, save reload.');
 } catch(error) {

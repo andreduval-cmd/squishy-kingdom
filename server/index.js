@@ -85,7 +85,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const world=legacy||msg.scene==='world';
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
         ws.player.x=Math.max(14,Math.min(world?4160:1146,point.x));
-        ws.player.y=Math.max(14,Math.min(world?1905:1546,point.y));
+        ws.player.y=Math.max(14,Math.min(world?2905:1546,point.y));
         ws.player.scene=world?'world':typeof msg.scene==='string'&&/^house(?:[0-9]|10)$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;

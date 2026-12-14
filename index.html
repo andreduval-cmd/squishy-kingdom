@@ -1125,7 +1125,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <p class="x-whint x-srvtag" id="srvtag">🌎 Public lobby</p>
             <div class="x-pad x-dpad" id="wpad" aria-label="Walk"><button data-k="u" class="x-arw" aria-label="Walk up">⬆️</button><button data-k="l" class="x-arw" aria-label="Walk left">⬅️</button><button data-k="r" class="x-arw" aria-label="Walk right">➡️</button><button data-k="d" class="x-arw" aria-label="Walk down">⬇️</button></div>
           </div>
-          <div class="x-wbar"><button id="viewMode" class="x-btn ghost" hidden>1st person</button><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
+          <div class="x-wbar"><button class="x-btn ghost" id="wideView" aria-label="Full screen" aria-pressed="false" title="Full screen" onclick="setFull(!full)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button id="viewMode" class="x-btn ghost" hidden>1st person</button><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
         </section>
         <nav class="x-tabs" role="tablist">
           <button role="tab" data-tab="home" aria-selected="true"><span>🏠</span>Squish</button>
@@ -1677,7 +1677,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       }
 
 
-      let personalLights=0,routeSteps=Array(6).fill(0),lastPlace=[400,505,0];
+      let personalLights=0,routeSteps=Array(9).fill(0),lastPlace=[400,505,0];
       let expedition=null,passport=[0,0,0,0,0,0,0,0];
       let squeezes=0,puzzles=0,starsWon=0,room=null,destination=null;
       function renderHome(){
@@ -1942,7 +1942,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // v13 adds .bossDefeated (older codes count as beaten when the kingdom is already open)
       // v14 adds .swordMask.equippedSword+1.itemCounts (potion-shield-bomb-snack; older codes start empty)
       // v17 appends the travel passport to a v16 six-star save.
-      const encode = () => btoa([18, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave()].join("."));
+      const encode = () => btoa([19, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave()].join("."));
       function showSave() {
         if (rolling || DLG || busy) return;
         busy = true;
@@ -1965,10 +1965,12 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function applyCode(code) {
         {
           const p = atob(code.replace(/\s/g, "")).split(".");
-          const journey=p[0]==="18"?(p[0]="17",p.pop().split("-").map(Number)):[400,505,0,0,0,0,0,0,0,0];
-          if(journey.length!==10||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4160,1905,4,2,3,3,3,2,4,255][i]))throw 0;
+          const expanded=p[0]==="19";
+          const journey=expanded||p[0]==="18"?(p[0]="17",p.pop().split("-").map(Number)):[400,505,0,0,0,0,0,0,0,0];
+          if(!expanded&&journey.length===10)journey.splice(9,0,0,0,0);
+          if(journey.length!==13||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4160,2905,4,2,3,3,3,2,4,1,1,1,8191][i]))throw 0;
           const progress=p[0]==="17"?(p[0]="16",p.pop().split("-").map(Number)):Array(8).fill(0);
-          if(progress.length!==8||progress.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>[999999,63,4,4,3,3,3,63][i]))throw 0;
+          if(progress.length!==8||progress.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>[999999,511,4,4,3,3,3,63][i]))throw 0;
           const stars = p[0]==="16" ? (p[0]="15",p.pop()) : "0";
           if(!/^[0-6]$/.test(stars)) throw 0;
           const play = p[0]==="15" ? (p[0]="14",p.splice(39).map(Number)) : [0,0];
@@ -2002,7 +2004,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           [look, priv] = ex; sname = ex[2] || sname; setLook(look); setSrv(srv);
           owned = []; uid = 0; sq.forEach(add); newTraders();
           [QS, QM, QK, QR] = qx; if (QS === 2 && shN() < SHD.length) QS = 1; WS.pz = pzHome(); WS.pn = 0; wins = wx[0]; SC = cx[0]; GR = gn; BD = bdx ? bdx[0] || QK : QK ? 1 : 0;
-          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,9);personalLights=journey[9];
+          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,12);personalLights=journey[12];
         }
       }
 
@@ -4189,7 +4191,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // pend: 1 = show the server chooser, or a server id picked on the home screen
       const next = () => (pend === "solo" ? enter("solo") : showSrv());
       function goSrv(m) { pend = m === "priv" ? 1 : m; looked ? next() : showHelp(); }
+      for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
+        if(full&&!document.fullscreenElement&&!document.webkitFullscreenElement)setFull(false);
+      });
       function setFull(on) {
+        $("wideView").setAttribute("aria-pressed",String(on));
+        $("wideView").ariaLabel=$("wideView").title=on?"Exit full screen":"Full screen";
+        $("wideView").querySelector("path").setAttribute("d", on ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
         full = on; document.documentElement.classList.toggle("x-full", !!on);
         const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen, fe = d.fullscreenElement || d.webkitFullscreenElement;
         try { if (on && rq && !fe) { const pr = rq.call(el); pr && pr.catch && pr.catch(() => {}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}

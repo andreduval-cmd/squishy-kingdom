@@ -6,11 +6,17 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 ## One world and one character
 
-Walk or drive east from Crown Plaza along the path through Whisper Woods. Eight rainbow bridges connect the kingdom and six regions. **World** shows friends, your level, lanterns and connecting roads. Choose a land for automatic steering. Move manually, click the ground or tap **Stop** to take over. **Ride to New Squish City** starts a guided trip. Optional fast travel remains on the local maps.
+Walk or drive east from Crown Plaza along the path through Whisper Woods. Thirteen rainbow bridges connect the kingdom and nine regions. **World** shows friends, your level, lanterns and connecting roads. Choose a land for automatic steering. Move manually, click the ground or tap **Stop** to take over. **Ride to New Squish City** starts a guided trip. Optional fast travel remains on the local maps.
 
-Cross a bridge to light it for everyone in your room. First visits give personal XP. Stars, shards, league promotions, wins, puzzles and regional rewards advance one level. Version 18 adds your outdoor location, current ride, regional trail steps and personal lanterns to the save. Older codes start in the plaza. Rooms, races and temporary activities do not persist across sessions.
+Cross a bridge to light it for everyone in your room. First visits give personal XP. Stars, shards, league promotions, wins, puzzles and regional rewards advance one level. Version 18 adds your outdoor location, current ride, regional trail steps and personal lanterns to the save. Version 19 keeps those saves and adds three stamp slots, three trail checkpoints and five lanterns. Codes from before version 18 start in the plaza. Rooms, races and temporary activities do not persist across sessions.
 
 The server and clients use one outdoor coordinate system in `assets/routes.js`. `assets/realm.js` handles movement across regional boundaries, route planning and the world chart. The renderer loads nearby scenery as you approach. Regional races and forts keep their own coordinates. Buildings have separate interiors.
+
+## Southern cities
+
+Follow the gold arrow to a key and set three clock times in Clockwork City. Catch five flying letters in Cloud Harbor, with an option to pause the wind. Find four matching pairs in Sunstone Oasis. Each first victory earns a stamp, 300 XP and 150 coins. Use **Restart trail** on the local map to play again.
+
+The four-corner button beside the camera controls opens a full-window view and requests browser full screen where supported. Tap it again to restore the tabs and chat.
 
 ## New Squish City and the travel passport
 

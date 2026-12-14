@@ -11,7 +11,7 @@ let sphere, software=false;
 const cylinder = new T.CylinderGeometry(1, 1, 1, 16);
 const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
-let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=false, frame=0, last=0, zoom=1.08;
+let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=false, frame=0, last=0, zoom=1;
 let width=0,height=0, held=false, lastSound=0;
 const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[], softBuildings=[];
 const follow=new T.Vector3(16,0,20.2), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -499,11 +499,11 @@ function render(d) {
   drawPark?.(d,actors,first,now);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   if(first){
-    eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(96,82/zoom));
+    eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(104,90/zoom));
     eyes.position.set(px,1.65+me.position.y-(isHeld?.5:0),pz);
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
-    const desired=d.expedition?(w<600?23:25):(w<600?16:19);
+    const desired=d.expedition?(w<600?29:28):(w<600?23:22);
     spanNow=spanNow==null||reduced?desired:spanNow+(desired-spanNow)*(1-Math.exp(-dt*4));
     const span=(d.room?Math.max(14,14*h/w):spanNow)/zoom;
     third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;

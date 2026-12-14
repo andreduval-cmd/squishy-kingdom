@@ -70,7 +70,7 @@ class SquishyOnline {
         this.setStatus(msg.public ? 'Public room · connected' : `Friends room · ${this.code}`);
         this.line('Connected. Walk around to meet other players.'); this.send({ type: 'state', ...this.state() });
       } else if (msg.type === 'snapshot') {
-        if(this.lanterns!==255&&msg.lanterns===255)this.line('All eight bridge lanterns are shining!');
+        if(this.lanterns!==8191&&msg.lanterns===8191)this.line('All thirteen bridge lanterns are shining!');
         this.lanterns=msg.lanterns||0;
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));
