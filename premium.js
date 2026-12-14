@@ -40,7 +40,7 @@
   const go = document.getElementById('go');
   function refreshGo() {
     if (go.querySelector('svg')) return;
-    go.innerHTML = `<span>${go.textContent.includes('Continue') ? 'Continue your adventure' : 'Enter the kingdom'}</span>${icon('arrow')}`;
+    go.innerHTML = `<span>${new URLSearchParams(location.search).has('room') ? 'Join a room' : go.textContent.includes('Continue') ? 'Continue solo' : 'Play solo'}</span>${icon('arrow')}`;
   }
   refreshGo(); new MutationObserver(refreshGo).observe(go, { childList:true });
 })();

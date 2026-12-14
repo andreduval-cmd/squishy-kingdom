@@ -178,3 +178,30 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .world-is-3d .x-whint:not(.x-srvtag) { display: none; }
 .world-is-3d .x-whint.x-srvtag { top: 14px; max-width: 48%; }
 @media (max-width: 899px) { #world3d-controls { right: 9px; bottom: 10px; } #world3d-controls button { min-width: 32px; height: 35px; } #world3d-controls #plush-squeeze { padding: 0 9px; font-size: 10px; } }
+.meadow{text-align:center;border-radius:30px;padding:16px 8px 12px;box-shadow:inset 0 0 0 3px #ffffffa8,0 4px var(--x-soft);color:#503373}
+#app .meadow h2{font-size:25px;margin:0}
+#app .buddy{background:transparent;box-shadow:none;display:block;margin:auto;width:90%;padding:6px}
+.buddy .x-nc{font-size:clamp(29px,5vh,44px);margin:.28em auto}
+.hint{font:700 16px Geist,sans-serif;display:inline-block;background:#fff;border-radius:25px;padding:8px 18px}
+.activities{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.activity,.pair{background:var(--x-card);color:var(--x-deep);font-size:17px;border:0;box-shadow:0 4px var(--x-soft);border-radius:20px;padding:12px 5px}
+.activity small{display:block;font:600 13px/1.6 sans-serif}
+.activity:first-child{background:var(--x-hot);color:white;box-shadow:0 4px var(--x-soft)}
+.pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 22px}
+.pair{font-size:32px;background:var(--x-soft);min-height:64px}
+.pair:disabled{background:#aff2dd}
+#app .meadow {background:linear-gradient(90deg,#fff6e388,#ffeee555),url('assets/kingdom-dawn.png') center 54% /cover}
+#app .meadow h2{display:inline-block;background:#fffaf1ed;padding:6px 16px;border-radius:20px;font-size:20px}
+#app .buddy{border:none}
+#app .activity,#app .pair{cursor:pointer;touch-action:manipulation;font-weight:700}
+#app .pair{display:block;margin:0;padding:4px;min-width:0;width:100%}
+#app .x-main>.activities{margin:0 0 22px}
+#world .x-wbar{display:flex;gap:8px}
+#world #map{width:105px;flex:none}
+#app .x-start .x-srvs #gopriv{background:#fff9ef;border:1px solid #dcc8ca;font-size:14px;min-height:44px}
+#app .x-fight.x-boss:not(.won){background:radial-gradient(ellipse at top,#8268c7,#3d2979 65%)}
+#app .x-fight.x-boss::before,#app .x-fight.x-low::after{display:none}
+#app .x-modal:focus{outline:none}
+@media(min-width:780px){.x-main>.activities{grid-template-columns:repeat(4,1fr)}}
+@media(max-height:650px){#start{justify-content:safe center;overflow:auto;padding:20px}#start>*{flex-shrink:0}#start .start-footer,#start .start-caption,#start .start-eyebrow{display:none}}
+.x-main .x-card:has(.x-tbl){overflow-x:auto}

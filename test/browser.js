@@ -4,7 +4,7 @@ import { createGameServer } from '../server/index.js';
 const game = createGameServer();
 await new Promise(resolve => game.server.listen(0, '127.0.0.1', resolve));
 const base = process.env.TEST_BASE_URL || `http://127.0.0.1:${game.server.address().port}`;
-const browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || undefined, args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ headless: true, executablePath:process.env.CHROMIUM_PATH || undefined, channel: process.env.BROWSER_CHANNEL || undefined, args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
 const errors = [];
 let pages=[];
 try {
@@ -92,6 +92,16 @@ try {
   const restoredPage = await restored.newPage(); await restoredPage.goto(base);
   await restoredPage.waitForFunction(() => typeof ONLINE !== 'undefined');
   assert.ok((await restoredPage.locator('#go').textContent()).includes('Continue'));
+  await restoredPage.locator('#go').click();
+  await restoredPage.locator('.buddy').waitFor();
+  assert.equal(await restoredPage.evaluate(() => ONLINE.connected),false);
+  await restoredPage.locator('.activity').first().click();
+  assert.equal(await restoredPage.locator('.pair').count(),6);
+  await restoredPage.locator('#modal .ghost').click();
+  await restoredPage.locator('[data-tab=world]').click();
+  await restoredPage.locator('#map').click();
+  await restoredPage.locator('#modal .activity').nth(3).click();
+  await restoredPage.waitForFunction(() => WS.near?.n.includes('Sail'));
   assert.deepEqual(errors, []);
   console.log('PASS: independent browsers: 3D rendering, soft squish synchronization, collision/doors, presence, movement, avatars, scenes, safe chat, reconnect, solo, invites, mobile, save reload.');
 } catch(error) {

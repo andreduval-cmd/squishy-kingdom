@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Map x/y remain authoritative for gameplay; Three uses x/z, at 25 map units per metre.
 const U = 25, stage = document.getElementById('wstage');
 const materials = new Map(), geometry = new Map();
-const sphere = new T.SphereGeometry(1, 20, 14);
+let sphere, software=false;
 const cylinder = new T.CylinderGeometry(1, 1, 1, 16);
 const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
@@ -26,6 +26,7 @@ const fabric=grain.clone();fabric.colorSpace=T.SRGBColorSpace;fabric.needsUpdate
 const canvas=document.createElement('canvas'); canvas.id='world3d'; canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Three-dimensional Squishy Kingdom with plush characters, rounded toy buildings and gardens');
 function mat(color, plush=false) {
   const key=color+':'+plush;
+  if(software && !materials.has(key)) materials.set(key,new T.MeshLambertMaterial({color,map:plush?fabric:null}));
   if(!materials.has(key)) materials.set(key,new T.MeshPhysicalMaterial({color,roughness:plush?.97:.62,metalness:0,sheen:plush?1:0,sheenRoughness:.85,sheenColor:new T.Color(color).lerp(new T.Color('#fff3e8'),.5),clearcoat:plush?0:.12,clearcoatRoughness:.55,map:plush?fabric:null,bumpMap:plush?grain:null,bumpScale:plush?.045:0}));
   return materials.get(key);
 }
@@ -34,7 +35,7 @@ function mesh(parent,geo,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,plush=false) {
 }
 function ball(p,color,x,y,z,sx,sy=sx,sz=sx,plush=false){return mesh(p,sphere,color,x,y,z,sx,sy,sz,plush);}
 function box(p,color,x,y,z,w,h,d,r=.15){
-  const key=[w,h,d,r].join(':');if(!geometry.has(key))geometry.set(key,new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/3,h/3,d/3)));
+  const key=[w,h,d,r].join(':');if(!geometry.has(key))geometry.set(key,new RoundedBoxGeometry(w,h,d,software?1:2,Math.min(r,w/3,h/3,d/3)));
   return mesh(p,geometry.get(key),color,x,y,z);
 }
 function label(text,w=384) {
@@ -284,9 +285,13 @@ function environment(d) {
 function init(d) {
   data=d;
   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
+  // Software WebGL has a much smaller frame budget, especially with two rooms open.
+  const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
+  software=!!debug && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  sphere=new T.SphereGeometry(1, software?10:20, software?8:14);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,software?.7:1.5));renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;
   scene=new T.Scene();scene.background=new T.Color('#dfd9e7');scene.fog=new T.Fog('#dfd9e7',50,105);
   camera=new T.OrthographicCamera(-12,12,8,-8,.1,150);
   scene.add(new T.HemisphereLight('#fff3df','#a4b99a',1.65));
