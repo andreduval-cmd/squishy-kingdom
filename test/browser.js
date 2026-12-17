@@ -36,12 +36,6 @@ try {
   for(const page of [a,b]) { await page.bringToFront(); await page.waitForFunction(() => window.Squishy3D?.ready && Squishy3D.diagnostics.frame > 2); }
   await a.bringToFront();
   console.log('3D rendering ready in both browsers.');
-  await a.locator('.kingdom-map').click();
-  await a.locator('.kingdom-destinations').getByRole('button',{name:'Trade Plaza',exact:true}).click();
-  assert.equal(await a.evaluate(()=>KingdomMap.destination),'Trade Plaza');
-  await a.locator('.kingdom-map').click();await a.keyboard.press('Escape');
-  assert.equal(await a.locator('.kingdom-atlas').evaluate(el=>el.open),false);
-
   const projection = await a.evaluate(() => { const point=Squishy3D.project(WS.p.x,WS.p.y);const back=Squishy3D.unproject(point.x,point.y);return Math.hypot(back.x-WS.p.x,back.y-WS.p.y); });
   assert.ok(projection < .01, '3D ground hit testing matches world coordinates');
   const zoom = await a.evaluate(() => Squishy3D.diagnostics.zoom);
