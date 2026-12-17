@@ -110,7 +110,13 @@ function worldChart(){
   <text x="560" y="310">Kingdom</text><text x="350" y="1640">Shell Island</text>
   ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest','Clock','Cloud','Oasis'][i]}</text>`).join('')}
   ${LB.p.filter(u=>u.scene==='world').map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
-  <circle cx="${p.x}" cy="${p.y}" r="77" fill="#1649c4" stroke="white" stroke-width="24"/></svg>`;
+  <g class="map-you" data-x="${p.x}" data-y="${p.y}" transform="translate(${p.x} ${p.y})" aria-label="Your current position">
+    <circle r="205" fill="#1649c4" opacity=".17"/>
+    <circle r="125" fill="white" stroke="#16366d" stroke-width="12"/>
+    <circle r="88" fill="#1458e0"/>
+    <path d="M0 -57 L43 43 L0 23 L-43 43 Z" fill="white"/>
+    <text class="map-you-label" x="${p.x>3800?-160:160}" y="-150" text-anchor="${p.x>3800?'end':'start'}" fill="#123e94" stroke="#fff" stroke-width="55" paint-order="stroke" font-weight="700">YOU</text>
+  </g></svg>`;
 }
 function worldGuide(){
   if(room||A||DLG||KG.on)return;
@@ -235,5 +241,5 @@ setInterval(()=>{
   liveAtlas.hidden=!!room||$('world').hidden;
   if(liveAtlas.hidden||document.hidden)return;
   liveAtlas.querySelector('.live-atlas-chart').innerHTML=worldChart();
-  liveAtlas.querySelector('small').textContent=regionName(zoneNow());
+  liveAtlas.querySelector('small').textContent='You · '+regionName(zoneNow());
 },350);
