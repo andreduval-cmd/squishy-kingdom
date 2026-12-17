@@ -37,7 +37,7 @@ export function checkVenues(){
       if(room||expedition.ride!==ride||here().x!==before.x||here().y!==before.y)throw Error('Exit failed '+r.id);
     }
   }
-  const save=encode(),legacy=atob(save).split('.');
+  const save=encode(),legacy=atob(save).split('.');legacy.pop();
   legacy[0]='19';legacy[legacy.length-1]=legacy.at(-1).split('-').slice(0,13).join('-');
   applyCode(btoa(legacy.join('.')));
   if(indoorWins!==0||passport[1]!==stamps)throw Error('v19 migration');

@@ -1942,7 +1942,14 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // v13 adds .bossDefeated (older codes count as beaten when the kingdom is already open)
       // v14 adds .swordMask.equippedSword+1.itemCounts (potion-shield-bomb-snack; older codes start empty)
       // v17 appends the travel passport to a v16 six-star save.
-      const encode = () => btoa([20, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave()].join("."));
+      let estate={stock:[0,0,0],cargo:[0,0,0],plots:Array(6).fill(0),levels:Array(6).fill(0),contract:-1,deliveries:0};
+      function estateCheck(v){
+        if(!v||!['stock','cargo','plots','levels'].every(k=>Array.isArray(v[k])&&v[k].length===(k==='stock'||k==='cargo'?3:6)))throw 0;
+        for(const k of ['stock','cargo','plots','levels'])if(v[k].some(n=>!Number.isSafeInteger(n)||n<0||n>(k==='plots'?4:k==='levels'?3:999999)))throw 0;
+        if(v.plots.some((n,i)=>!!n!==!!v.levels[i])||!Number.isInteger(v.contract)||v.contract< -1||v.contract>8||!Number.isSafeInteger(v.deliveries)||v.deliveries<0)throw 0;
+        return {stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries};
+      }
+      const encode = () => btoa([21, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave(),btoa(JSON.stringify(estate))].join("."));
       function showSave() {
         if (rolling || DLG || busy) return;
         busy = true;
@@ -1965,6 +1972,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function applyCode(code) {
         {
           const p = atob(code.replace(/\s/g, "")).split(".");
+          const savedEstate=p[0]==="21"?(p[0]="20",estateCheck(JSON.parse(atob(p.pop())))):{stock:[0,0,0],cargo:[0,0,0],plots:Array(6).fill(0),levels:Array(6).fill(0),contract:-1,deliveries:0};
           const indoor=p[0]==="20",expanded=indoor||p[0]==="19";
           const journey=expanded||p[0]==="18"?(p[0]="17",p.pop().split("-").map(Number)):[400,505,0,0,0,0,0,0,0,0];
           if(!expanded&&journey.length===10)journey.splice(9,0,0,0,0);
@@ -2005,7 +2013,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           [look, priv] = ex; sname = ex[2] || sname; setLook(look); setSrv(srv);
           owned = []; uid = 0; sq.forEach(add); newTraders();
           [QS, QM, QK, QR] = qx; if (QS === 2 && shN() < SHD.length) QS = 1; WS.pz = pzHome(); WS.pn = 0; wins = wx[0]; SC = cx[0]; GR = gn; BD = bdx ? bdx[0] || QK : QK ? 1 : 0;
-          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,12);personalLights=journey[12];indoorWins=journey[13];
+          SWO = mkx ? +mkx[0] : 0; SWE = mkx ? +mkx[1] - 1 : -1; INV = mki; SNK = 0; [squeezes,puzzles]=play; starsWon=+stars;passport=progress;lastPlace=journey.slice(0,3);routeSteps=journey.slice(3,12);personalLights=journey[12];indoorWins=journey[13];estate=savedEstate;
         }
       }
 
@@ -4409,6 +4417,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/city.js"></script>
     <script src="assets/adventure.js"></script>
     <script src="assets/venues.js"></script>
+    <script src="assets/estate.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
   </body>

@@ -226,3 +226,14 @@ function visitBeacon(){
 function countLights(mask){
   return mask.toString(2).replace(/0/g,'').length;
 }
+// Keep the connected-city chart visible during outdoor exploration.
+const liveAtlas=document.createElement('button');
+liveAtlas.id='live-atlas';liveAtlas.type='button';liveAtlas.setAttribute('aria-label','Open city map and choose a travel route');
+liveAtlas.innerHTML='<span>City map ↗</span><div class="live-atlas-chart"></div><small></small>';
+$('wstage').append(liveAtlas);liveAtlas.onclick=worldGuide;
+setInterval(()=>{
+  liveAtlas.hidden=!!room||$('world').hidden;
+  if(liveAtlas.hidden||document.hidden)return;
+  liveAtlas.querySelector('.live-atlas-chart').innerHTML=worldChart();
+  liveAtlas.querySelector('small').textContent=regionName(zoneNow());
+},350);

@@ -623,3 +623,23 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
 window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+// A separate, disposable miniature previews the player's own six build plots.
+window.Squishy3D.estatePreview=(target,state)=>{
+  const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;
+  const world=new T.Scene();world.background=new T.Color('#e5e8d7');world.add(new T.HemisphereLight('#fff6eb','#adbc9c',2.3));const light=new T.DirectionalLight('#fff4e6',3);light.position.set(-5,10,8);world.add(light);
+  const cam=new T.OrthographicCamera(-8,8,5,-5,.1,60);cam.position.set(9,12,15);cam.lookAt(0,0,0);
+  box(world,'#d4c2a5',0,-.45,0,12,.8,8,.5);box(world,'#b9cfa0',0,-.02,0,12,.25,8,.3);
+  for(let i=0;i<6;i++){
+    const g=new T.Group();g.position.set((i%3-1)*3.7,0,(Math.floor(i/3)-.5)*3.7);world.add(g);const kind=state.plots[i],level=state.levels[i];
+    box(g,'#e4d9bf',0,.13,0,3.1,.16,2.9,.15);
+    if(!kind){for(const x of [-1,1])box(g,'#b39d85',x,.28,1,.1,.4,.1,.03);continue;}
+    if(kind===2){for(let j=0;j<level+3;j++){const x=(j%3-1)*.65,z=Math.floor(j/3)*.6-.4;box(g,'#a88b75',x,.26,z,.5,.2,.5,.1);ball(g,'#a9c78b',x,.5,z,.25);ball(g,'#e4a8c9',x,.7,z,.2);}continue;}
+    const h=1+level*.35,color=kind===4?'#bca5d7':kind===3?'#bfcea4':'#e3b6ca';
+    box(g,color,0,h/2+.2,0,2,h,1.8,.3);const roof=box(g,'#a881a4',0,h+.34,0,2.3,.45,2.1,.2);roof.rotation.z=.025;
+    box(g,'#755770',0,.63,1,.53,.9,.1,.2);for(const x of [-.64,.64])box(g,'#fff0bc',x,.95,1,.35,.42,.1,.08);
+    if(kind===4)mesh(g,star,'#f5d88c',0,h+1,.1,.38,.38,.35,true);
+    if(kind===3)box(g,'#c0a18b',.65,h+.8,-.4,.35,.8,.4,.1);
+  }
+  const draw=()=>{const w=target.clientWidth,h=target.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.left=-5.4*w/h;cam.right=5.4*w/h;cam.updateProjectionMatrix();r.render(world,cam);};const obs=new ResizeObserver(draw);obs.observe(target);draw();
+  return{destroy(){obs.disconnect();r.dispose();r.forceContextLoss();}};
+};

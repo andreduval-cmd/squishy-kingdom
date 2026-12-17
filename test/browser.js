@@ -182,7 +182,7 @@ try {
   }
   assert.deepEqual(await restoredPage.evaluate(()=>{
     const code=encode();applyCode(code);
-    const won=starsWon,old=atob(code).split('.');
+    const won=starsWon,old=atob(code).split('.');old.pop();old[0]='20';
     const legacy=old.slice();
     legacy[0]='18';legacy[legacy.length-1]='400-505-1-2-3-3-3-2-4-255';
     applyCode(btoa(legacy.join('.')));

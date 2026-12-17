@@ -168,7 +168,7 @@ function tripHint(){
 }
 function tripWin(title,xp){
   const t=expedition;t.mode='tour';t.goal=null;t.wait='';t.build=false;t.tail=null;
-  parkReward(xp,title);busy=true;WS.k={};destination=null;
+  estateReward(t.zone);parkReward(xp,title);busy=true;WS.k={};destination=null;
   modal(`<h2>★ ${title}</h2><p>+${xp} XP · Level ${parkLevel()} · +${Math.floor(xp/2)} coins</p>
     <button class="x-btn" onclick="startTrip(${(t.zone+1)%parks.length})">Explore ${parks[(t.zone+1)%parks.length][0]} →</button>
     <button class="x-btn ghost" onclick="cityMenu()">More adventures</button>

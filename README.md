@@ -110,3 +110,13 @@ For an installed Edge browser, set `BROWSER_CHANNEL=msedge` before the browser t
 4. Add reporting, blocking and moderation before opening public chat broadly.
 
 The historical HTML export and ZIP from upstream are retained as reference. `index.html` is the current game entry point. Upstream does not include a license file; this fork preserves its original attribution and does not add a license for upstream code.
+
+## Personal kingdom and navigation
+
+A persistent map shows all nine connected cities, roads, beacons and players. Click it to choose the existing guided road route. The map hides inside buildings.
+
+My kingdom opens six personal building plots in a 3D preview. Finish a city route or an indoor adventure to earn timber, fabric and crystals in a backpack. Return to a cottage near a city’s south road to bank supplies. Build cottages, gardens, workshops and crystal towers, each with three levels. Workshops add two timber per adventure; city contracts give one completion bonus. This first building mode is a planning view, not a walkable private multiplayer world.
+
+Version 21 saves include the storehouse, backpack, plots, upgrades and contract. Older saves receive an empty estate. Progress is still device-local and exportable until cloud accounts are connected. A dedicated Supabase project was approved but project creation was blocked by organization billing; no cloud account or cross-device persistence is active yet. The economy remains client-owned.
+
+Run `npm run test:kingdom` for city navigation, adventure reward, banking, spending and save migration checks.
