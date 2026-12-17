@@ -178,3 +178,171 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .world-is-3d .x-whint:not(.x-srvtag) { display: none; }
 .world-is-3d .x-whint.x-srvtag { top: 14px; max-width: 48%; }
 @media (max-width: 899px) { #world3d-controls { right: 9px; bottom: 10px; } #world3d-controls button { min-width: 32px; height: 35px; } #world3d-controls #plush-squeeze { padding: 0 9px; font-size: 10px; } }
+.meadow{text-align:center;border-radius:30px;padding:16px 8px 12px;box-shadow:inset 0 0 0 3px #ffffffa8,0 4px var(--x-soft);color:#503373}
+#app .meadow h2{font-size:25px;margin:0}
+#app .buddy{background:transparent;box-shadow:none;display:block;margin:auto;width:90%;padding:6px}
+.buddy .x-nc{font-size:clamp(29px,5vh,44px);margin:.28em auto}
+.hint{font:700 16px Geist,sans-serif;display:inline-block;background:#fff;border-radius:25px;padding:8px 18px}
+.activities{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.activity,.pair{background:var(--x-card);color:var(--x-deep);font-size:17px;border:0;box-shadow:0 4px var(--x-soft);border-radius:20px;padding:12px 5px}
+.activity small{display:block;font:600 13px/1.6 sans-serif}
+.activity:first-child{background:var(--x-hot);color:white;box-shadow:0 4px var(--x-soft)}
+.pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 22px}
+.pair{font-size:32px;background:var(--x-soft);min-height:64px}
+.pair:disabled{background:#aff2dd}
+#app .meadow {background:linear-gradient(90deg,#fff6e388,#ffeee555),url('assets/kingdom-dawn.png') center 54% /cover}
+#app .meadow h2{display:inline-block;background:#fffaf1ed;padding:6px 16px;border-radius:20px;font-size:20px}
+#app .buddy{border:none}
+#app .activity,#app .pair{cursor:pointer;touch-action:manipulation;font-weight:700}
+#app .pair{display:block;margin:0;padding:4px;min-width:0;width:100%}
+#app .x-main>.activities{margin:0 0 22px}
+#world .x-wbar{display:flex;gap:8px}
+#world #map{width:105px;flex:none}
+#app .x-start .x-srvs #gopriv{background:#fff9ef;border:1px solid #dcc8ca;font-size:14px;min-height:44px}
+#app .x-fight.x-boss:not(.won){background:radial-gradient(ellipse at top,#8268c7,#3d2979 65%)}
+#app .x-fight.x-boss::before,#app .x-fight.x-low::after{display:none}
+#app .x-modal:focus{outline:none}
+@media(min-width:780px){.x-main>.activities{grid-template-columns:repeat(4,1fr)}}
+@media(max-height:650px){#start{justify-content:safe center;overflow:auto;padding:20px}#start>*{flex-shrink:0}#start .start-footer,#start .start-caption,#start .start-eyebrow{display:none}}
+.x-main .x-card:has(.x-tbl){overflow-x:auto}
+
+/* Storybook title and adventure controls */
+@font-face{font-family:Fredoka;src:url('assets/fredoka.woff2') format('woff2');font-weight:300 700;font-display:swap}
+#app:has(#start:not([hidden])){inset:0;max-width:none;border:0;border-radius:0}
+#app #start{display:block;padding:0;overflow:auto;scroll-behavior:smooth;overscroll-behavior:contain;background:#452b70;text-align:center;scrollbar-width:thin}
+#app #start[hidden],#start:before{display:none}
+#vista{min-height:100%;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:54px 6vw 78px;background:linear-gradient(0deg,#3e235bab,transparent 23%),linear-gradient(90deg,#56246b80,transparent 64%),url(assets/kingdom-dawn.png) 62% center/cover}
+.hero-copy{width:min(42vw,550px);color:white;display:grid;justify-items:center;position:relative}
+.hero-copy:before{content:'';position:absolute;z-index:-1;inset:-20%;background:radial-gradient(ellipse,#723b80aa,transparent 69%)}
+#vista h1,#vista h1 span{font:700 clamp(70px,7.9vw,112px)/.83 Fredoka,sans-serif;letter-spacing:-.04em;display:block;color:#fff8e5;paint-order:stroke fill;-webkit-text-stroke:.102em #6a3162;text-shadow:0 .07em #c45b85,0 .115em #6a3162,0 .15em .2em #54245c77;transform:rotate(-4deg)}
+#vista h1 span{font-size:.93em;color:#ffdf5a;transform:none;margin-top:.07em;text-shadow:0 .07em #f08a3e,0 .115em #6a3162,0 .16em .2em #54245c77}
+.ribbon,#vista p,.more{font:500 19px/1.35 Fredoka,sans-serif;color:white;text-shadow:0 2px 5px #4b1c5e,0 1px 2px #4b1c5e}
+.ribbon{letter-spacing:2px;font-size:13px;text-transform:uppercase;margin-bottom:24px}
+#vista p{max-width:330px;margin:34px auto 24px}
+#vista #gopriv,#vista #go,#story .x-btn{border:3px solid #fff1bb;background:linear-gradient(#ffe973,#ffb436);color:#602747;font:650 22px Fredoka,sans-serif;box-shadow:inset 0 -4px #f99839,0 5px #9c4161,0 10px 20px #3d124959;border-radius:40px;min-height:62px;max-width:300px;width:100%;justify-content:center;gap:14px;transition:transform .2s}
+#vista #go{background:linear-gradient(#a97bf9,#7743ce);box-shadow:inset 0 -4px #6732b4,0 5px #512971,0 10px 20px #3d124949;color:#fff;border-color:#e9d2ff;font-size:19px;min-height:54px;margin:16px auto 0}
+#vista .start-links{margin-top:18px;gap:19px}
+#vista .start-links button,.more{color:white;text-shadow:0 1px 4px #37184e;font-size:14px;font-weight:650;background:none;border:0;cursor:pointer}
+#vista button:hover{transform:scale(1.04)}
+.more{position:absolute;bottom:16px;left:0;right:0;margin:auto;padding:8px;letter-spacing:1px}
+.stardust{position:absolute;top:12%;left:52%;color:#fffccd;font-size:28px;text-shadow:0 0 16px #fff,16vw 11vh white,30vw 26vh white,-7vw 43vh white,40vw 62vh white,4vw 60vh white,-45vw 10vh white;animation:drift 5s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateY(18px);opacity:.42}}
+#story{background:radial-gradient(ellipse at top,#79409b,transparent 75%);padding:80px 6vw;color:#fff;font:500 18px/1.5 Fredoka,sans-serif}
+#story h2{font:650 clamp(36px,5vw,70px)/1 Fredoka;color:#ffdf7a;margin:0}
+#story p{max-width:620px;margin:20px auto;color:#fff}
+.chapters{display:flex;flex-wrap:wrap;gap:20px;max-width:1000px;margin:36px auto}
+.chapters article{flex:1 1 240px;border-radius:32px;background:#fff2df;padding:30px;color:#55345d}
+.chapters article:nth-child(2){background:#bef3ec}
+.chapters article:last-child{background:#ffcbe3}
+.chapters h3{font:650 26px Fredoka;margin:8px 0}
+.chapters b{display:block;color:#8b469f;font-size:44px}
+#app .x-btn:not(.ghost):not(:disabled):not(#go):not(#gopriv){background:linear-gradient(#9654db,#713bbf);border-radius:20px;color:#fff;box-shadow:0 4px #51298d;font-family:Fredoka,sans-serif}
+#mission{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:10px 17px;background:#512b77ee;border:2px solid #ffdb79;border-radius:25px;font:550 15px Fredoka,sans-serif;color:#ffedac;cursor:pointer;box-shadow:0 3px 9px #33125144}
+#world #viewMode,#world #map{width:auto;flex:none;padding:0 14px}
+#world #wgo{min-width:0;padding:0 6px;font-size:15px}
+.questList{display:grid;gap:6px}
+.questList button{padding:12px;display:flex;justify-content:space-between;background:#efe2ff;color:#4d2577;border:0;border-radius:14px;font:500 14px Fredoka;cursor:pointer}
+.questList button:disabled{opacity:.65;cursor:default}
+.atlas{display:block;width:min(100%,250px);margin:10px auto;border-radius:23px;border:4px solid #fff;box-shadow:0 2px 12px #552c6d22}
+.atlas text{text-anchor:middle;fill:#482550;font:600 43px Fredoka}
+.atlas+small{display:block;color:#3856aa;margin:12px 0}
+@media(max-width:1000px){#mission{top:56px;max-width:66%;width:max-content;padding:7px 10px;font-size:13px}#world #viewMode,#world #map{padding:0 9px;font-size:12px}#world #wgo{font-size:13px}}
+@media(max-width:740px){
+  #vista{align-items:flex-end;justify-content:center;padding:42vh 16px 62px;background:linear-gradient(0deg,#421b68 0%,#643073 43%,transparent 64%),url(assets/kingdom-dawn.png) 85% top/auto 57% no-repeat}
+  .hero-copy{width:min(100%,370px)}
+  #vista h1{font-size:clamp(56px,16vw,78px)}
+  #vista p{font-size:17px;margin:24px auto 16px}
+  .ribbon{display:none}
+  #vista #gopriv{min-height:54px}
+  #vista #go{min-height:49px;margin-top:12px}
+  #vista .start-links{margin-top:12px}
+  .more{bottom:9px;font-size:12px}
+  #world3d-controls>span{display:none}
+}
+@media(prefers-reduced-motion:reduce){#app #start{scroll-behavior:auto}.stardust{animation:none}}
+.x-tut .x-mbox{white-space:normal;width:min(90%,440px)}
+.x-tut .x-mbox b{font:600 22px/1.2 Fredoka,sans-serif}
+#world #wcv{cursor:crosshair}
+#world #wcv:active{cursor:grabbing}
+#app #launchCity,#city,#tripTools button,.parkActions button{
+  border-radius:18px;background:#ffecae;color:#522956;border:2px solid #ffc846;
+  font:600 15px Fredoka,sans-serif;cursor:pointer;padding:9px 14px;box-shadow:0 3px #73328250
+}
+#app #launchCity{margin-top:16px;background:#dbfff1;border-color:#8ef0d0;width:100%;max-width:300px}
+#city{position:absolute;z-index:4;right:14px;top:58px}
+#tripArrow{pointer-events:none;position:absolute;z-index:3;top:62px;left:calc(50% - 20px);width:40px;line-height:40px;text-align:center;border-radius:50%;font-size:30px;color:#62336c;background:#ffda61;box-shadow:0 3px 8px #63336352}
+#tripTools{position:absolute;z-index:4;right:14px;bottom:94px}
+#tripTools button{margin-left:6px}
+.parkActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px auto}
+.parkActions button{background:#fbf5ff;border-color:#e5cef7;min-height:46px}
+.parkActions button:hover,.parkActions [aria-pressed=true]{background:#d2ffe0;border-color:#56cd9b}
+.parkActions button:disabled{opacity:.55}
+.swatch{border:3px solid #fff;box-shadow:0 0 0 1px #ddd;width:38px;height:38px;border-radius:50%;margin:5px;vertical-align:middle;cursor:pointer;color:#391355}
+.tripLevel{background:#58367c;color:#fff!important;border-radius:22px;padding:10px}
+#online-form select,#familyPin{border:2px solid #d2accb;padding:10px;min-width:0;border-radius:16px;background:#fff;color:#523765;flex:1}
+@media(max-width:1000px){
+  #city{top:auto;right:9px;bottom:82px;padding:9px;font-size:13px}
+  #tripArrow{top:56px;left:auto;right:10px;font-size:23px;width:32px;line-height:32px}
+  #tripTools{right:10px;bottom:58px}
+  #tripTools button{font-size:12px;padding:8px}
+  #wstage #mission{max-width:52%}
+}
+@media(max-width:740px){#vista{padding-top:36vh;background-size:auto,auto 49%;background-image:linear-gradient(0deg,#421b68 0%,#643073 51%,transparent 70%),url(assets/kingdom-dawn.png)}}
+.parkMap{display:block;width:min(230px,100%);margin:auto;text-anchor:middle;font:600 43px Fredoka;fill:#462151;border-radius:22px;border:4px solid white}
+.pipeBoard{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(80%,280px);margin:18px auto;background:#452869;border-radius:18px;padding:5px}
+.pipeBoard:before,.pipeBoard:after{position:absolute;font-size:28px;transform:translateY(-50%)}
+.pipeBoard:before{content:'💧';top:17%;right:100%}
+.pipeBoard:after{content:'🐰';top:83%;left:100%}
+.pipeBoard button{padding:0;aspect-ratio:1;border:2px solid #452869;background:#a17dcf;border-radius:15px;color:#fff5bd;cursor:pointer}
+.pipeBoard button.flowing{background:#206395;color:#65fff7}
+.pipeBoard svg{display:block;width:100%;stroke:currentColor;stroke-width:18;stroke-linecap:round}
+.at-park .x-whint:not(.x-srvtag){display:none}
+.at-park .x-whint.x-srvtag{top:14px;right:14px;left:auto;max-width:45%}
+.realmChart{width:100%;background:linear-gradient(#96def2,#72bdf6);border-radius:24px;display:block;margin:10px auto}
+.realmChart text{font:600 160px Fredoka;fill:#41234d;text-anchor:middle;paint-order:stroke;stroke:#fff8e9;stroke-width:26px}
+#modal .routeCaption{font-size:13px;margin:10px 0}
+#modal progress{accent-color:#a345d0;width:90%;height:12px}
+#city{font-size:14px}
+@media(max-width:1000px){#wstage.at-park #city{bottom:106px;font-size:12px;padding:6px 10px}}
+
+/* Let the game occupy the viewport. The compact dock stays reachable in full screen. */
+#app:has(#world:not([hidden])){inset:0;max-width:none;border:0;border-radius:0}
+#world{padding:0;gap:0}
+#world #wstage{border:0;border-radius:0}
+#world .x-wbar{padding:3px 8px;align-items:center}
+#world .x-wbar .x-btn{min-height:42px}
+#world #wideView{width:44px;flex:none;font-size:22px;padding:0}
+.x-full #app:has(#world:not([hidden])) :is(.x-top,.x-tabs,.online-panel){display:none!important}
+.x-full #world:not([hidden]){display:flex;position:relative}
+.x-full #world .x-wbar{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(500px,100%);background:#fffaf2db;border-radius:18px;z-index:6;box-sizing:border-box}
+@media(max-width:930px){
+  .x-full #world :is(#world3d-controls,#wpad,#tripTools,#city){translate:0 calc(-56px - env(safe-area-inset-bottom))}
+  .x-full #world .at-park #city{translate:0 -56px}
+}
+@media(max-width:430px){
+  #world .x-wbar{gap:4px;padding-inline:4px}
+  #world #map,#world #viewMode{padding-inline:6px}
+}
+#taskBoard{margin:14px auto;width:min(100%,340px);color:#492652}
+#taskBoard button{cursor:pointer}
+.bellClock{width:160px;height:160px;border-radius:50%;background:#fff5d9;border:10px solid #ffb345;box-shadow:0 6px #ac6049;position:relative;margin:18px auto;font:700 24px Fredoka}
+.bellClock b{position:absolute;translate:-50% -50%;left:50%;top:10%}
+.bellClock b:nth-child(2){left:90%;top:50%}
+.bellClock b:nth-child(3){top:90%}
+.bellClock b:nth-child(4){left:10%;top:50%}
+.bellClock i{position:absolute;bottom:50%;left:calc(50% - 5px);width:10px;height:36%;background:#ad3774;border-radius:8px;transform-origin:bottom;transition:transform .2s}
+.challenge-7{border-radius:18px;background:linear-gradient(#92d7ff,#eeefff);padding:10px;box-sizing:border-box}
+.freezeMail{background:white;border-radius:14px;padding:8px 16px;color:#492652}
+.mailLane{height:52px;position:relative;background:radial-gradient(ellipse 32px 11px at 24% 50%,white 90%,transparent),radial-gradient(ellipse 29px 13px at 80% 40%,white 90%,transparent)}
+.mailLane button{position:absolute;top:0;width:52px;height:52px;font-size:32px;border:none;background:none;padding:0;animation:skyMail 3.6s infinite alternate ease-in-out}
+@keyframes skyMail{from{left:0}to{left:calc(100% - 52px)}}
+.calm .mailLane button,.mailLane button:is(:disabled,:focus-visible,:hover){animation-play-state:paused}
+.challenge-8{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:6px;font-size:32px}
+.challenge-8 button{aspect-ratio:1;border-radius:10px;font:clamp(24px,9vw,42px)/1 monospace;background:#ffdb94;color:#894b32;border:none;padding:0}
+.challenge-8 button:disabled{background:#77e3ff;color:#00588b}
+#modal .venueList button{
+  background:linear-gradient(145deg,#fff 28%,var(--local));
+  color:#422653;border-color:var(--street);padding:10px 6px;
+}
+#modal .venueList small{display:block;font:500 13px/1.3 Fredoka,sans-serif;margin-top:3px}
+#modal .venueList button:is(:focus-visible,:hover){outline:3px solid var(--street);outline-offset:1px}

@@ -4,6 +4,46 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 **Play:** [Squishy Kingdom on Railway](https://squishy-kingdom-production.up.railway.app)
 
+## One world and one character
+
+Walk or drive east from Crown Plaza along the path through Whisper Woods. Thirteen rainbow bridges connect the kingdom and nine regions. **World** shows friends, your level, lanterns and connecting roads. Choose a land for automatic steering. Move manually, click the ground or tap **Stop** to take over. **Ride to New Squish City** starts a guided trip. Optional fast travel remains on the local maps.
+
+Cross a bridge to light it for everyone in your room. First visits give personal XP. Stars, shards, league promotions, wins, puzzles and regional rewards advance one level. Version 18 adds your outdoor location, current ride, regional trail steps and personal lanterns to the save. Version 19 keeps those saves and adds three stamp slots, three trail checkpoints and five lanterns. Codes from before version 18 start in the plaza. Rooms, races and temporary activities do not persist across sessions.
+
+The server and clients use one outdoor coordinate system in `assets/routes.js`. `assets/realm.js` handles movement across regional boundaries, route planning and the world chart. The renderer loads nearby scenery as you approach. Regional races and forts keep their own coordinates. Buildings have separate interiors.
+
+## Inside the nine cities
+
+Each city has two local landmarks, a garage and a cottage. Walk to the gold step and press **E** or tap **Enter**. For direct access, open **Local** and pick a building under **Indoor adventures**. Tap **Adventure** to review instructions or restart. **Exit** or **M** returns you to the street with your ride.
+
+The 36 challenges use nine game types. Deliver a skier to the lodge, light the lighthouse, play the observatory melody, or match gems in the vault. Friends in the same multiplayer room see one another when they enter the same building. Each player solves their own challenge. First clears give 120 XP and 60 coins. Replays give 30 XP and 15 coins.
+
+Version 20 saves each completed adventure and the outdoor return point. Unfinished indoor rounds restart on entry. Earlier versions keep their existing progress. Challenge definitions live in `assets/venues.js` and city art in `src/localArt.js`. Run `npm run build` after changing the 3D source.
+
+## Southern cities
+
+Follow the gold arrow to a key and set three clock times in Clockwork City. Catch five flying letters in Cloud Harbor, with an option to pause the wind. Find four matching pairs in Sunstone Oasis. Each first victory earns a stamp, 300 XP and 150 coins. Use **Restart trail** on the local map to play again.
+
+The four-corner button beside the camera controls opens a full-window view and requests browser full screen where supported. Tap it again to restore the tabs and chat.
+
+## New Squish City and the travel passport
+
+Follow the gold arrow, cross ramps to leap through rings, and tap **Local** for time trials, a bubble chase, pillow building and the three-stage Stiff-Bot rescue. Visit the garage to choose four rides, five colors and three tunes. Press **H** to honk.
+
+XP unlocks companions and cottage decorations. Level 12 enables hovering by holding Squish in the hover pudding. Version 17 saves include passport stamps, XP, garage choices and cottage settings. The game accepts earlier codes.
+
+Invite rooms allow a driver to switch on sharing. A nearby friend can then use **World → Ride with friend**. A race sign-up starts an eight-second entry window in that region. The server tracks gate order and times. Fort blocks are shared per region across the room. The track uses client-reported positions, so times are for casual play. Progression, minigame scores and items remain local.
+
+Public rooms have generated names and preset chat. Friends rooms still support free text. **Settings → Family settings** can lock the browser to solo play with a PIN. This local preference does not apply across devices and can be cleared with browser data.
+
+## Six stars of Prism
+
+Use **Play with friends** to create or join a room, or **Play solo** to explore offline from other players. New players start in the plaza. The star banner opens the adventure journal and voice guide controls. The guide uses browser speech synthesis where supported, alongside on-screen text.
+
+Click or tap the ground to move. In 3D, drag to look, scroll to zoom and press **V** to switch between first and third person. **M** opens the map or exits a building. Gold highlights the next stop. At a door, press **E** to enter, then press **E** again for that building’s shop, tower or menu.
+
+The six adventures alternate between collecting stars, stepping on musical pads and rolling a moon through a goal. Complete them in order for a crown. Other players in the same building are visible. Each player has their own challenge objects, scores and rewards. Version 16 saves include completed adventures and still accept older codes.
+
 ## Premium interface
 
 The title screen and collection banner use original generated miniature-kingdom artwork. The game includes a responsive desktop room sidebar, mobile controls, local vector navigation icons, refined menus, theme-aware surfaces and reduced-motion support. World buildings, trees, paths and garden details are painted directly on canvas. Existing maps, collisions and save formats are preserved. Art direction and the exact generation prompt are recorded in `assets/ART-DIRECTION.md`.
@@ -35,9 +75,9 @@ Friends rooms are free. **Copy invite** shares a URL with a random 12-character 
 - Avatar appearance and world movement sent ten times per second, with interpolated peer rendering.
 - Room chat, speech bubbles, arrival/departure notices, safe text rendering, message length and rate limits.
 - Public rooms with automatic overflow, isolated invite rooms, solo mode, heartbeat cleanup and reconnect backoff.
-- Existing collecting, NPC trading, battles, towers, quests, avatar editor and version 14 local saves.
+- Existing collecting, NPC trading, battles, towers, quests, avatar editor and version 18 local saves.
 
-The shared system covers presence and chat. Progression, enemies, coins, collections, gifts and NPC trades still run locally. Players cannot directly trade inventories or share battle rewards. There are no accounts, cloud saves, chat history, moderation console or authoritative economy yet. Display names are not verified identities. Client-reported world positions are bounded, but movement and unlocks are not enforced by the server. Do not use this version for purchases or a competitive economy.
+The shared system covers presence, chat, rides, races and forts. Progression, enemies, coins, collections, gifts and NPC trades still run locally. Players cannot directly trade inventories or share battle rewards. There are no accounts, cloud saves, chat history, moderation console or authoritative economy yet. Display names are not verified identities. Client-reported world positions are bounded, but movement and unlocks are not enforced by the server. Do not use this version for purchases or a competitive economy.
 
 ## Host online
 
@@ -60,7 +100,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-For an installed Edge browser, set `BROWSER_CHANNEL=msedge` before the browser test. Server tests use real WebSocket clients. Browser tests exercise two players, movement, appearance updates, chat injection handling, reconnects, solo switching, private invites, mobile width and save reload. GitHub Actions runs both suites.
+For an installed Edge browser, set `BROWSER_CHANNEL=msedge` before the browser test. Server tests use real WebSocket clients. Browser tests exercise two players, movement, appearance updates, chat injection handling, reconnects, solo switching, private invites, mobile width, mouse navigation, camera switching, all six star challenges and save migration. GitHub Actions runs both suites.
 
 ## Next milestones
 

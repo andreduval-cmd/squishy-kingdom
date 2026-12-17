@@ -46,7 +46,7 @@ test('two real peers share presence, validated movement, chat and departure', as
   const player = (await snap).players.find(p => p.id === alice.id);
   assert.equal(player.y, 14); assert.equal(player.avatar.c, 43); assert.equal(player.avatar.p, 0); assert.equal(player.avatar.n, 0);
   assert.equal(player.squish,true);
-  const chat = b.next(m => m.type === 'chat'); a.send({ type: 'chat', text: 'Hi Bob!' }); assert.equal((await chat).text, 'Hi Bob!');
+  const chat = b.next(m => m.type === 'chat'); a.send({ type: 'chat', text: 'Hello!' }); assert.equal((await chat).text, 'Hello!');
   const limited = a.next(m => m.type === 'error'); a.send({ type: 'chat', text: 'too fast' }); assert.match((await limited).message, /wait/);
   const left = b.next(m => m.type === 'left'); a.ws.close(); assert.equal((await left).id, alice.id);
 });
@@ -77,4 +77,84 @@ test('room capacity rejects extra private peers and splits public rooms', async 
   }
   const host = await join('create'); const denied = await join('private', host.code); assert.equal(denied.type, 'error');
   await join('public'); await join('public'); assert.equal(game.rooms.size, 3);
+});
+
+test('city race gates, shared fort, ride consent and region isolation', async t=>{
+  const {client}=await fixture(t), a=await client(), b=await client();
+  const enter=async(c,mode,code)=>{
+    const joined=c.next(m=>m.type==='joined'); c.send({type:'join',mode,code});return joined;
+  };
+  const host=await enter(a,'create'), friend=await enter(b,'private',host.code);
+  const state=(c,x,y,data={})=>c.send({type:'state',x,y,scene:'park0',...data});
+  const snap=check=>b.next(m=>m.type==='snapshot'&&check(m));
+  state(a,400,615,{ride:1,share:true});
+  await snap(m=>m.players.some(u=>u.share));
+  state(b,414,615,{passenger:host.id});
+  await snap(m=>m.players.some(u=>u.passenger===host.id));
+  state(b,414,615,{passenger:host.id,scene:'park1'});
+  await snap(m=>m.players.some(u=>u.id===friend.id&&u.scene==='world'&&u.zone===1&&!u.passenger));
+  state(b,400,615);a.send({type:'race'});b.send({type:'race'});
+  const round=await snap(m=>Object.keys(m.parks?.park0?.race?.runners||{}).length===2);
+  assert.equal(round.parks.park0.race.runners[host.id].next,1);
+  KingdomRoutes.pillows.forEach(([x,y],i)=>state(i%2?a:b,x,y,{build:true}));
+  const built=await snap(m=>m.parks?.park0.fort===15);
+  assert.equal(built.parks.park0.round,1);
+  assert.equal(built.parks.park1.fort,0);
+});
+
+test('race validates ordered checkpoints and records elapsed time',async()=>{
+  const {parkState,signUp}=await import('../server/park.js');
+  const p={id:'driver',scene:'world',zone:0,x:400,y:615},room={players:new Set()};
+  const step=(q,now)=>{Object.assign(p,KingdomRoutes.global(0,{x:q[0],y:q[1]}));parkState(room,p,{},now,()=>0)};
+  const course=KingdomRoutes.course;
+  step(course[0],10);signUp(room,p,20);
+  const r=room.parks.park0.race.runners.driver;
+  step(course[1],30);step(course[3],9000);assert.equal(r.next,1);
+  course.slice(1).forEach((q,i)=>step(q,10000+i*1000));
+  assert.equal(r.time,8980);
+});
+
+test('a shared outdoor room keeps passengers and lanterns through a bridge crossing',async t=>{
+  const {client}=await fixture(t);
+  const driver=await client(),passenger=await client();
+  const joined=driver.next(m=>m.type==='joined');
+  driver.send({type:'join',mode:'create'});
+  const host=await joined;
+  const accepted=passenger.next(m=>m.type==='joined');
+  passenger.send({type:'join',mode:'private',code:host.code});
+  const friend=await accepted;
+  for(const x of [1240,1270,1410]){
+    const snapshot=passenger.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===friend.id&&p.x===x+10));
+    driver.send({type:'state',scene:'world',x,y:505,ride:1,share:true});
+    await driver.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===host.id&&p.x===x));
+    passenger.send({type:'state',scene:'world',x:x+10,y:505,passenger:host.id});
+    const msg=await snapshot;
+    assert.equal(msg.lanterns,1);
+    assert.equal(msg.players.find(p=>p.id===friend.id).passenger,host.id);
+    assert.ok(msg.players.every(p=>p.scene==='world'&&p.zone===(x<1260?-1:0)));
+  }
+});
+
+test('southern bridges and cities share coordinates and lanterns with friends',async t=>{
+  const {client}=await fixture(t);
+  const driver=await client(),friend=await client();
+  const joined=driver.next(m=>m.type==='joined');
+  driver.send({type:'join',mode:'create'});
+  const host=await joined;
+  const accepted=friend.next(m=>m.type==='joined');
+  friend.send({type:'join',mode:'private',code:host.code});
+  await accepted;
+  let lanterns=0;
+  for(const [i,road] of KingdomRoutes.roads.entries()){
+    const [a,b,c,d,,zone]=road;
+    for(const [x,y] of [[(a+c)/2,(b+d)/2],[c,d]]){
+      const snapshot=friend.next(m=>m.type==='snapshot'&&m.players.some(p=>p.id===host.id&&p.x===x&&p.y===y));
+      driver.send({type:'state',scene:'world',x,y,ride:1});
+      const msg=await snapshot;
+      lanterns|=1<<i;
+      assert.equal(msg.lanterns,lanterns);
+      if(x===c&&y===d)assert.equal(msg.players.find(p=>p.id===host.id).zone,zone);
+    }
+  }
+  assert.equal(lanterns,8191);
 });

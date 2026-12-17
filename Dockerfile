@@ -5,6 +5,7 @@ RUN npm ci --omit=dev
 COPY index.html online.js online.css premium.js premium.css premium-world.js scene3d.js ./
 COPY assets/ ./assets/
 COPY server/ ./server/
+RUN chmod -R a+rX package*.json *.js *.css index.html assets server
 USER node
 ENV NODE_ENV=production
 ENV PORT=3000
