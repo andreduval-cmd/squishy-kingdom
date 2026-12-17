@@ -5,6 +5,7 @@ function estateLayout(){
 }
 function enterEstateWorld(code=null){
  if(estateWorldSession)return;
+ if(!code)estateStarter();
  closeModal();estatePreview?.destroy();estatePreview=null;window.kingdomVisitActive=true;busy=true;WS.k={};roadPlan=destination=null;
  const owner=!code,keys={},overlay=document.createElement('section');overlay.className='estate-world';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',owner?'Your walkable kingdom':'Visiting a friend’s kingdom');
  overlay.innerHTML='<canvas aria-label="Walkable 3D kingdom"></canvas><header><b></b><button data-invite>Invite friends</button><button data-exit>Leave kingdom</button></header><aside><label>Building <select data-slot></select></label><label>Type <select data-kind><option value="1">Cottage</option><option value="2">Garden</option><option value="3">Workshop</option><option value="4">Crystal tower</option></select></label><button data-place>Place / move building</button><button data-upgrade>Upgrade selected</button><button data-bank>Unload backpack</button><small data-stock></small></aside><p class="estate-world-status" role="status"></p><div class="estate-world-pad"><button data-key="ArrowUp" aria-label="Walk up">↑</button><button data-key="ArrowLeft" aria-label="Walk left">←</button><button data-key="ArrowDown" aria-label="Walk down">↓</button><button data-key="ArrowRight" aria-label="Walk right">→</button></div>';
@@ -12,6 +13,17 @@ function enterEstateWorld(code=null){
  const status=overlay.querySelector('[role=status]'),slotSelect=overlay.querySelector('[data-slot]'),kindSelect=overlay.querySelector('[data-kind]');kindSelect.querySelectorAll('option').forEach(o=>o.textContent=estateKinds[+o.value].name+' · '+supplies(estateKinds[+o.value].cost));
  let socket=null,id=null,layout=owner?estateLayout():[],placing=false,view=null,stopped=false,invite=null;
  const tell=text=>status.textContent=text;
+ let guideStage=owner&&!estate.tutorialComplete&&!estate.tutorialSkipped?2:0;
+ const guide=document.createElement('div');guide.className='estate-build-guide';overlay.querySelector('aside').prepend(guide);
+ function guideUI(){
+  guide.hidden=!guideStage;
+  if(!guideStage)return;
+  if(guideStage===4){guide.innerHTML='<strong>Your first cottage is ready!</strong><p>Walk around your new home. Complete adventures for more materials, or invite a friend to visit.</p><button data-guide-finish>Keep exploring</button>';guide.querySelector('button').onclick=()=>{guideStage=0;guideUI();};return;}
+  guide.innerHTML=guideStage===2?'<strong>2 of 3 · Choose your cottage</strong><p>We’ll select your first empty plot and a cottage. Your starter materials cover the cost.</p><button data-guide-next>Select cottage</button><button data-guide-skip>Skip guide</button>':'<strong>3 of 3 · Place your cottage</strong><p>Tap clear ground beside the path. Leave room around yourself and other buildings. Invalid spots cost nothing.</p><button data-guide-next>Choose a spot</button><button data-guide-skip>Skip guide</button>';
+  guide.querySelector('[data-guide-next]').onclick=()=>{const slot=estate.plots.findIndex(k=>!k);if(slot<0){guideStage=0;guideUI();return;}slotSelect.value=slot;kindSelect.value='1';guideStage=3;placing=true;guideUI();tell('Tap clear ground to place your first cottage.');};
+  guide.querySelector('[data-guide-skip]').onclick=()=>{estate.tutorialSkipped=true;placing=false;guideStage=0;saveNow();guideUI();tell('Guide skipped. Resume it from My kingdom whenever you like.');};
+ }
+ guideUI();
  function send(m){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(m));}
  function refresh(){if(owner){slotSelect.replaceChildren(...estate.plots.map((k,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${i+1} · ${k?estateKinds[k].name+' Lv '+estate.levels[i]:'Empty'}`;return o;}));overlay.querySelector('[data-stock]').textContent=supplies(estate.stock)+' · Backpack '+supplies(estate.cargo);}view?.layout(layout);}
  function valid(items){return !items.some((a,i)=>Math.abs(a.x)>10||Math.abs(a.z)>10||Math.abs(a.x)<3&&a.z>7||items.slice(i+1).some(b=>Math.abs(a.x-b.x)<3&&Math.abs(a.z-b.z)<3));}
@@ -20,11 +32,11 @@ function enterEstateWorld(code=null){
   const next=layout.filter(b=>b.slot!==slot).concat({slot,kind,level,...point});if(!valid(next))return tell('Choose clear ground, away from other buildings and the arrival path.');
   if(view&&Math.abs(view.position.x-point.x)<1.9&&Math.abs(view.position.z-point.z)<1.9)return tell('Move away from that spot before placing a building.');
   if(!old){const cost=estateKinds[kind].cost;if(cost.some((n,i)=>estate.stock[i]<n))return tell('Not enough supplies. Complete adventures and unload your backpack here.');cost.forEach((n,i)=>estate.stock[i]-=n);estate.plots[slot]=kind;estate.levels[slot]=1;}
-  estate.positions[slot]=[point.x,point.z];placing=false;save();slotSelect.value=slot;tell('Building placed. Walk around it, or select another plot to build.');
+  estate.positions[slot]=[point.x,point.z];placing=false;if(!old&&kind===1&&!estate.tutorialComplete){estate.tutorialComplete=true;if(guideStage)guideStage=4;}save();guideUI();slotSelect.value=slot;tell('Building placed. Walk around it, or select another plot to build.');
  }
- function close(){if(stopped)return;stopped=true;socket?.close();view?.destroy();window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',blur);overlay.remove();app.inert=wasInert;window.kingdomVisitActive=false;estateWorldSession=null;WS.k={};busy=false;if(owner)saveNow();document.getElementById('my-kingdom')?.focus();}
+ function close(){if(stopped)return;stopped=true;socket?.close();view?.destroy();window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',blur);overlay.remove();app.inert=wasInert;window.kingdomVisitActive=false;estateWorldSession=null;WS.k={};busy=false;if(owner){saveNow();kingdomButton.textContent=estate.plots.some(Boolean)?'My kingdom':'Build first cottage';}document.getElementById('my-kingdom')?.focus();}
  const movement=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D']);
- function keydown(e){if(e.key==='Tab'){const list=[...overlay.querySelectorAll('button,select')].filter(el=>!el.disabled&&el.getClientRects().length);const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first||!e.shiftKey&&document.activeElement===last){e.preventDefault();(e.shiftKey?last:first)?.focus();}return;}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(placing){placing=false;tell('Placement cancelled.');}else close();return;}if(movement.has(e.key)&&!['INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();e.stopImmediatePropagation();keys[e.key.toLowerCase()]=true;}}
+ function keydown(e){if(e.key==='Tab'){const list=[...overlay.querySelectorAll('button,select')].filter(el=>!el.disabled&&el.getClientRects().length);const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first||!e.shiftKey&&document.activeElement===last){e.preventDefault();(e.shiftKey?last:first)?.focus();}return;}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(placing){placing=false;tell('Placement cancelled. Tap Choose a spot to try again.');}else close();return;}if(movement.has(e.key)&&!['INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();e.stopImmediatePropagation();keys[e.key.toLowerCase()]=true;}}
  function keyup(e){if(movement.has(e.key)){e.preventDefault();e.stopImmediatePropagation();keys[e.key.toLowerCase()]=false;}}
  function blur(){for(const k in keys)keys[k]=false;}
  window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);

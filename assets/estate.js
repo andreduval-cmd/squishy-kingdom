@@ -1,3 +1,11 @@
+// A one-time grant travels with the kingdom save; opening menus never repeats it.
+function estateStarter(){
+ if(estate.starterClaimed)return false;
+ estate.starterClaimed=true;
+ if(estate.plots.some(Boolean)){estate.tutorialComplete=true;saveNow();return false;}
+ estate.stock[0]=Math.min(999999,estate.stock[0]+12);estate.stock[1]=Math.min(999999,estate.stock[1]+8);saveNow();return true;
+}
+function estateGuide(){estate.tutorialSkipped=false;saveNow();enterEstateWorld();}
 // Kingdom supplies travel inside the versioned game save, ready for cloud sync.
 const estateKinds=[null,{name:'Cottage',icon:'🏡',cost:[12,8,0]},{name:'Garden',icon:'🌷',cost:[8,4,0]},{name:'Workshop',icon:'🛠️',cost:[18,10,4]},{name:'Crystal tower',icon:'💎',cost:[14,8,12]}];
 const supplyNames=['Timber','Fabric','Crystals'];
@@ -22,7 +30,7 @@ function estateBuild(slot,kind){
   if(!Number.isInteger(slot)||slot<0||slot>5||!estateKinds[kind])return;
   const old=estate.plots[slot],level=estate.levels[slot];if(old&&old!==kind||level>=3)return;
   const price=estateKinds[kind].cost.map(n=>n*(level+1));if(price.some((n,i)=>estate.stock[i]<n))return toast('Gather more supplies on adventures.');
-  price.forEach((n,i)=>estate.stock[i]-=n);estate.plots[slot]=kind;estate.levels[slot]++;saveNow();showEstate();
+  price.forEach((n,i)=>estate.stock[i]-=n);estate.plots[slot]=kind;estate.levels[slot]++;if(!old&&kind===1)estate.tutorialComplete=true;saveNow();showEstate();
 }
 function estateReturn(){
   if(BT.on||rideState().passenger)return toast('Hop off or dock first.');
@@ -32,9 +40,10 @@ function estateReturn(){
   if(expedition){expedition.mode='tour';expedition.build=false;}
 }
 function showEstate(){
-  if(A||DLG||KG.on||rolling)return;busy=true;WS.k={};roadPlan=null;destination=null;
+  if(A||DLG||KG.on||rolling)return;estateStarter();busy=true;WS.k={};roadPlan=null;destination=null;
+  kingdomButton.textContent=estate.plots.some(Boolean)?'My kingdom':'Build first cottage';
   const atHome=estateAtHome();
-  modal(`<button class="x-btn ghost" onclick="closeModal()">Back to exploring</button><h2>My kingdom</h2><button class="x-btn" onclick="enterEstateWorld()">Enter my kingdom · Walk and build</button><p>Adventure out. Bring supplies home. Build something yours.</p>
+  modal(`<button class="x-btn ghost" onclick="closeModal()">Back to exploring</button><h2>My kingdom</h2>${!estate.tutorialComplete?'<div class="estate-starter"><strong>Your first cottage · 1 of 3</strong><p>Your starter gift of 12 timber and 8 fabric is already in the storehouse. Enter your kingdom to build your first cottage.</p><button class="x-btn" onclick="estateGuide()">'+(estate.tutorialSkipped?'Resume building guide':'Start building guide')+'</button></div>':''}<button class="x-btn" onclick="enterEstateWorld()">Enter my kingdom · Walk and build</button><p>Adventure out. Bring supplies home. Build something yours.</p>
     <div class="estate-view"><canvas id="estate-preview" aria-label="Your six kingdom plots"></canvas></div>
     <p><b>Storehouse</b> · ${supplies(estate.stock)}<br><b>Backpack</b> · ${supplies(estate.cargo)}</p>
     <button class="x-btn" onclick="estateBank()" ${!atHome||!estate.cargo.some(Boolean)?'disabled':''}>Unload backpack</button>
@@ -47,5 +56,5 @@ function showEstate(){
   estatePreview?.destroy();estatePreview=null;
   try{estatePreview=Squishy3D.estatePreview($('estate-preview'),estate);}catch{document.querySelector('.estate-view').hidden=true;}
 }
-const kingdomButton=document.createElement('button');kingdomButton.textContent='My kingdom';kingdomButton.className='x-btn ghost';kingdomButton.id='my-kingdom';kingdomButton.onclick=showEstate;document.querySelector('.x-wbar').append(kingdomButton);
+const kingdomButton=document.createElement('button');kingdomButton.textContent=estate.plots.some(Boolean)?'My kingdom':'Build first cottage';kingdomButton.className='x-btn ghost';kingdomButton.id='my-kingdom';kingdomButton.onclick=showEstate;document.querySelector('.x-wbar').append(kingdomButton);
 new MutationObserver(()=>{if(!$('estate-preview')){estatePreview?.destroy();estatePreview=null;}}).observe($('modal'),{childList:true,subtree:true});

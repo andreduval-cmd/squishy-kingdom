@@ -126,3 +126,9 @@ Run `npm run test:kingdom` for city navigation, adventure reward, banking, spend
 From inside your kingdom, press Invite friends, then Copy invite. The recipient opens the link and presses Visit invited kingdom. Up to 12 people can share the island, with live movement, appearance and layout updates. Only the connected host can edit; the server rejects guest layout changes. Guests do not receive the host’s stockpile or save. Leaving the hosted kingdom ends the visit and invalidates its link. Hosting again creates a new link. Islands remain device-owned until cloud accounts are connected; offline visits are not available.
 
 `npm run test:estate-world` checks two independent browsers, walking, pointer placement, free relocation, inventory costs, save round-trip, guest restrictions, mobile and host departure. Server tests cover edit authorization and invalid/offline invites.
+
+### First cottage guide
+
+Opening Build first cottage grants an empty kingdom 12 timber and 8 fabric once, enough for a cottage. The three-step guide explains the gift, selects an empty plot and cottage, and guides ground-click placement. Invalid spots spend nothing. Players can skip and resume the guide; completing a cottage dismisses it. Existing kingdoms with buildings are marked complete without receiving the gift. Visits to friends never grant materials. Grant and tutorial flags travel with the device-local save and exported codes.
+
+`npm run test:starter` verifies the mobile tutorial, invalid placement, skip/resume, actual ground-click building, and grant persistence across reload and save import.
