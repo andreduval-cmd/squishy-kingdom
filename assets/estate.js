@@ -34,7 +34,7 @@ function estateReturn(){
 function showEstate(){
   if(A||DLG||KG.on||rolling)return;busy=true;WS.k={};roadPlan=null;destination=null;
   const atHome=estateAtHome();
-  modal(`<button class="x-btn ghost" onclick="closeModal()">Back to exploring</button><h2>My kingdom</h2><p>Adventure out. Bring supplies home. Build something yours.</p>
+  modal(`<button class="x-btn ghost" onclick="closeModal()">Back to exploring</button><h2>My kingdom</h2><button class="x-btn" onclick="enterEstateWorld()">Enter my kingdom · Walk and build</button><p>Adventure out. Bring supplies home. Build something yours.</p>
     <div class="estate-view"><canvas id="estate-preview" aria-label="Your six kingdom plots"></canvas></div>
     <p><b>Storehouse</b> · ${supplies(estate.stock)}<br><b>Backpack</b> · ${supplies(estate.cargo)}</p>
     <button class="x-btn" onclick="estateBank()" ${!atHome||!estate.cargo.some(Boolean)?'disabled':''}>Unload backpack</button>

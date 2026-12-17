@@ -1,3 +1,4 @@
+import {kingdomVisits} from './kingdom.js';
 import { parkState, signUp } from './park.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,6 +14,7 @@ assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
 for(const name of ['city','routes','realm','venues'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
+assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
 assets.set('/assets/estate.js', ['assets/estate.js', 'text/javascript']);
 const clean = (v, max) => typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, max) : '';
 const integer = (v, max) => Number.isInteger(v) && v >= 0 && v <= max ? v : 0;
@@ -31,8 +33,10 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       res.end(req.method === 'HEAD' ? undefined : data);
     } catch { res.writeHead(500); res.end('Unable to load game'); }
   });
+  const visits=kingdomVisits(server);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
+    if(req.url==='/kingdom-visits')return;
     // Browser clients must originate from this deployment. Explicit origins support reverse proxies.
     const allowed = (process.env.ALLOWED_ORIGINS || '').split(',').filter(Boolean);
     let originOK = !req.headers.origin;
@@ -125,7 +129,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   }, 15000);
   return {
     server, rooms,
-    async close() { clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); }
+    async close() { await visits.close(); clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); }
   };
 }
 

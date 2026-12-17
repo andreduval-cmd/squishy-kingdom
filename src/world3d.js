@@ -1,3 +1,4 @@
+import {createEstateWorld} from './estateWorld.js';
 import {landmark} from './localArt.js';
 import {makePark} from './park.js';
 let drawPark,spanNow;
@@ -530,6 +531,7 @@ function addControls() {
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stage.addEventListener(ev,()=>set(false)));
 }
 function render(d) {
+  if(window.kingdomVisitActive)return true;
   if(failed)return false;
   try{if(!renderer)init(d);}catch(error){failed=true;console.warn('3D renderer unavailable; using the existing world renderer.',error);return false;}
   data=d;
@@ -643,3 +645,5 @@ window.Squishy3D.estatePreview=(target,state)=>{
   const draw=()=>{const w=target.clientWidth,h=target.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.left=-5.4*w/h;cam.right=5.4*w/h;cam.updateProjectionMatrix();r.render(world,cam);};const obs=new ResizeObserver(draw);obs.observe(target);draw();
   return{destroy(){obs.disconnect();r.dispose();r.forceContextLoss();}};
 };
+
+window.Squishy3D.walkEstate=(canvas,options)=>createEstateWorld(T,canvas,{box,ball,mesh,plush,label,star,cylinder},options);

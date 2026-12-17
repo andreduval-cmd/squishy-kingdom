@@ -1947,7 +1947,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(!v||!['stock','cargo','plots','levels'].every(k=>Array.isArray(v[k])&&v[k].length===(k==='stock'||k==='cargo'?3:6)))throw 0;
         for(const k of ['stock','cargo','plots','levels'])if(v[k].some(n=>!Number.isSafeInteger(n)||n<0||n>(k==='plots'?4:k==='levels'?3:999999)))throw 0;
         if(v.plots.some((n,i)=>!!n!==!!v.levels[i])||!Number.isInteger(v.contract)||v.contract< -1||v.contract>8||!Number.isSafeInteger(v.deliveries)||v.deliveries<0)throw 0;
-        return {stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries};
+        const positions=v.positions||Array.from({length:6},(_,i)=>[(i%3-1)*7,Math.floor(i/3)*7-5]);
+        if(!Array.isArray(positions)||positions.length!==6||positions.some(p=>!Array.isArray(p)||p.length!==2||p.some(n=>!Number.isInteger(n)||n< -10||n>10)))throw 0;
+        return {stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{})};
       }
       const encode = () => btoa([21, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave(),btoa(JSON.stringify(estate))].join("."));
       function showSave() {
@@ -4262,7 +4264,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       const lcv = $('lcv'), lgx = lcv.getContext('2d');
       const LB = { on: false, last: 0, p: [] };
       const ONLINE = new SquishyOnline({
-        state: () => ({ ...(room?{x:room.p.x,y:room.p.y}:here()), ...tripState(), avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden ? room?.id || 'world' : 'inside' }),
+        state: () => ({ ...(room?{x:room.p.x,y:room.p.y}:here()), ...tripState(), avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden && !window.kingdomVisitActive ? room?.id || 'world' : 'inside' }),
         players: peers => {
           const old = new Map(LB.p.map(p => [p.id, p]));
           LB.p = peers.map(p => {
@@ -4420,5 +4422,6 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/estate.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
+    <script src="assets/estate-world.js"></script>
   </body>
 </html>

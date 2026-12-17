@@ -8,7 +8,8 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
     "test:browser": "node test/browser.js",
-    "test:kingdom": "node test/kingdom.js"
+    "test:kingdom": "node test/kingdom.js",
+    "test:estate-world": "node test/estate-world.js"
   },
   "engines": {
     "node": ">=22"
