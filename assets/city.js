@@ -120,6 +120,7 @@ function garage(){
     <button class="x-btn" onclick="saveNow();closeModal()">Let’s go</button>`);
 }
 function pickRide(n){
+  if(n&&expedition.roofRun?.active)return toast('Land on the street before choosing a ride.');
   expedition.passenger=null;expedition.share=false;expedition.ride=passport[2]=n;garage();
 }
 function cityHorn(){
@@ -134,7 +135,7 @@ function homeKit(){
     <button class="x-btn" onclick="if(!room)parkSpot(185,615);saveNow();closeModal()">${room?'Done':'Visit cottage'}</button>`);
 }
 function parkSpot(x,y){
-  const t=expedition;Object.assign(t.p,{x,y});t.vx=t.vy=t.z=t.vz=0;t.passenger=destination=null;WS.k={};
+  const t=expedition;Object.assign(t.p,{x,y});t.roofRun=null;t.vx=t.vy=t.z=t.vz=0;t.passenger=destination=null;WS.k={};
 }
 function boardRide(id){
   const t=expedition;t.passenger=id;t.build=false;t.ride=0;t.share=false;t.mode='tour';closeModal();
@@ -249,18 +250,27 @@ function driveStep(dx,dy){
   t.frame++;WS.t++;
   const freeze=t.mode==='race'&&Date.now()<t.start;
   if(!freeze){
-    const speed=[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1)*(runControl.running?1.6:1);
+    const speed=t.roofRun?.boost?(runControl.running?9:7.5):[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1)*(runControl.running?1.6:1);
     if(t.boost>0)t.boost--;
     const grip=roadPlan ? .42 : t.zone===2 ? .083 : t.ride ? .16 : .29;
     t.vx+=(dx*speed-t.vx)*grip;t.vy+=(dy*speed-t.vy)*grip;
     const x=p.x,y=p.y;
-    const blocked=(a,b)=>!parkOpen(t.zone,a,b);
+    if(t.roofRun?.pause)t.vx=t.vy=0;
+    const blocked=(a,b)=>!parkOpen(t.zone,a,b)&&!(a>=55&&a<=745&&b>=55&&b<=745&&t.roofRun?.canEnter(t.roofRun.at(a/25,b/25)?.id));
     if(blocked(x+t.vx,y))t.vx*=-.48;else p.x+=t.vx;
     if(blocked(p.x,y+t.vy))t.vy*=-.48;else p.y+=t.vy;
     WS.mv=Math.hypot(p.x-x,p.y-y)>.2;
     if(t.zone===3&&Math.abs(p.y-615)<18&&Math.floor(p.x/32)!==Math.floor(x/32))snd('pop');
     if(WS.mv){t.angle=Math.atan2(t.vx,t.vy);p.ph+=.25}
     if(t.cd>0)t.cd--;
+    if(t.roofRun?.active){
+      t.roofRun.step(p.x/25,p.y/25,1/60);
+      t.z=t.roofRun.height*25;t.vz=0;
+      if(t.roofRun.active){
+        WS.near=null;$('wgo').disabled=true;$('wgo').textContent=t.roofRun.rest?'Jump to bounce':'Steer to a roof';
+        crossBoundary();return;
+      }
+    }
     if(!t.cd&&[185,615].some(x=>nearby(p,[x,390],38))){
       t.vz=9;t.cd=56;snd('boing');
     }

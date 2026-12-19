@@ -32,7 +32,7 @@ export function kingdomVisits(server){
    }
    const r=ws.room;
    if(m.type==='layout'){if(r.owner!==ws)return send(ws,{type:'error',message:'Only the owner can build here.'});if(!validKingdom(m.layout))return send(ws,{type:'error',message:'Buildings must stay on the island without overlapping.'});r.layout=m.layout;snapshot(r);}
-   if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z)){ws.player.lift=Number.isFinite(m.lift)?Math.max(0,Math.min(2,m.lift)):0;ws.player.x=Math.max(-11.5,Math.min(11.5,m.x));ws.player.z=Math.max(-11.5,Math.min(11.5,m.z));snapshot(r);}
+   if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z)){ws.player.lift=Number.isFinite(m.lift)?Math.max(0,Math.min(12,m.lift)):0;ws.player.x=Math.max(-11.5,Math.min(11.5,m.x));ws.player.z=Math.max(-11.5,Math.min(11.5,m.z));snapshot(r);}
   });
   ws.on('close',()=>{const r=ws.room;if(!r)return;r.members.delete(ws);if(r.owner===ws){rooms.delete(r.code);for(const guest of r.members){send(guest,{type:'closed',message:'The host has left. This visit has ended.'});guest.room=null;guest.close();}}else snapshot(r);});
  });

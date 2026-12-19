@@ -47,7 +47,7 @@ function relocate(point,options={}){
   expedition=zone===-1?null:regionModel(zone);
   const target=expedition||WS;
   Object.assign(target.p,pos,{ph:source.p.ph||0});
-  Object.assign(target,motion);
+  Object.assign(target,motion,{roofRun:null,z:0,vz:0});
   Object.assign(rideState(),ride);
   if(expedition){
     if(roadPlan&&zone!==roadPlan.zone)expedition.mode='tour';

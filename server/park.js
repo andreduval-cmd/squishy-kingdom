@@ -4,7 +4,7 @@ const close=(p,[x,y],r)=>Math.hypot(p.x-x,p.y-y)<r;
 export function parkState(room,player,msg,now,integer){
   player.ride=integer(msg.ride,4);
   player.paint=integer(msg.paint,4);
-  player.lift=integer(msg.lift,150);
+  player.lift=integer(msg.lift,320);
   player.share=player.ride>0 && msg.share===true && !room.public;
   const driver=[...room.players].find(ws=>ws.id===msg.passenger)?.player;
   player.passenger=driver?.share&&driver.scene===player.scene&&close(player,[driver.x,driver.y],90)?driver.id:null;

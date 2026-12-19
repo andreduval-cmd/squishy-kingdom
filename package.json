@@ -10,6 +10,7 @@
     "test:browser": "node test/browser.js",
     "test:kingdom": "node test/kingdom.js",
     "test:estate-world": "node test/estate-world.js",
+    "test:roofs": "node test/roofs.js",
     "test:landscape": "node test/landscape.js",
     "test:starter": "node test/starter.js"
   },

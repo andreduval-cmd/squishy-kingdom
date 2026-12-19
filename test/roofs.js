@@ -1,0 +1,35 @@
+import {mkdir} from 'node:fs/promises';import {chromium} from 'playwright';import assert from 'node:assert/strict';import {createGameServer} from '../server/index.js';
+await mkdir('test-results',{recursive:true});const game=createGameServer();await new Promise(r=>game.server.listen(0,'127.0.0.1',r));const base=process.env.TEST_BASE_URL||`http://127.0.0.1:${game.server.address().port}`;
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+let p;try{const c=await browser.newContext({hasTouch:true,viewport:{width:844,height:390}});await c.addInitScript(()=>localStorage.sqTut='1');p=await c.newPage();p.setDefaultTimeout(60000);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.evaluate(()=>{looked=1;ld=dayN();hg=HD?.key||0;enter('solo');clearTimeout(daily);closeModal();});
+await p.waitForFunction(()=>window.Squishy3D?.ready);
+
+await p.evaluate(()=>{Squishy3D.resetLook();WS.p.x=400;WS.p.y=505;});
+await p.click('#world [data-jump]');
+await p.keyboard.down('w');
+await p.waitForFunction(()=>WS.p.y<398,null,{timeout:6500});
+await p.keyboard.up('w');
+await p.waitForFunction(()=>WS.roofRun?.last?.id==='League',null,{timeout:6500});
+await p.keyboard.down('d');
+await p.waitForFunction(()=>WS.p.x>622,null,{timeout:6500});
+await p.keyboard.up('d');
+await p.waitForFunction(()=>WS.roofRun?.rest?.id==='Trade',null,{timeout:9000});
+await p.screenshot({path:'test-results/trade-roof.png'});
+console.log('League Hall to Trade Plaza passed');
+await p.evaluate(()=>{startTrip(0,true);Object.assign(expedition.p,{x:185,y:185});expedition.ride=0;expedition.mode='tour';closeModal();Squishy3D.resetLook();});
+await p.click('#world [data-jump]');
+await p.keyboard.down('w');
+await p.waitForFunction(()=>expedition.p.y<130,null,{timeout:6500});
+await p.keyboard.up('w');
+await p.waitForFunction(()=>expedition.roofRun?.rest?.id===1,null,{timeout:9000});
+console.log('City rooftop passed');
+await p.evaluate(()=>{estate.plots=[1,1,0,0,0,0];estate.levels=[1,1,0,0,0,0];estate.positions=[[0,6],[0,-2],[6,6],[6,-4],[-6,6],[-6,-4]];enterEstateWorld();});
+await p.click('.estate-world [data-jump]');
+await p.keyboard.down('w');
+await p.waitForFunction(()=>estateWorldSession.roof===0,null,{timeout:6500});
+await p.waitForFunction(()=>estateWorldSession.position.z< -1,null,{timeout:6500});
+await p.keyboard.up('w');
+await p.waitForFunction(()=>estateWorldSession.roof===1,null,{timeout:7000});
+assert.deepEqual(errors,[]);
+console.log('Two cottage chain passed');
+} catch(e){console.log(e.message);console.log(await p.evaluate(()=>[here(),WS.z,WS.roofRun?.last,expedition?.p,estateWorldSession?.position,estateWorldSession?.height,estateWorldSession?.roof]));throw e;}finally{await browser.close();await game.close();}

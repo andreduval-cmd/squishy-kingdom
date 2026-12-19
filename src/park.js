@@ -128,6 +128,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
     }
     for(let j=-3;j<=3;j++)box(g,j%2?cream:color,j*.68,2.45,face*2,.7,.32,1).rotation.x=face*.22;
     // Different rooflines and street furniture make the districts readable from afar.
+    const trimStart=g.children.length;
     const ornament=group(g,0,3.12,0);
     if(zone===1){
       for(let j=-3;j<=3;j++)ball(g,j%2?cream:pink,j*.72,3.18,0,.64,.66,2.05);
@@ -171,7 +172,10 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
       mesh(g,tire,'#48345c',0,3.85,0,3,1,3).rotation.x=1.57;
       ball(g,gold,0,3.85,-.2,.5);
     }else mesh(g,cone,pink,0,3.8,0,3.1,2,2.1);
-    lots.push({g,wall});
+    const topper=new T.Group();
+    for(const child of g.children.slice(trimStart))topper.add(child);
+    g.add(topper);
+    lots.push({g,wall,topper});
   }
   const cottage=lots[3].g;
   for(let i=0;i<6;i++)pieces.push(group(cottage,0,0,0));
@@ -301,6 +305,15 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
     });
     if(current===3)for(const m of propsByZone[3].children)if(m.isMesh)
       m.scale.y=Math.hypot(m.position.x-t.p.x/25,24.6-t.p.y/25)<1?.035:.28;
+    lots.forEach(({g,topper},id)=>{
+      const squash=reduced?0:t.roofRun?.squash(id)||0;
+      g.scale.set(1+.32*squash,1-squash,1+.32*squash);
+      const [x,y]=t.lots[id];
+      const overhead=t.roofRun?.active&&Math.abs(x-t.p.x)<100&&Math.abs(y-t.p.y)<84;
+      topper.scale.y=overhead?.1:1;
+      topper.position.y=overhead?2.7:0;
+      g.userData.onTop=overhead;
+    });
     lots[3].wall.material=mat(palette[t.house]);pieces.forEach((g,i)=>g.visible=!!(t.furniture>>i&1));
     foam.forEach(({pillow,cube},i)=>{
       pillow.visible=!!(t.fort>>i&1);cube.visible=t.mode==='fort'&&!pillow.visible;
@@ -441,7 +454,7 @@ export function makePark(api){
       for(const lot of district.lots){
         const bounds=lot.bounds??=new T.Box3().setFromCenterAndSize(lot.g.getWorldPosition(new T.Vector3()).setY(2.5),new T.Vector3(5.7,5,4.3));
         const hit=ray.intersectBox(bounds,new T.Vector3());
-        lot.g.visible=!chasing||(!bounds.containsPoint(eye)&&(!hit||hit.distanceTo(eye)>=distance-.18));
+        lot.g.visible=lot.g.userData.onTop||!chasing||(!bounds.containsPoint(eye)&&(!hit||hit.distanceTo(eye)>=distance-.18));
       }
     }
   };

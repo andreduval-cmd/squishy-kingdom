@@ -3465,7 +3465,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function wmove(p, dx, dy, sol) {
         const nx = Math.max(PR,p.x+dx), ny = Math.max(PR, Math.min(WMH - PR, p.y + dy));
         if(nx>WMW-PR && (BT.on||!atlasRoads.onRoad(nx,ny)))return;
-        if (sol.some((r) => nx + PR > r.x && nx - PR < r.x + r.w && ny + PR > r.y && ny - PR < r.y + r.h)) return;
+        if (sol.some((r) => !WS.roofRun?.canEnter(r.k) && nx + PR > r.x && nx - PR < r.x + r.w && ny + PR > r.y && ny - PR < r.y + r.h)) return;
         if (!(BT.on ? boatOK(nx, ny) : walkOK(nx, ny))) return; // land blocks the boat, water blocks walking
         p.x = nx; p.y = ny;
       }
@@ -3520,7 +3520,10 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         const update=()=>run.setAttribute('aria-pressed',String(toggle||shift));
         const reset=()=>{toggle=shift=false;update()};
         run.onclick=()=>{if(allowed()){toggle=!toggle;update()}};
-        hop.onclick=()=>{if(allowed())jump()};
+        hop.onclick=()=>{
+          if(allowed())jump();
+          else if(parent===$('wstage')&&kingdom3DBridge.canPlay())toast('Hop off your ride to jump onto rooftops.');
+        };
         function key(e){
           if(e.code==='ShiftLeft'||e.code==='ShiftRight'){
             shift=e.type==='keydown'&&allowed();update();return;
@@ -3535,14 +3538,28 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         return {get running(){return (toggle||shift)&&allowed()},reset,destroy(){events.abort()}};
       }
       const onFoot=()=>kingdom3DBridge.canPlay() && (room || (!BT.on&&!rideState().ride&&!rideState().passenger));
+      function rooftopJump(body){
+        if(room||!window.Squishy3D?.ready)return false;
+        if(!body.roofRun){
+          const roofs=expedition?body.lots.map(([x,y],id)=>({id,x:x/25,z:y/25,w:76/25,d:59/25,h:3.24})):
+            BLD.filter(b=>!b.soft).map(b=>({id:b.k,x:(b.x+b.w/2)/25,z:(b.y+b.h/2)/25,w:(b.w/2+PR)/25,d:(b.h/2+PR)/25,h:b.ti==null?3.97:4.77}));
+          body.roofRun=new Squishy3D.RoofRun(roofs,()=>snd('boing'),matchMedia('(prefers-reduced-motion: reduce)').matches);
+        }
+        if(!body.roofRun.rest&&(body.z>0||body.vz>0))return false;
+        return body.roofRun.jump(body.p.x/25,body.p.y/25);
+      }
       const runControl=movementButtons($('wstage'),()=>{
         const body=room||expedition||WS;
+        if(rooftopJump(body)){snd('jump');return}
         if(body.z>0||body.vz>0)return;
         body.vz=8; snd('jump');
       },()=>!!onFoot());
       function wstep() {
         const jumper=room||WS;
-        if(!expedition||room){
+        if(!room&&!expedition&&WS.roofRun?.active){
+          WS.roofRun.step(WS.p.x/25,WS.p.y/25,1/60);
+          WS.z=WS.roofRun.height*25;WS.vz=0;
+        }else if(!expedition||room){
           jumper.z=Math.max(0,(jumper.z||0)+(jumper.vz||0));
           jumper.vz=jumper.z?jumper.vz-.55:0;
         }
@@ -3565,7 +3582,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           else {dx=x/Math.max(16,r);dy=y/Math.max(16,r);}
         }
         if(expedition&&!room)return driveStep(dx,dy);
-        const sp = (BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
+        const sp = !room&&WS.roofRun?.boost?(runControl.running?9:7.5):(BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
         const sq = window.Squishy3D?.held;
         WS.vx = (WS.vx || 0) + ((sq ? 0 : dx * sp) - (WS.vx || 0)) * .28;
@@ -3575,8 +3592,10 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(room) return stepHouse();
         const sol=solids();
         const oldX = p.x, oldY = p.y;
+        if(WS.roofRun?.pause)WS.vx=WS.vy=0;
         WS.t++; wmove(p, WS.vx, 0, sol); wmove(p, 0, WS.vy, sol); if(crossBoundary())return; seaStep();
         WS.mv = Math.hypot(p.x - oldX, p.y - oldY) > .03; if (WS.mv) { p.ph += 0.25; if (WS.t % 13 === 0 && !BT.on) snd("step"); }
+        if(WS.roofRun?.active){WS.near={n:'Airborne',off:1};$('wgo').disabled=true;$('wgo').textContent=WS.roofRun.rest?'Jump to bounce':'Steer to a roof';return}
         mfStep(p);
         if (!roadPlan && gbStep(p)) return;
         WS.npc.forEach((n) => {
@@ -4159,7 +4178,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         tutd = 1; try { localStorage.sqTut = 1; } catch (e) {}
         busy = true; WS.k = {};
         const app = $("app"), ar = () => app.getBoundingClientRect(), el = (q) => () => document.querySelector(q).getBoundingClientRect();
-        const ST = expedition?[["Steer with the stick, tap the ground or use WASD.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Drag the stick, tap the ground or use WASD.", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
+        const ST = expedition?[["Steer with the stick or WASD. Hop off to jump onto roofs.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Move with the stick or WASD. Jump toward a roof to bounce!", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
         const o = document.createElement("div"); o.className = "x-tut";o.style.zIndex=70; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "How to play");
         o.innerHTML = `<div class="x-mbox"><span>🍡</span><b id="tcap"></b><small id="tdot"></small></div><div class="x-hand bob" id="thand"><i></i></div>`;
         app.appendChild(o);
@@ -4501,7 +4520,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
-          jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
+          roofRun:room?null:(expedition||WS).roofRun,jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
     </script>
     <script src="assets/realm.js"></script>

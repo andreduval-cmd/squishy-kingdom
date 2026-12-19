@@ -1,3 +1,4 @@
+import {RoofRun} from './roofRun.js';
 import {rigPlush,animatePlush} from './plushMotion.js';
 import {createEstateWorld} from './estateWorld.js';
 import {landmark} from './localArt.js';
@@ -530,7 +531,7 @@ function render(d) {
   const now=performance.now()/1000,dt=last?Math.min(.045,now-last):1/60;last=now;
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
-  updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
+  updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,d.roofRun?.active?d.roofRun.air:(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
   me.position.y=d.boat?.43:d.jump/25;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
   d.peers.forEach(p=>{
     const id='peer:'+p.id;present.add(id);const a=actor(id,p,p.label,colors(p));a.visible=true;a.userData.interpolate=true;
@@ -592,16 +593,17 @@ function render(d) {
       third.position.set(16+sin*28*Math.cos(tilt),28*Math.sin(tilt),20+cos*28*Math.cos(tilt));
       third.lookAt(16,0,20);
     }else{
-      const range=6.2/zoom, elevation=1.55+me.position.y*.5;
+      const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
+      const range=(6.2+2*rise)/zoom, elevation=1.55+me.position.y*(.5+.5*rise);
       const x=px+(follow.x-px)*.25,z=pz+(follow.z-pz)*.25;
       chase.aspect=w/h;
       chase.fov+=((w<h?69:61)+(d.sprint&&d.moving&&!reduced?5:0)-chase.fov)*(1-Math.exp(-dt*6));
       chase.position.set(x+sin*range*Math.cos(pitch),elevation+range*Math.sin(pitch),z+cos*range*Math.cos(pitch));
-      chase.lookAt(x-sin*2,elevation,z-cos*2);
+      chase.lookAt(x-sin*2,elevation-(d.roofRun?.active?Math.min(2.4,me.position.y*.36):0),z-cos*2);
     }
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
-  const focus=vec.set(px,.9,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
+  const focus=vec.set(px,.9+me.position.y,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
   for(const t of softBuildings){
     const b=t.building,left=b.x/U,right=(b.x+b.w)/U,top=b.y/U,bottom=(b.y+b.h)/U;
     const qx=Math.max(left,Math.min(right,px)),qz=Math.max(top,Math.min(bottom,pz)),nx=qx-px,nz=qz-pz,dist=Math.hypot(nx,nz);
@@ -609,15 +611,15 @@ function render(d) {
     if(pushing&&!t.touching&&!reduced){t.velocity+=1.55;t.leanX=nz/dist;t.leanZ=-nx/dist;}
     t.touching=pushing;
     const target=pushing&&!reduced?.075:0;t.velocity+=((target-t.compression)*95-t.velocity*8)*dt;t.compression+=t.velocity*dt;
-    const c=reduced?0:t.compression;t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
+    const c=reduced?0:t.compression+(d.roofRun?.squash(b.k)||0);t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
     // Cut away only structures between the lens and the avatar.
     const bounds=t.bounds??=new T.Box3(new T.Vector3(left-.42,0,top-.42),new T.Vector3(right+.42,6,bottom+.42));
     const hit=ray.ray.intersectBox(bounds,new T.Vector3());
-    t.group.visible=camera!==chase||(!bounds.containsPoint(camera.position)&&(!hit||hit.distanceTo(camera.position)>=distance-.18));
+    t.group.visible=(d.roofRun?.active&&me.position.y>=3)||camera!==chase||(!bounds.containsPoint(camera.position)&&(!hit||hit.distanceTo(camera.position)>=distance-.18));
     t.group.updateMatrixWorld(true);
   }
   drawPark?.clearView?.(camera.position,focus,camera===chase);
-  for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
+  for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=!d.roofRun?.active&&hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
   sunlight.position.set(follow.x-9,27,follow.z+13);shadowTarget.position.set(follow.x,0,follow.z);shadowTarget.updateMatrixWorld();
   // Ground rings give a soft, tactile response without changing the coin economy.
   if(isHeld&&frame%12===0&&!reduced){
@@ -636,7 +638,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{chasing:camera===chase,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{chasing:camera===chase,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

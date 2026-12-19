@@ -138,3 +138,9 @@ Opening Build first cottage grants an empty kingdom 12 timber and 8 fabric once,
 On phones, turn sideways for a wider view. On supported phones the game requests landscape fullscreen when entering from portrait. Menu reveals the tabs and chat on short landscape displays. Drag the left stick for analog movement and swipe the city with a second finger to orbit the camera. Tap the ground to walk, or use WASD and arrows. The island uses the same stick and reserves ground taps for walking or placing buildings.
 
 Run npm run test:landscape in Chromium to check simultaneous touch input and small-screen layouts.
+
+### Rooftop bouncing
+
+On foot, approach a building and jump toward it. The roof compresses, then launches you automatically. Steer toward the next roof or release movement to settle on the same one. Jump again to launch from rest, or walk off to return to street level. Gardens stay at ground level. The same controls work on personal kingdom buildings and while visiting friends.
+
+Run npm run test:roofs for the plaza, city and cottage routes. The server test suite also checks rebound timing and landing recovery at several frame rates.

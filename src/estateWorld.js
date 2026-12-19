@@ -1,3 +1,4 @@
+import {RoofRun} from './roofRun.js';
 import {animatePlush} from './plushMotion.js';
 export function createEstateWorld(T,canvas,helpers,options){
  const {box,ball,mesh,plush,label,star,cylinder}=helpers;
@@ -12,14 +13,17 @@ export function createEstateWorld(T,canvas,helpers,options){
  const me=plush(options.avatar,options.color);scene.add(me);let pos={x:0,z:10},signature='',layout=[],peers=new Map(),dead=false,frame=0,previous=0,elapsed=0,lastSent=0,target=null,lastSize='';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function disposeActor(a){a.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});scene.remove(a);}
- function layoutSet(items){const next=JSON.stringify(items);if(signature===next)return;signature=next;layout=items;buildings.clear();for(const b of items){const g=new T.Group();g.position.set(b.x,0,b.z);buildings.add(g);box(g,'#e8d7b8',0,.1,0,2.9,.2,2.9,.2);
+ let roofs=new RoofRun([],options.boing);
+ function layoutSet(items){const next=JSON.stringify(items);if(signature===next)return;signature=next;layout=items;
+ roofs=new RoofRun(items.filter(b=>b.kind!==2).map(b=>({id:b.slot,x:b.x,z:b.z,w:1.75,d:1.75,h:2+.4*b.level})),options.boing,reduced);
+ buildings.clear();for(const b of items){const g=new T.Group();g.userData.slot=b.slot;g.position.set(b.x,0,b.z);buildings.add(g);box(g,'#e8d7b8',0,.1,0,2.9,.2,2.9,.2);
   if(b.kind===2){for(let i=0;i<b.level+3;i++){const x=(i%3-1)*.65,z=Math.floor(i/3)*.7-.4;box(g,'#ad8b72',x,.3,z,.55,.3,.55,.1);ball(g,'#a3be83',x,.6,z,.28);ball(g,'#e1a3c4',x,.83,z,.2);}continue;}
   const h=1.3+b.level*.4,color=b.kind===4?'#bda8d8':b.kind===3?'#b5cba5':'#e5b9cf';box(g,color,0,h/2+.2,0,2.4,h,2.3,.45);box(g,'#a880a1',0,h+.4,0,2.8,.6,2.7,.25);box(g,'#795571',0,.7,1.21,.65,1.1,.12,.23);
   for(const x of [-.8,.8]){box(g,'#fff0be',x,1.1,1.23,.4,.55,.1,.12);ball(g,'#b3c88f',x,.65,1.4,.3,.13,.2);}
   if(b.kind===4)mesh(g,star,'#f2d187',0,h+1.1,0,.5,.5,.5,true);if(b.kind===3)box(g,'#b59b85',.8,h+.9,-.5,.4,1,.4,.1);
  }
  if(!clear(pos.x,pos.z))pos={x:0,z:10};}
- function clear(x,z){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
+ function clear(x,z,air=false){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>!(air&&roofs.canEnter(b.slot))&&Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
  let yaw=0,drag=null,moved=false,lift=0,velocity=0;
  canvas.onpointerdown=e=>{
   moved=false;if(options.placing())return;
@@ -38,27 +42,37 @@ export function createEstateWorld(T,canvas,helpers,options){
   if(building)yaw=0;
   const sin=Math.sin(yaw),cos=Math.cos(yaw),input=options.input();
   let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
-  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
-  const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
+  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
+  const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);if(roofs.active){
+    roofs.step(pos.x,pos.z,dt);lift=roofs.height;velocity=0;
+  }else{
+    velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
+  }
   me.position.set(pos.x,lift,pos.z);
   if(!target&&!building)me.userData.body.rotation.y=yaw+Math.PI;
-  animatePlush(me,dt,elapsed,speed*1.65,lift,false,reduced);
+  animatePlush(me,dt,elapsed,speed*1.65,roofs.active?roofs.air:lift,false,reduced);
   for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.y+=((d.lift||0)-a.position.y)*(1-Math.exp(-dt*16));a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animatePlush(a,dt,elapsed,Math.hypot(dx,dz)*20,a.position.y,false,reduced);}
   if(building){
     camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
   }else{
-    camera.position.set(pos.x+sin*6.8,3.9+lift*.45,pos.z+cos*6.8);
-    camera.lookAt(pos.x-sin*2,1.6+lift*.45,pos.z-cos*2);
+    camera.position.set(pos.x+sin*6.8,3.9+lift*(roofs.active?1:.45),pos.z+cos*6.8);
+    camera.lookAt(pos.x-sin*2,1.6+lift*(roofs.active?.76:.45),pos.z-cos*2);
   }
   const line=new T.Line3(camera.position,me.position.clone().setY(1+lift));
   for(const group of buildings.children){
+    const compression=reduced?0:roofs.squash(group.userData.slot);
+    group.scale.set(1+.38*compression,1-compression,1+.38*compression);
     const centre=group.position.clone().setY(1.4);
     const closest=line.closestPointToPoint(centre,true,new T.Vector3());
-    group.visible=building||closest.distanceTo(centre)>1.72;
+    group.visible=building||roofs.canEnter(group.userData.slot)||closest.distanceTo(centre)>1.72;
   }
   renderer.render(scene,camera);
   if(elapsed-lastSent>.1){lastSent=elapsed;options.move({...pos,lift});}
  }
  camera.position.set(0,12,23);camera.lookAt(0,0,9);frame=requestAnimationFrame(render);
- return {jump(){if(!lift&&!velocity)velocity=8.5;},get height(){return lift;},dragged(){return moved;},spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id){const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=label(p.name);tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
+ return {jump(){
+    if(!velocity&&(!lift||roofs.rest)){
+      if(!roofs.jump(pos.x,pos.z))velocity=8.5;
+    }
+  },get roof(){return roofs.last?.id;},get height(){return lift;},dragged(){return moved;},spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id){const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=label(p.name);tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
 }
