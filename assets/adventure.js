@@ -162,24 +162,24 @@ function drawHouse(){
 }
 let dragStart;
 wcv.addEventListener('pointerdown',e=>{
-  if(!kingdom3DBridge.canPlay()||!e.isPrimary)return;
+  if(!kingdom3DBridge.canPlay()||dragStart)return;
   destination=roadPlan=null; wcv.setPointerCapture(e.pointerId);
-  dragStart={x:e.clientX,y:e.clientY,moved:false};
+  dragStart={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
 });
 wcv.addEventListener('pointermove',e=>{
-  const a=dragStart;if(!a||!e.isPrimary||!kingdom3DBridge.canPlay())return;
+  const a=dragStart;if(!a||a.id!==e.pointerId||!kingdom3DBridge.canPlay())return;
   const x=e.clientX-a.x,y=e.clientY-a.y;
   if(!a.moved&&Math.hypot(x,y)<6)return;
   a.moved=true;a.x=e.clientX;a.y=e.clientY;
   window.Squishy3D?.orbit(x,y);
 });
 wcv.addEventListener('pointerup',e=>{
-  const a=dragStart;dragStart=null;
+  const a=dragStart;if(a?.id!==e.pointerId)return;dragStart=null;
   if(!a||a.moved||!WS.cam||!kingdom3DBridge.canPlay()||window.Squishy3D?.held)return;
   const r=wcv.getBoundingClientRect(),[x,y,s]=WS.cam;
   const point=window.Squishy3D?.ready?Squishy3D.unproject(e.clientX,e.clientY):
     {x:x+(e.clientX-r.left)/s,y:y+(e.clientY-r.top)/s};
   if(point)destination={...point,life:165};
 });
-wcv.onlostpointercapture=()=>dragStart=null;
+wcv.onlostpointercapture=wcv.onpointercancel=e=>{if(dragStart?.id===e.pointerId)dragStart=null;};
 addEventListener('blur',()=>{destination=dragStart=null});

@@ -21,9 +21,9 @@ export function createEstateWorld(T,canvas,helpers,options){
  function clear(x,z){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
  function animate(a,moving,t){const gait=reduced?0:Math.sin(t*11)*(moving?1:.08);a.userData.body.position.y=Math.max(0,gait)*.13;a.userData.body.scale.set(1+Math.max(0,-gait)*.07,1-Math.max(0,-gait)*.1,1+Math.max(0,-gait)*.07);a.userData.body.children.forEach(o=>{if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+gait*.16);if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38-gait*.2);});}
  function render(ts){if(dead)return;frame=requestAnimationFrame(render);const dt=previous?Math.min(.04,(ts-previous)/1000):.016;previous=ts;elapsed+=dt;
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
   let {x:dx,z:dz}=options.input();if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
-  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*4.2;if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
+  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*4.2*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
   const moving=Math.hypot(pos.x-oldX,pos.z-oldZ)>.0001;me.position.set(pos.x,0,pos.z);animate(me,moving,elapsed);
   for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animate(a,Math.hypot(dx,dz)>.02,elapsed);}
   camera.position.lerp(new T.Vector3(pos.x,12,pos.z+13),1-Math.exp(-dt*7));camera.lookAt(pos.x,0,pos.z-1);renderer.render(scene,camera);

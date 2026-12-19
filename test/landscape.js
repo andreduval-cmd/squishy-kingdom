@@ -1,0 +1,47 @@
+import {mkdir} from 'node:fs/promises';import {chromium} from 'playwright';import assert from 'node:assert/strict';import {createGameServer} from '../server/index.js';
+await mkdir('test-results',{recursive:true});const game=createGameServer();await new Promise(r=>game.server.listen(0,'127.0.0.1',r));const base=process.env.TEST_BASE_URL||`http://127.0.0.1:${game.server.address().port}`;
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{const c=await browser.newContext({hasTouch:true,viewport:{width:844,height:390}});await c.addInitScript(()=>localStorage.sqTut='1');const p=await c.newPage();p.setDefaultTimeout(60000);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.evaluate(()=>{looked=1;ld=dayN();hg=HD?.key||0;enter('solo');clearTimeout(daily);closeModal();});
+await p.waitForFunction(()=>window.Squishy3D?.ready);
+const dev=await c.newCDPSession(p);
+const touch=(type,...touchPoints)=>dev.send('Input.dispatchTouchEvent',{type,touchPoints});
+const wait=()=>p.waitForTimeout(450);
+async function stick(selector){
+ const r=await p.locator(selector).boundingBox();
+ return {x:r.x+r.width*.85,y:r.y+r.height*.5,id:1};
+}
+await wait();
+await p.screenshot({path:'test-results/wide.png'});
+assert.ok((await p.locator('#wgo').boundingBox()).width>140);
+const a=await stick('#wpad');
+const before=await p.evaluate(()=>[Squishy3D.angle,here().x]);
+await touch('touchStart',a);
+await touch('touchStart',a,{id:2,x:600,y:175});
+await touch('touchMove',a,{id:2,x:510,y:180});
+await wait();
+await touch('touchEnd');
+await wait();
+const after=await p.evaluate(()=>[Squishy3D.angle,here().x,worldStick.x]);
+console.log(before,after);
+assert.notEqual(before[0],after[0]);
+assert.notEqual(before[1],after[1]);
+assert.equal(after[2],0);
+await p.click('#playMenu');
+await p.screenshot({path:'test-results/wide-menu.png'});
+await p.click('#playMenu');
+await p.setViewportSize({width:568,height:320});
+await p.screenshot({path:'test-results/small.png'});
+assert.ok((await p.locator('#wgo').boundingBox()).width>100);
+await p.click('#my-kingdom');
+await p.getByText('Start building guide',{exact:true}).click();
+await p.click('[data-guide-next]');
+await wait();
+await p.screenshot({path:'test-results/wide-estate.png'});
+const start=await p.evaluate(()=>estateWorldSession.position.x);
+await touch('touchStart',await stick('.estate-world-pad'));
+await wait();
+await touch('touchEnd');
+assert.ok(await p.evaluate(()=>estateWorldSession.position.x)>start);
+assert.deepEqual(errors,[]);
+console.log('PASS landscape two-thumb camera, movement, release, menu and island stick');
+}finally{await browser.close();await game.close();}

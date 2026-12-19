@@ -1123,7 +1123,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <div class="x-cozy" id="cozy" role="group" aria-label="Pick a cozy sound" hidden><button data-k="rain" aria-pressed="false"><i aria-hidden="true">🌧️</i>Rain</button><button data-k="ocean" aria-pressed="false"><i aria-hidden="true">🌊</i>Ocean</button><button data-k="fire" aria-pressed="false"><i aria-hidden="true">🔥</i>Fire</button><button data-k="butter" aria-pressed="false"><i aria-hidden="true">🧈</i>Butter</button><button data-k="needoh" aria-pressed="false"><i aria-hidden="true">🫧</i>Nee Doh</button></div>
             <button class="x-sqz" id="sqz" hidden aria-label="Squish for coins"><i aria-hidden="true">👆</i>Squish!</button>
             <p class="x-whint x-srvtag" id="srvtag">🌎 Public lobby</p>
-            <div class="x-pad x-dpad" id="wpad" aria-label="Walk"><button data-k="u" class="x-arw" aria-label="Walk up">⬆️</button><button data-k="l" class="x-arw" aria-label="Walk left">⬅️</button><button data-k="r" class="x-arw" aria-label="Walk right">➡️</button><button data-k="d" class="x-arw" aria-label="Walk down">⬇️</button></div>
+            <div id="wpad" class="play-stick"></div>
+            <button id="playMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded', $('app').classList.toggle('play-menu'))">Menu</button>
+            <button id="rotatePlay" onclick="setFull(!full)">Rotate for a wider view</button>
           </div>
           <div class="x-wbar"><button class="x-btn ghost" id="wideView" aria-label="Full screen" aria-pressed="false" title="Full screen" onclick="setFull(!full)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button id="viewMode" class="x-btn ghost" hidden>1st person</button><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
         </section>
@@ -1890,6 +1892,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         modal(`<h2>My avatar</h2><p style="margin:0 0 4px"><span class="x-cps">⚔️ Wins: ${wins}</span></p><div id="avm">${avMaker()}</div><div class="x-row" style="justify-content:center;flex-wrap:wrap"><button class="x-btn" onclick="closeModal()">✨ Done</button><button class="x-btn ghost" onclick="showRedeem()">🎁 Redeem Gift</button></div>`);
       }
       function setTab(t) {
+        $('app').classList.remove('play-menu');
+        $('playMenu').setAttribute('aria-expanded','false');
         roadPlan=null;
         if(room && t!=="world") leaveHouse();
         destination=null;
@@ -3465,9 +3469,51 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (!(BT.on ? boatOK(nx, ny) : walkOK(nx, ny))) return; // land blocks the boat, water blocks walking
         p.x = nx; p.y = ny;
       }
+      function playStick(element) {
+        element.classList.add('play-stick');
+        element.setAttribute('role','group');
+        element.setAttribute('aria-label','Movement joystick. Drag to move or use WASD or arrow keys.');
+        const knob=document.createElement('i');
+        element.append(knob);
+        const axis={x:0,y:0};
+        let pointer=null;
+        function move(e){
+          if(e.pointerId!==pointer)return;
+          const r=element.getBoundingClientRect(), x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+          const length=Math.hypot(x,y), radius=r.width*.32, travel=Math.min(1,length/radius);
+          const speed=Math.max(0,(travel-.12)/.88);
+          axis.x=x/(length||1)*speed;
+          axis.y=y/(length||1)*speed;
+          knob.style.translate=axis.x*radius+'px '+axis.y*radius+'px';
+        }
+        function release(e){
+          if(e && e.pointerId!==pointer)return;
+          pointer=null;
+          axis.x=axis.y=0;
+          knob.style.translate='';
+          element.classList.remove('active');
+        }
+        element.onpointerdown=e=>{
+          if(pointer!==null||e.button!==0)return;
+          e.preventDefault();
+          pointer=e.pointerId;
+          element.setPointerCapture(pointer);
+          element.classList.add('active');
+          move(e);
+        };
+        element.onpointermove=move;
+        element.onpointerup=element.onpointercancel=element.onlostpointercapture=release;
+        axis.reset=()=>release();
+        return axis;
+      }
+      const worldStick=playStick($('wpad'));
+      addEventListener('blur',worldStick.reset);
+      addEventListener('resize',worldStick.reset);
+      document.addEventListener('visibilitychange',worldStick.reset);
       function wstep() {
         const k = WS.k, p = room?.p || expedition?.p || WS.p;
         let dx = (k.r ? 1 : 0) - (k.l ? 1 : 0), dy = (k.d ? 1 : 0) - (k.u ? 1 : 0);
+        dx+=worldStick.x; dy+=worldStick.y;
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         if (window.Squishy3D?.ready) {
           const angle = Squishy3D.angle, vx = dx * Math.cos(angle) + dy * Math.sin(angle);
@@ -4078,12 +4124,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         tutd = 1; try { localStorage.sqTut = 1; } catch (e) {}
         busy = true; WS.k = {};
         const app = $("app"), ar = () => app.getBoundingClientRect(), el = (q) => () => document.querySelector(q).getBoundingClientRect();
-        const ST = expedition?[["Tap the ground to drive or use W A S D.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Tap the ground to walk, or use W A S D.", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
+        const ST = expedition?[["Steer with the stick, tap the ground or use WASD.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Drag the stick, tap the ground or use WASD.", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
         const o = document.createElement("div"); o.className = "x-tut";o.style.zIndex=70; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "How to play");
         o.innerHTML = `<div class="x-mbox"><span>🍡</span><b id="tcap"></b><small id="tdot"></small></div><div class="x-hand bob" id="thand"><i></i></div>`;
         app.appendChild(o);
         let i = 0;
         const show = () => {
+          if(i>=ST.length-2 && !expedition && $('playMenu').offsetWidth && !$('app').classList.contains('play-menu'))$('playMenu').click();
           const [cap, rf] = ST[i], r = rf(), a = ar(), h = $("thand"), x = (r.left + r.right) / 2 - a.left, up = (r.top + r.bottom) / 2 - a.top > a.height * .55;
           speakGuide(cap); $("tcap").textContent = cap; $("tdot").textContent = "Tap to continue · "+ST.map((_, j) => (j === i ? "●" : "○")).join("");
           h.querySelector("i").textContent = up ? "👇" : "👆"; h.style.left = x + "px";
@@ -4091,7 +4138,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         };
         o.tabIndex=0; syncFocus(); o.focus();
         o.onkeydown=e=>{if(e.key==="Enter" || e.key===" " || e.key==="Escape"){e.preventDefault();e.stopPropagation();if(e.key==="Escape")i=ST.length;o.click();}};
-        o.addEventListener("click", () => { if (++i < ST.length) show(); else { o.remove(); window.speechSynthesis?.cancel(); busy = false; snd("ding"); } });
+        o.addEventListener("click", () => { if (++i < ST.length) show(); else { o.remove(); if(app.classList.contains('play-menu'))$('playMenu').click(); window.speechSynthesis?.cancel(); busy = false; snd("ding"); } });
         show();
       }
       $("wgo").addEventListener("click", useNear);
@@ -4206,13 +4253,18 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
         if(full&&!document.fullscreenElement&&!document.webkitFullscreenElement)setFull(false);
       });
-      function setFull(on) {
+      function setFull(on,auto=false) {
+        $('rotatePlay').textContent=on?'Exit full screen':'Rotate for a wider view';
         $("wideView").setAttribute("aria-pressed",String(on));
         $("wideView").ariaLabel=$("wideView").title=on?"Exit full screen":"Full screen";
         $("wideView").querySelector("path").setAttribute("d", on ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
+        if(!on && full)try{screen.orientation?.unlock?.();}catch{}
         full = on; document.documentElement.classList.toggle("x-full", !!on);
         const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen, fe = d.fullscreenElement || d.webkitFullscreenElement;
-        try { if (on && rq && !fe) { const pr = rq.call(el); pr && pr.catch && pr.catch(() => {}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
+        try { if (on && rq && !fe) { const pr = rq.call(el); Promise.resolve(pr).then(async()=>{
+          if(full && matchMedia('(pointer: coarse)').matches && screen.orientation?.lock)
+            await screen.orientation.lock('landscape');
+        }).catch(()=>{if(auto && full)setFull(false);}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
         if ($("fsb")) $("fsb").textContent = on ? "⛶ Exit full screen" : "⛶ Full screen";
         setTimeout(() => A && size(), 250);
       }
@@ -4257,6 +4309,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(room)leaveHouse();
         pend = 0; setSrv(m); closeModal(); $('start').hidden = true; setTab('world');
         if(firstEntry)resumeWorld();
+        if(firstEntry && document.documentElement.requestFullscreen && screen.orientation?.lock && navigator.userActivation?.isActive && matchMedia('(pointer: coarse) and (max-width: 600px) and (orientation: portrait)').matches)setFull(true,true);
         if (m === 'solo') ONLINE.disconnect();
         else ONLINE.join({ mode: m === 'pub' ? 'public' : code ? 'private' : 'create', code, name: playerName });
         if(m!=='solo') toast('Connecting to live players…');

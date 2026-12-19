@@ -528,7 +528,7 @@ function addControls() {
     const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
     if(!first&&ray.intersectObject(local.userData.body,true).length){set(true);stage.setPointerCapture(e.pointerId);}
   });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stage.addEventListener(ev,()=>set(false)));
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stage.addEventListener(ev,e=>{if(e.target===stage)set(false);}));
 }
 function render(d) {
   if(window.kingdomVisitActive)return true;
@@ -581,11 +581,13 @@ function render(d) {
   drawPark?.(d,actors,first,now);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   if(first){
-    eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(104,90/zoom));
+    eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(104,(w>h?96:90)/zoom));
     eyes.position.set(px,1.65+me.position.y-(isHeld?.5:0),pz);
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
-    const desired=d.expedition?(w<600?29:28):(w<600?23:22);
+    // Limit horizontal span on short phones so the avatar stays readable.
+    const desired=d.expedition?Math.min(w>h?31:29,Math.max(22,59*h/w))
+                              :Math.min(w>h?25:23,Math.max(18,48*h/w));
     spanNow=spanNow==null||reduced?desired:spanNow+(desired-spanNow)*(1-Math.exp(-dt*4));
     const span=(d.room?Math.max(14,14*h/w):spanNow)/zoom;
     third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;

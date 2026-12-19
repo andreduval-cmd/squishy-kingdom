@@ -358,3 +358,61 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .estate-world,.estate-world *{box-sizing:border-box}.estate-world aside>*{min-width:0}.estate-world aside button,.estate-world aside select{width:100%;min-width:0}.estate-world aside small{overflow-wrap:anywhere}
 
 .estate-starter,.estate-build-guide{background:#f7e7b8;border:1px solid #ddc587;border-radius:12px;padding:12px;margin-bottom:12px;color:#513c4e}.estate-build-guide p,.estate-starter p{font-size:12px;line-height:1.5;margin:8px 0}.estate-build-guide strong{font-size:13px}.estate-build-guide[hidden]{display:none}.estate-build-guide button{margin-top:5px}
+
+#world .x-wbar #my-kingdom{width:auto;max-width:32%;line-height:1.1}
+#world .x-wbar #wgo{flex:1;line-height:1.15;overflow-wrap:anywhere}
+#world .x-wbar button{box-sizing:border-box}
+@media(max-width:460px){
+ #app #world .x-wbar button{font-size:11px;padding-inline:4px}
+ #app #world .x-wbar #my-kingdom{max-width:21%}
+ #app #world #wideView{width:34px}
+}
+/* Thumb controls share the same reach in the city and on the island. */
+#playMenu,#rotatePlay{display:none}
+#wpad.play-stick,.estate-world-pad.play-stick{
+ position:absolute;z-index:5;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));
+ grid-template:1fr / 1fr;gap:0;width:clamp(96px,27vmin,134px);height:auto;aspect-ratio:1;display:grid;place-items:center;
+ border:2px solid #fff9eddb;border-radius:50%;box-sizing:border-box;touch-action:none;user-select:none;
+ background:radial-gradient(circle,#48346085 45%,#513c6b50 46%);box-shadow:0 4px 14px #271b462b,inset 0 2px 6px #271b4636;
+ cursor:grab;-webkit-tap-highlight-color:transparent
+}
+.play-stick:before{content:'';position:absolute;inset:8%;border:4px dashed #fff7e4bb;border-radius:50%;clip-path:polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%)}
+.play-stick i{grid-area:1/1;width:43%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fffef8,#f5dafa 66%,#bc97d3);box-shadow:0 4px 0 #77558e,0 6px 12px #35214266;pointer-events:none}
+.play-stick.active{cursor:grabbing;background-color:#6b419255}
+#world3d-controls #plush-squeeze{min-height:54px;border-radius:28px;font:600 14px Fredoka,sans-serif;background:#73418de6;border:2px solid #fff4d9;box-shadow:0 4px 0 #492955}
+#world3d-controls>div{align-items:center}
+#world3d-controls button{min-width:42px;height:42px;border-radius:50%}
+#playMenu,#rotatePlay{position:absolute;z-index:9;color:#fff;background:#49315cde;border:1px solid #fff9;border-radius:22px;font:600 12px Fredoka,sans-serif;padding:10px;cursor:pointer}
+@media(orientation:portrait) and (pointer:coarse){
+ #rotatePlay{display:block;bottom:156px;left:12px}
+ .x-full #rotatePlay{bottom:214px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #app:not(.play-menu):has(#world:not([hidden])) :is(.x-top,.x-tabs,.online-panel){display:none!important}
+ #app #world:not([hidden]){display:flex;position:relative}
+ #app #world .x-wbar{position:static;transform:none;width:100%;padding:3px max(8px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;gap:5px}
+ #app #world .x-wbar button{min-height:40px;height:40px;font-size:12px;line-height:1.1;padding:3px 8px}
+ #app #world :is(#world3d-controls,#wpad,#tripTools,#city){translate:none}
+ #app #world #playMenu{display:block;left:max(10px,env(safe-area-inset-left));top:8px}
+ #app #world #mission{top:8px;max-width:43%;font-size:12px}
+ #app #world #live-atlas{top:8px;right:max(10px,env(safe-area-inset-right));width:105px;padding:4px}
+ #live-atlas .realmChart{height:64px;margin:0}
+ #live-atlas :is(span,small),#world #srvtag,#world3d-controls>span{display:none}
+ #app #world #city{top:8px;bottom:auto;right:calc(114px + max(10px,env(safe-area-inset-right)));font-size:11px;padding:8px;max-width:17%}
+ #world .x-me{top:55px;left:max(10px,env(safe-area-inset-left))}
+ #world .x-me.x-bag{left:calc(52px + max(10px,env(safe-area-inset-left)))}
+ #world .x-me :is(canvas,i){width:42px;height:42px;font-size:22px}
+ #world .x-me span{display:none}
+ #world .x-me{border-radius:50%;background:transparent;box-shadow:none}
+ #app #world #wgo{max-width:440px}
+ #app #world .x-wbar{justify-content:center}
+ #world #tripTools{bottom:76px;right:max(12px,env(safe-area-inset-right))}
+ #world #world3d-controls{right:max(12px,env(safe-area-inset-right))}
+ #app.play-menu:has(#world:not([hidden])) :is(.x-top,.x-tabs){display:flex!important;flex:none}
+ #app.play-menu:has(#world:not([hidden])) .online-panel:not([hidden]){display:flex!important;position:absolute;right:0;top:0;z-index:12;width:55%;max-height:100%;box-sizing:border-box;overflow:auto;flex-direction:column}
+ .estate-world header{top:4px;padding:4px 10px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ .estate-world aside{left:auto;right:max(8px,env(safe-area-inset-right));top:60px;max-height:calc(100dvh - 68px);width:min(30vw,224px);font-size:12px;padding:8px}
+ .estate-world-status{left:140px;right:32%;font-size:11px;padding:7px;bottom:max(8px,env(safe-area-inset-bottom))}
+ .estate-build-guide{padding:6px;margin:0}
+ .estate-build-guide p{font-size:11px;margin:4px 0}
+}

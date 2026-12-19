@@ -132,3 +132,9 @@ From inside your kingdom, press Invite friends, then Copy invite. The recipient 
 Opening Build first cottage grants an empty kingdom 12 timber and 8 fabric once, enough for a cottage. The three-step guide explains the gift, selects an empty plot and cottage, and guides ground-click placement. Invalid spots spend nothing. Players can skip and resume the guide; completing a cottage dismisses it. Existing kingdoms with buildings are marked complete without receiving the gift. Visits to friends never grant materials. Grant and tutorial flags travel with the device-local save and exported codes.
 
 `npm run test:starter` verifies the mobile tutorial, invalid placement, skip/resume, actual ground-click building, and grant persistence across reload and save import.
+
+### Landscape controls
+
+On phones, turn sideways for a wider view. On supported phones the game requests landscape fullscreen when entering from portrait. Menu reveals the tabs and chat on short landscape displays. Drag the left stick for analog movement and swipe the city with a second finger to orbit the camera. Tap the ground to walk, or use WASD and arrows. The island uses the same stick and reserves ground taps for walking or placing buildings.
+
+Run npm run test:landscape in Chromium to check simultaneous touch input and small-screen layouts.
