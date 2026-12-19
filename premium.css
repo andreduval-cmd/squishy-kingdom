@@ -436,3 +436,12 @@ button:active:not(:disabled) { transform: translateY(2px); }
 @media(max-width:930px){.x-full #world .run-actions{translate:0 calc(-56px - env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-height:600px){.x-full #app #world .run-actions{translate:none}}
 @media(max-width:600px) and (orientation:portrait){#world #city{top:auto;bottom:170px}#world #tripTools{bottom:219px}}
+
+#roof-runs{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:6;max-width:44%;padding:8px 14px;border-radius:24px;border:2px solid #fff1b2;background:#593679ee;color:#fff3cd;box-shadow:0 3px 0 #351c5077;font:600 14px Fredoka,sans-serif;cursor:pointer}
+#roof-runs.running{top:10px;background:#44245aea;color:#fff2a2;min-height:40px}
+#wstage:has(#roof-runs.running) :is(#mission,#tripArrow){display:none}
+.roof-card{padding:14px;background:#fff5d9;border:1px solid #e5c58b;color:#543157;border-radius:18px;margin:12px auto;font-size:14px}
+.roof-card strong{font:600 19px Fredoka,sans-serif}
+#modal .roof-card p{font-size:13px;margin:8px auto}
+@media(max-width:1000px){#roof-runs{top:105px;font-size:12px;padding:7px 10px}#roof-runs.running{top:56px}}
+@media(orientation:landscape) and (max-height:600px){#roof-runs{top:50px;font-size:12px}#roof-runs.running{top:7px;max-width:38%;left:43%}}

@@ -144,3 +144,9 @@ Run npm run test:landscape in Chromium to check simultaneous touch input and sma
 On foot, approach a building and jump toward it. The roof compresses, then launches you automatically. Steer toward the next roof or release movement to settle on the same one. Jump again to launch from rest, or walk off to return to street level. Gardens stay at ground level. The same controls work on personal kingdom buildings and while visiting friends.
 
 Run npm run test:roofs for the plaza, city and cottage routes. The server test suite also checks rebound timing and landing recovery at several frame rates.
+
+### Rooftop challenges
+
+Open Roof runs outdoors in Crown Plaza or any of the nine cities. Jump toward the coin and follow the arrow from roof to roof in order. You can settle on a roof and jump again. Touching the street ends the attempt. Tap the progress indicator to restart or leave.
+
+Each roof adds 25 coins to the run. Finishing at the crystal pays the coins and puts the materials in the backpack. Golden hop (2 roofs) pays 50 coins, 8 timber, 4 fabric and 2 crystals. Crystal circuit (4 roofs) pays 100 coins, 18 timber, 10 fabric and 4 crystals. Both are repeatable. Enter your kingdom and unload the backpack to spend materials. Finished rewards are saved locally. Unfinished runs reset on reload.

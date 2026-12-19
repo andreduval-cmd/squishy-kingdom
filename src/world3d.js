@@ -285,6 +285,36 @@ function orbit(dx,dy){
 }
 const chase=new T.PerspectiveCamera(61,1,.06,150);
 let manualUntil=0;
+const roofTokens=[];
+function drawRoofTokens(q,now){
+  for(let i=0;i<4;i++){
+    const stop=q?.stops[i];
+    if(!stop||i<q.next){if(roofTokens[i])roofTokens[i].visible=false;continue}
+    let token=roofTokens[i];
+    if(!token){
+      token=roofTokens[i]=new T.Group();scene.add(token);
+      const coin=new T.Group(),gem=new T.Group();
+      token.add(coin,gem);
+      const disc=mesh(coin,new T.CylinderGeometry(.72,.72,.18,32),'#ffad12');
+      disc.rotation.x=Math.PI/2;
+      mesh(coin,new T.TorusGeometry(.64,.067,8,36),'#ffe55b',0,0,.08);
+      mesh(coin,star,'#fff9bc',0,0,.15,.43,.43,.32);
+      mesh(gem,new T.OctahedronGeometry(.78),'#43eee7',0,0,0,.85,1.42,.85);
+      for(const side of [-1,1])mesh(gem,new T.OctahedronGeometry(.44),'#a783ff',side*.56,-.28,0,.7,1.5,.8).rotation.z=-side*.35;
+      const hoop=new T.Mesh(new T.TorusGeometry(1.05,.045,8,48),new T.MeshBasicMaterial({color:'#fff7ac'}));
+      token.add(hoop);
+      const tip=mesh(token,new T.ConeGeometry(.27,.38,4),'#ffdc45',0,-1.35,0);
+      tip.rotation.z=Math.PI;
+    }
+    token.visible=true;
+    const [coin,gem,hoop,tip]=token.children,final=i===q.stops.length-1,current=i===q.next;
+    coin.visible=!final;gem.visible=final;hoop.visible=tip.visible=current;
+    token.scale.setScalar(current?1:.63);
+    token.position.set(stop.wx,stop.h+2.05+(reduced?0:.19*Math.sin(now*3+i)),stop.wz);
+    token.quaternion.copy(camera.quaternion);
+    if(!reduced){coin.rotation.y=Math.sin(now*2)*.65;gem.rotation.y=now*1.5;}
+  }
+}
 function prepareViews(){
   third=camera; eyes=new T.PerspectiveCamera(76,1,.045,130);
   const switcher=document.getElementById('viewMode');
@@ -594,12 +624,12 @@ function render(d) {
       third.lookAt(16,0,20);
     }else{
       const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-      const range=(6.2+2*rise)/zoom, elevation=1.55+me.position.y*(.5+.5*rise);
+      const range=(d.roofQuest?9:6.2+2*rise)/zoom, elevation=1.55+me.position.y*(.5+.5*rise);
       const x=px+(follow.x-px)*.25,z=pz+(follow.z-pz)*.25;
       chase.aspect=w/h;
       chase.fov+=((w<h?69:61)+(d.sprint&&d.moving&&!reduced?5:0)-chase.fov)*(1-Math.exp(-dt*6));
       chase.position.set(x+sin*range*Math.cos(pitch),elevation+range*Math.sin(pitch),z+cos*range*Math.cos(pitch));
-      chase.lookAt(x-sin*2,elevation-(d.roofRun?.active?Math.min(2.4,me.position.y*.36):0),z-cos*2);
+      chase.lookAt(x-sin*2,elevation+(d.roofQuest?1.8*(1-rise):0)-(d.roofRun?.active?Math.min(2.4,me.position.y*.36):0),z-cos*2);
     }
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -628,6 +658,7 @@ function render(d) {
   }
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.age+=dt;r.mesh.scale.setScalar(1+r.age*2);r.mesh.material.opacity=Math.max(0,.6-r.age*.8);if(r.age>.75){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();rings.splice(i,1);}}
   for(const t of softTrees){const dist=Math.hypot(px-t.group.position.x,pz-t.group.position.z);const touch=Math.max(0,1-dist/2.4);const wave=reduced?0:Math.sin(now*2+t.phase)*.012+Math.sin(now*9+t.phase)*touch*.045;t.group.rotation.z=wave;t.group.scale.set(t.scale*(1+Math.abs(wave)*.6),t.scale*(1-Math.abs(wave)),t.scale);}
+  drawRoofTokens(d.roofQuest,now);
   renderer.render(scene,camera);frame++;
   return true;
 }

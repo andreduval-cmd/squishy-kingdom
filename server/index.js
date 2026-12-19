@@ -11,7 +11,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['city','routes','realm','venues'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);

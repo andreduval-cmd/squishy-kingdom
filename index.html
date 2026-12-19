@@ -3543,7 +3543,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(!body.roofRun){
           const roofs=expedition?body.lots.map(([x,y],id)=>({id,x:x/25,z:y/25,w:76/25,d:59/25,h:3.24})):
             BLD.filter(b=>!b.soft).map(b=>({id:b.k,x:(b.x+b.w/2)/25,z:(b.y+b.h/2)/25,w:(b.w/2+PR)/25,d:(b.h/2+PR)/25,h:b.ti==null?3.97:4.77}));
-          body.roofRun=new Squishy3D.RoofRun(roofs,()=>snd('boing'),matchMedia('(prefers-reduced-motion: reduce)').matches);
+          body.roofRun=new Squishy3D.RoofRun(roofs,id=>{snd('boing');roofPickup(id)},matchMedia('(prefers-reduced-motion: reduce)').matches);
         }
         if(!body.roofRun.rest&&(body.z>0||body.vz>0))return false;
         return body.roofRun.jump(body.p.x/25,body.p.y/25);
@@ -3596,6 +3596,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         WS.t++; wmove(p, WS.vx, 0, sol); wmove(p, 0, WS.vy, sol); if(crossBoundary())return; seaStep();
         WS.mv = Math.hypot(p.x - oldX, p.y - oldY) > .03; if (WS.mv) { p.ph += 0.25; if (WS.t % 13 === 0 && !BT.on) snd("step"); }
         if(WS.roofRun?.active){WS.near={n:'Airborne',off:1};$('wgo').disabled=true;$('wgo').textContent=WS.roofRun.rest?'Jump to bounce':'Steer to a roof';return}
+        if(roofQuest)return roofStartHint();
         mfStep(p);
         if (!roadPlan && gbStep(p)) return;
         WS.npc.forEach((n) => {
@@ -3650,6 +3651,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function wdraw() {
         const worldLabel=roadPlan?'Stop · '+regionName(roadPlan.zone):'World · Lv '+parkLevel();
         if($('city').textContent!==worldLabel)$('city').textContent=worldLabel;
+        roofTick();
         if (window.Squishy3D && window.kingdom3DBridge && Squishy3D.render(kingdom3DBridge.read())) {
           WS.cam = [0, 0, 1]; return;
         }
@@ -4520,7 +4522,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
-          roofRun:room?null:(expedition||WS).roofRun,jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
+          roofQuest:room?null:roofQuest,roofRun:room?null:(expedition||WS).roofRun,jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
     </script>
     <script src="assets/realm.js"></script>
@@ -4528,6 +4530,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/adventure.js"></script>
     <script src="assets/venues.js"></script>
     <script src="assets/estate.js"></script>
+    <script src="assets/roof-challenges.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
     <script src="assets/estate-world.js"></script>

@@ -53,7 +53,7 @@ export class RoofRun {
       this.last=this.contact=roof;
       this.pause=.14;
       this.hits.set(roof.id,0);
-      this.boing();
+      this.boing(roof.id);
     }else if(this.height<=0){
       this.speed=this.height=0;this.last=null;this.active=false;
     }

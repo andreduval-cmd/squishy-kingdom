@@ -291,6 +291,7 @@ function driveStep(dx,dy){
     if(WS.mv&&t.frame%3===0){t.trail.unshift([p.x,p.y,t.z]);if(t.trail.length>13)t.trail.pop()}
   }
   if(crossBoundary())return;
+  if(roofQuest)return roofStartHint();
   if(!roadPlan)parkProgress(t);
   tripHint();
   if(parkLevel()>=12&&t.ride===2&&window.Squishy3D?.held){t.vz=0;t.z=Math.min(90,t.z+3)}
