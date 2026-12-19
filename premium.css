@@ -449,3 +449,17 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #roof-standings{position:absolute;top:55px;left:50%;transform:translateX(-50%);z-index:6;max-width:47%;border-radius:16px;background:#35204be8;color:#fff4cb;padding:6px 12px;font:600 13px Fredoka,sans-serif;white-space:nowrap;overflow:auto}
 #race-copy,#race-roster{overflow-wrap:anywhere}
 @media(orientation:portrait) and (max-width:1000px){#roof-standings{top:111px;max-width:42%;font-size:11px}}
+
+#race-board .score-filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#race-board select{flex:1 1 120px;min-width:0;padding:8px;border:1px solid #b69aca;border-radius:12px;color:#49305e;background:#fffbf5;font:inherit;font-size:13px;min-height:42px}
+#score-results{border-radius:15px;background:#f5edfb;color:#49305e;font-size:13px;padding:10px;max-height:38dvh;overflow:auto}
+#score-results table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#score-results :is(th,td){padding:8px 4px;text-align:center}
+#score-results :is(th,td):nth-child(2){text-align:left;overflow-wrap:anywhere}
+#score-results .my-score{background:#ffe499;color:#492755;font-weight:700}
+#race-board h3{margin:18px 0 6px}
+#modal #race-board p{font-size:13px;margin:8px 0}
+.race-award{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;background:#fff2d2;color:#49305e;padding:10px;border-radius:14px;margin:8px 0;font-size:14px}
+.race-award small{display:block;margin-top:4px}
+#race-board .race-award button{width:auto;min-width:76px;flex:none;margin:0;padding:7px;font-size:13px}
+#award-status{font-size:13px;font-weight:bold}

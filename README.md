@@ -158,3 +158,11 @@ Create a Friends room, open Roof runs and choose Race friends on either course. 
 The server checks the starting location, course order, reported position, jump height and timing. The first valid finish earns 50 extra coins and 3 extra crystals. Other finishers earn the usual course rewards. Missing a roof and landing on the ground ends the attempt. Progress and prizes remain device-local. Movement is client-reported. Disconnecting forfeits the race and cancels it if fewer than two remain before a win.
 
 Run npm run test:roof-race for a Friends room with two browsers, countdown and different winner and runner-up payouts.
+
+### Friends leaderboard and weekly rewards
+
+Open Roof runs → Leaderboard & weekly rewards. Each city and course has weekly and all-time rankings, ordered by wins and then best time. The board compares your results to players from your previous Friends races. Only server-accepted finishes count, starting with the leaderboard release. Browser identity uses an opaque HTTP-only cookie. Clearing that cookie or changing browsers creates a new identity. Records are separate from exported game saves.
+
+Weeks start Monday at 00:00 UTC. Claim each milestone once in the current or following week. One finish earns 8 timber, 4 fabric and 1 crystal. One win earns another 12 timber, 8 fabric and 3 crystals. Three wins earn another 18 timber, 10 fabric and 6 crystals. Claims add directly to the current device’s kingdom storehouse.
+
+The production container stores SQLite data under /data/rooftops on the Railway volume mounted at /data. Keep one replica and preserve the volume during upgrades. Outside Docker, set ROOF_DB to a writable SQLite file for persistence. The default test database is in memory. Use Node 24 for the built-in SQLite module.

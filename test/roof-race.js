@@ -56,6 +56,24 @@ try {
     assert.deepEqual(await page.evaluate(()=>estate.cargo),page===a?[8,4,5]:[8,4,2]);
     assert.ok((await page.locator('#modal').innerText()).includes(page===a?'Place #1':'Place #2'));
   }
+  await a.bringToFront();
+  await a.getByRole('button',{name:/Leaderboard/}).click();
+  await a.waitForFunction(()=>document.querySelectorAll('#score-results tbody tr').length===2);
+  assert.match(await a.locator('.my-score').innerText(),/Mochi/);
+  assert.equal(await a.locator('.my-score td').last().innerText(),'1');
+  assert.equal(await a.locator('.race-award button:enabled').count(),2);
+  await a.locator('.race-award button').first().click();
+  await a.waitForFunction(()=>estate.stock[0]===8);
+  await a.selectOption('#score-period','all');
+  await a.waitForFunction(()=>document.querySelectorAll('#score-results tbody tr').length===2);
+  await a.reload();
+  await a.waitForFunction(()=>typeof estate!=='undefined');
+  assert.deepEqual(await a.evaluate(()=>estate.stock),[8,4,1]);
+  await a.evaluate(()=>{enter('solo');clearTimeout(daily);closeModal();showRaceBoard()});
+  await a.waitForFunction(()=>document.querySelectorAll('#score-results tbody tr').length===2);
+  assert.equal(await a.locator('.race-award button').first().innerText(),'Claimed');
+  await a.screenshot({path:'test-results/weekly-board.png'});
+  console.log('PASS weekly and all-time standings, prize delivered once, reload persistence');
   assert.deepEqual(errors,[]);
   console.log('PASS friend lobby, countdown, two finishes, exclusive bonus and normal payout');
 } catch(e){

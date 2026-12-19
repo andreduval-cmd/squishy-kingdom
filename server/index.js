@@ -1,3 +1,4 @@
+import {standings,racer} from './standings.js';
 import {roofLobby,roofSample,roofClock,leaveRoof} from './roof-race.js';
 import {kingdomVisits} from './kingdom.js';
 import { parkState, signUp } from './park.js';
@@ -23,8 +24,28 @@ const avatarMax = { f: 5, h: 5, c: 43, b: 2, g: 1, s: 85, p: 9, e: 2, m: 2, n: 1
 
 export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   const rooms = new Map();
+  const scores=standings(process.env.ROOF_DB);
+
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
+    if(path==='/'||path==='/index.html')racer(req,res);
+    if(path==='/roof-board'){
+      const key=racer(req);
+      const query=new URL(req.url,'http://localhost').searchParams;
+      const zone=Number(query.get('zone')),course=Number(query.get('course'));
+      const reply=(status,data)=>{
+        res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
+        res.end(JSON.stringify(data));
+      };
+      if(!key)return reply(401,{});
+      if(req.method==='GET'&&Number.isInteger(zone)&&zone>=-1&&zone<=8&&[0,1].includes(course))
+        return reply(200,scores.board(key,zone,course,query.get('period')==='all',Date.now()));
+      if(req.method==='POST'&&req.headers['x-roof-claim']==='1'&&query.has('tier')){
+        const loot=scores.claim(key,Number(query.get('week')),Number(query.get('tier')),Date.now());
+        return reply(loot?200:409,{loot});
+      }
+      return reply(400,{});
+    }
     if (path === '/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true })); return; }
     const asset = assets.get(path);
     if (!asset || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end('Not found'); return; }
@@ -56,6 +77,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
     broadcast(room, { type: 'left', id: ws.id, name: ws.player.name });
   }
   wss.on('connection', (ws, req) => {
+    ws.racer=racer(req);
     ws.id = randomUUID(); ws.ip = req.socket.remoteAddress; ws.alive = true;
     ws.windowStart = Date.now(); ws.messages = 0; ws.lastChat = 0;
     ws.on('error', () => {});
@@ -102,8 +124,16 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         if(world)ws.room.lanterns|=KingdomRoutes.beacons(ws.player.x,ws.player.y);
         parkState(ws.room,ws.player,msg,now,integer);
         const prize=roofSample(ws.room,ws.player,msg,now);
-        if(prize)send(ws,prize);
+        if(prize){
+          const race=ws.room.roof;
+          const rivals=[...ws.room.players].filter(peer=>race.players[peer.id]).map(peer=>peer.racer);
+          scores.record(ws.racer,race,ws.player,prize,rivals,now);
+          send(ws,prize);
+        }
       } else if(msg.type==='roofRace'&&ws.room){
+        if(msg.action==='join'&&ws.racer&&[...ws.room.players].some(peer=>peer!==ws&&peer.racer===ws.racer&&ws.room.roof?.players[peer.id])){
+          send(ws,{type:'roofError',message:'This browser is already in the race.'});return;
+        }
         const message=roofLobby(ws.room,ws.player,msg,now);
         if(message)send(ws,{type:'roofError',message});
       } else if(msg.type==='race'&&ws.room){
@@ -137,7 +167,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   }, 15000);
   return {
     server, rooms,
-    async close() { await visits.close(); clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); }
+    async close() { await visits.close(); clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); scores.close(); }
   };
 }
 

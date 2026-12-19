@@ -6,8 +6,7 @@ COPY index.html online.js online.css premium.js premium.css premium-world.js sce
 COPY assets/ ./assets/
 COPY server/ ./server/
 RUN chmod -R a+rX package*.json *.js *.css index.html assets server
-USER node
 ENV NODE_ENV=production
 ENV PORT=3000
 EXPOSE 3000
-CMD ["node", "server/index.js"]
+CMD ["node", "server/start.js"]
