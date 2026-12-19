@@ -16,9 +16,20 @@ assert.ok((await p.locator('#wgo').boundingBox()).width>140);
 assert.equal(await p.evaluate(()=>Squishy3D.diagnostics.chasing),true);
 await p.tap('#world [data-sprint]');
 assert.equal(await p.evaluate(()=>runControl.running),true);
+await p.evaluate(()=>{
+  window.jumpFrames=[];
+  function sample(){
+    const {height,bodyHeight}=Squishy3D.diagnostics;
+    jumpFrames.push([height,bodyHeight]);
+    if(!window.jumpDone)requestAnimationFrame(sample);
+  }
+  sample();
+});
 await p.tap('#world [data-jump]');
 await p.waitForFunction(()=>Squishy3D.diagnostics.height>.6);
 await p.waitForFunction(()=>WS.z===0);
+await p.waitForFunction(()=>jumpFrames.some(([height,scale])=>height<.2&&scale<.85),null,{timeout:6000});
+await p.evaluate(()=>window.jumpDone=true);
 await p.tap('#world [data-sprint]');
 assert.equal(await p.evaluate(()=>runControl.running),false);
 const a=await stick('#wpad');

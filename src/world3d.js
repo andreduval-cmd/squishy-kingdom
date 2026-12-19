@@ -1,3 +1,4 @@
+import {rigPlush,animatePlush} from './plushMotion.js';
 import {createEstateWorld} from './estateWorld.js';
 import {landmark} from './localArt.js';
 import {makePark} from './park.js';
@@ -66,7 +67,7 @@ function plush(appearance={},color='#efb4cf') {
   if(kind===1||(kind===0&&![2,4].includes(appearance.f))||appearance.f===3){
     [-1,1].forEach(s=>{const ear=ball(body,color,s*.35,1.62,-.03,.21,.64,.22,true);ear.rotation.z=s*-.16;ear.userData.ear=s;ball(ear,'#e7a2bd',0,.02,.75,.53,.66,.15);});
   }
-  if(kind===2||kind===4||appearance.f===2){[-1,1].forEach(s=>ball(body,color,s*.5,1.4,-.03,.28,.29,.22,true));}
+  if(kind===2||kind===4||appearance.f===2){[-1,1].forEach(s=>Object.assign(ball(body,color,s*.5,1.4,-.03,.28,.29,.22,true).userData,{ear:s,shortEar:true}));}
   if(kind===3||appearance.f===4){[-1,1].forEach(s=>ball(body,color,s*.42,1.39,.05,.29,.28,.25,true));}
   if(kind===7){[-1,1].forEach(s=>ball(body,color,s*.52,.83,0,.43,.4,.5,true));}
   const eyeY=kind===3?1.4:.97;
@@ -105,7 +106,7 @@ function plush(appearance={},color='#efb4cf') {
     const tag=box(body,'#fff0df',.7,.38,0,.19,.25,.055,.025);tag.rotation.z=-.25;
     box(body,'#ad819c',.715,.39,.035,.07,.09,.015,.008);
   }
-  core.userData.plush=true;outer.userData={body,spring:0,velocity:0,lastX:null,lastZ:null,signature:JSON.stringify(appearance),moving:false};
+  core.userData.plush=true;outer.userData={body,motion:rigPlush(body),spring:0,velocity:0,lastX:null,lastZ:null,signature:JSON.stringify(appearance),moving:false};
   return outer;
 }
 function actor(id,appearance,name,color) {
@@ -118,29 +119,16 @@ function actor(id,appearance,name,color) {
 function removeActor(id){const a=actors.get(id);if(!a)return;scene.remove(a);a.userData.tag.material.map.dispose();a.userData.tag.material.dispose();if(a.userData.chat){a.userData.chat.material.map.dispose();a.userData.chat.material.dispose();}a.traverse(o=>{if(o.isMesh&&!geometryHas(o.geometry)&&o.geometry!==sphere&&o.geometry!==cylinder&&o.geometry!==cone&&o.geometry!==star)o.geometry.dispose();});actors.delete(id);}
 function geometryHas(g){for(const value of geometry.values())if(value===g)return true;return false;}
 function colors(a){if(a.b===2)return `hsl(${data.hues[a.s]??350},65%,78%)`;const c=data.colors[a.c];return c?.startsWith('#')?c:a.c===29?'#a28bc7':'#e9b9d5';}
-function updateActor(a,x,z,moving,squeeze,dt,time) {
+function updateActor(a,x,z,moving,squeeze,dt,time,lift=0,riding=false) {
   const d=a.userData,body=d.body;
   if(d.interpolate&&d.lastX!=null){const blend=1-Math.exp(-dt*14);x=a.position.x+(x-a.position.x)*blend;z=a.position.z+(z-a.position.z)*blend;}
   const dx=d.lastX==null?0:x-d.lastX,dz=d.lastZ==null?0:z-d.lastZ;d.lastX=x;d.lastZ=z;
   a.position.set(x,0,z);
   if(d.moving&&!moving&&!reduced)d.velocity+=1.25;
-  const target=squeeze?.48:0;
-  d.velocity+=(target-d.spring)*105*dt;d.velocity*=Math.exp(-8.5*dt);d.spring+=d.velocity*dt;
-  const gait=moving&&!reduced?Math.sin(time*13):0, breath=reduced?0:Math.sin(time*2.3)*.018;
-  const squash=d.spring+Math.max(0,-gait)*.065;
-  const heightScale=Math.max(.42,1-squash+breath),widthScale=1/Math.sqrt(heightScale);
-  body.scale.set(widthScale,heightScale,widthScale);
-  const hop=reduced?0:Math.max(0,-d.velocity)*.055;
-  body.position.y=hop+(moving&&!reduced?Math.max(0,gait)*.22:0);
-  body.rotation.z=moving&&!reduced?Math.sin(time*6.5)*.055:0;
   if(Math.abs(dx)+Math.abs(dz)>.002){const targetYaw=Math.atan2(dx,dz);let diff=targetYaw-body.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));body.rotation.y+=diff*Math.min(1,dt*10);}
-  const speed=Math.min(1,Math.hypot(dx,dz)/Math.max(dt,.001)/5);
-  const flopTarget=reduced?0:gait*.24+Math.min(2,Math.max(-2,d.velocity))*.17;
-  d.flopVelocity=(d.flopVelocity||0)+((flopTarget-(d.flop||0))*65-(d.flopVelocity||0)*5.5)*dt;
-  d.flop=(d.flop||0)+d.flopVelocity*dt;
-  body.rotation.x=reduced?0:Math.sin(time*6.5)*speed*.09+d.spring*.34;
-  body.children.forEach(o=>{if(o.userData.foot)o.position.y=.18+Math.max(0,gait*o.userData.foot)*.1;if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+(reduced?0:d.flop));if(o.userData.ear)o.rotation.x=reduced?0:-d.flop*.7;if(o.userData.arm)o.rotation.x=reduced?0:d.flop*.8+gait*o.userData.arm*.6+hop;if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38+(reduced?0:-d.flop*.85-d.spring*.6));});
-  d.tag.position.y=2.65-d.spring*.45;d.moving=moving;d.squeezing=!!squeeze;
+  const speed=moving&&!riding?Math.hypot(dx,dz)/Math.max(dt,.001):0;
+  animatePlush(a,dt,time,speed,lift,!!squeeze,reduced);
+  d.moving=moving;d.squeezing=!!squeeze;
 }
 function tree(x,z,s=1,pink=false) {
   const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);root.add(g);
@@ -542,11 +530,11 @@ function render(d) {
   const now=performance.now()/1000,dt=last?Math.min(.045,now-last):1/60;last=now;
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
-  updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now);
+  updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
   me.position.y=d.boat?.43:d.jump/25;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
   d.peers.forEach(p=>{
     const id='peer:'+p.id;present.add(id);const a=actor(id,p,p.label,colors(p));a.visible=true;a.userData.interpolate=true;
-    updateActor(a,(p.tx??p.x)/U,(p.ty??p.y)/U,p.moving,p.squish,dt,now);
+    updateActor(a,(p.tx??p.x)/U,(p.ty??p.y)/U,p.moving,p.squish,dt,now,(p.lift||0)/25,p.ride);
     if(p.say&&a.userData.lastSay!==p.say){
       if(a.userData.chat){a.remove(a.userData.chat);a.userData.chat.material.map.dispose();a.userData.chat.material.dispose();}
       const bubble=label(p.say.length>38?p.say.slice(0,37)+'…':p.say);bubble.position.set(0,3.3,0);bubble.scale.set(4.4,.85,1);a.add(bubble);a.userData.chat=bubble;a.userData.lastSay=p.say;
@@ -648,7 +636,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{chasing:camera===chase,height:actors.get("local")?.position.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{chasing:camera===chase,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

@@ -1,3 +1,4 @@
+import {animatePlush} from './plushMotion.js';
 export function createEstateWorld(T,canvas,helpers,options){
  const {box,ball,mesh,plush,label,star,cylinder}=helpers;
  const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -19,7 +20,6 @@ export function createEstateWorld(T,canvas,helpers,options){
  }
  if(!clear(pos.x,pos.z))pos={x:0,z:10};}
  function clear(x,z){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
- function animate(a,moving,t){const gait=reduced?0:Math.sin(t*11)*(moving?1:.08);a.userData.body.position.y=Math.max(0,gait)*.13;a.userData.body.scale.set(1+Math.max(0,-gait)*.07,1-Math.max(0,-gait)*.1,1+Math.max(0,-gait)*.07);a.userData.body.children.forEach(o=>{if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+gait*.16);if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38-gait*.2);});}
  let yaw=0,drag=null,moved=false,lift=0,velocity=0;
  canvas.onpointerdown=e=>{
   moved=false;if(options.placing())return;
@@ -39,10 +39,11 @@ export function createEstateWorld(T,canvas,helpers,options){
   const sin=Math.sin(yaw),cos=Math.cos(yaw),input=options.input();
   let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
   const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
-  const moving=Math.hypot(pos.x-oldX,pos.z-oldZ)>.0001;velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
+  const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
   me.position.set(pos.x,lift,pos.z);
-  if(!target&&!building)me.userData.body.rotation.y=yaw+Math.PI;animate(me,moving,elapsed);
-  for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.y+=((d.lift||0)-a.position.y)*(1-Math.exp(-dt*16));a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animate(a,Math.hypot(dx,dz)>.02,elapsed);}
+  if(!target&&!building)me.userData.body.rotation.y=yaw+Math.PI;
+  animatePlush(me,dt,elapsed,speed*1.65,lift,false,reduced);
+  for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.y+=((d.lift||0)-a.position.y)*(1-Math.exp(-dt*16));a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animatePlush(a,dt,elapsed,Math.hypot(dx,dz)*20,a.position.y,false,reduced);}
   if(building){
     camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
   }else{
