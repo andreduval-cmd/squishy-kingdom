@@ -1,7 +1,7 @@
 import {createEstateWorld} from './estateWorld.js';
 import {landmark} from './localArt.js';
 import {makePark} from './park.js';
-let drawPark,spanNow;
+let drawPark;
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -287,19 +287,21 @@ function environment(d) {
   bakeStatic();
   d.shards.forEach(([x,y],i)=>{const g=new T.Group();const m=mesh(g,new T.OctahedronGeometry(.29,0),'#b8a0e3',0,.8,0,1,1.7,1);g.position.set(x/U,0,y/U);scene.add(g);crystals.push({group:g,mesh:m,index:i});});
 }
-let yaw=Math.atan2(7.2,21.7),pitch=.74,first=false,third,eyes,inside,marker,crown,beacon,sky;
+let yaw=Math.atan2(7.2,21.7),pitch=.32,first=false,third,eyes,inside,marker,crown,beacon,sky;
 const outside=new T.Group(), motes=[];
-function resetLook(){yaw=0;pitch=first?.31:.82}
+function resetLook(){yaw=0;pitch=first?.31:.32}
 function orbit(dx,dy){
-  yaw-=dx*.006;
-  pitch=Math.max(first?-.45:.32,Math.min(1.38,pitch+dy*(first?.004:-.004)));
+  yaw-=dx*.006;manualUntil=performance.now()+1100;
+  pitch=Math.max(first?-.45:.05,Math.min(1.38,pitch+dy*(first?.004:-.004)));
 }
+const chase=new T.PerspectiveCamera(61,1,.06,150);
+let manualUntil=0;
 function prepareViews(){
   third=camera; eyes=new T.PerspectiveCamera(76,1,.045,130);
   const switcher=document.getElementById('viewMode');
   switcher.hidden=false;
   switcher.onclick=()=>{
-    first=!first;camera=first?eyes:third;pitch=first?.32:.8;
+    first=!first;camera=first?eyes:third;pitch=.32;
     switcher.textContent=first?'3rd person':'1st person';
     switcher.setAttribute('aria-pressed',String(first));
   };
@@ -519,8 +521,8 @@ function addControls() {
   button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);set(true);});
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>set(false)));
   button.addEventListener('click',e=>{if(e.detail===0){set(true);setTimeout(()=>set(false),500);}});
-  addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)&&window.kingdom3DBridge.canPlay()){e.preventDefault();set(true);}});
-  addEventListener('keyup',e=>{if(e.code==='Space')set(false);});
+  addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)&&window.kingdom3DBridge.canPlay()){e.preventDefault();set(true);}});
+  addEventListener('keyup',e=>{if(e.code==='KeyQ')set(false);});
   addEventListener('blur',()=>set(false));document.addEventListener('visibilitychange',()=>{if(document.hidden)set(false);});
   stage.addEventListener('pointerdown',e=>{
     if(e.target.id!=='wcv'||!window.kingdom3DBridge.canPlay())return;
@@ -541,7 +543,7 @@ function render(d) {
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
   updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now);
-  me.position.y=d.boat?.43:0;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
+  me.position.y=d.boat?.43:d.jump/25;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
   d.peers.forEach(p=>{
     const id='peer:'+p.id;present.add(id);const a=actor(id,p,p.label,colors(p));a.visible=true;a.userData.interpolate=true;
     updateActor(a,(p.tx??p.x)/U,(p.ty??p.y)/U,p.moving,p.squish,dt,now);
@@ -572,28 +574,43 @@ function render(d) {
   const px=d.player.x/U,pz=d.player.y/U;
   if(frame===0||Math.hypot(follow.x-px,follow.z-pz)>15)follow.set(px,0,pz);
   else follow.lerp(vec.set(px,0,pz),1-Math.exp(-dt*7));
-  me.visible=!first;me.userData.tag.visible=!d.room;
+  me.visible=!first;me.userData.tag.visible=false;
   decorate(d,now,px,pz);
   outside.visible=!d.room&&d.player.x<(first?3100:2020);
   if(!d.room){
     if(!drawPark)drawPark=makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software});
   }
   drawPark?.(d,actors,first,now);
+  camera=first?eyes:d.room?third:chase;
+  const body=me.userData.body;
+  if(camera===chase){
+    if(d.autoWalk&&d.moving&&performance.now()>manualUntil){
+      const offset=body.rotation.y+Math.PI-yaw;
+      yaw+=Math.atan2(Math.sin(offset),Math.cos(offset))*(1-Math.exp(-dt*5));
+    }else if(!d.autoWalk&&!d.ride){
+      body.rotation.y=yaw+Math.PI;
+    }
+  }
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   if(first){
     eyes.aspect=w/h;eyes.fov=Math.max(52,Math.min(104,(w>h?96:90)/zoom));
     eyes.position.set(px,1.65+me.position.y-(isHeld?.5:0),pz);
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
-    // Limit horizontal span on short phones so the avatar stays readable.
-    const desired=d.expedition?Math.min(w>h?31:29,Math.max(22,59*h/w))
-                              :Math.min(w>h?25:23,Math.max(18,48*h/w));
-    spanNow=spanNow==null||reduced?desired:spanNow+(desired-spanNow)*(1-Math.exp(-dt*4));
-    const span=(d.room?Math.max(14,14*h/w):spanNow)/zoom;
-    third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;
-    const x=d.room?16:follow.x,z=d.room?20:follow.z-1;
-    third.position.set(x+sin*28*Math.cos(pitch),28*Math.sin(pitch),z+cos*28*Math.cos(pitch));
-    third.lookAt(x,0,z);
+    if(d.room){
+      const span=Math.max(14,14*h/w)/zoom;
+      third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;
+      const tilt=Math.max(.65,pitch+.5);
+      third.position.set(16+sin*28*Math.cos(tilt),28*Math.sin(tilt),20+cos*28*Math.cos(tilt));
+      third.lookAt(16,0,20);
+    }else{
+      const range=6.2/zoom, elevation=1.55+me.position.y*.5;
+      const x=px+(follow.x-px)*.25,z=pz+(follow.z-pz)*.25;
+      chase.aspect=w/h;
+      chase.fov+=((w<h?69:61)+(d.sprint&&d.moving&&!reduced?5:0)-chase.fov)*(1-Math.exp(-dt*6));
+      chase.position.set(x+sin*range*Math.cos(pitch),elevation+range*Math.sin(pitch),z+cos*range*Math.cos(pitch));
+      chase.lookAt(x-sin*2,elevation,z-cos*2);
+    }
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   const focus=vec.set(px,.9,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
@@ -605,8 +622,13 @@ function render(d) {
     t.touching=pushing;
     const target=pushing&&!reduced?.075:0;t.velocity+=((target-t.compression)*95-t.velocity*8)*dt;t.compression+=t.velocity*dt;
     const c=reduced?0:t.compression;t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
+    // Cut away only structures between the lens and the avatar.
+    const bounds=t.bounds??=new T.Box3(new T.Vector3(left-.42,0,top-.42),new T.Vector3(right+.42,6,bottom+.42));
+    const hit=ray.ray.intersectBox(bounds,new T.Vector3());
+    t.group.visible=camera!==chase||(!bounds.containsPoint(camera.position)&&(!hit||hit.distanceTo(camera.position)>=distance-.18));
     t.group.updateMatrixWorld(true);
   }
+  drawPark?.clearView?.(camera.position,focus,camera===chase);
   for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
   sunlight.position.set(follow.x-9,27,follow.z+13);shadowTarget.position.set(follow.x,0,follow.z);shadowTarget.updateMatrixWorld();
   // Ground rings give a soft, tactile response without changing the coin economy.
@@ -626,7 +648,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={orbit,resetLook,get angle(){return yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{chasing:camera===chase,height:actors.get("local")?.position.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

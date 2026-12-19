@@ -416,3 +416,23 @@ button:active:not(:disabled) { transform: translateY(2px); }
  .estate-build-guide{padding:6px;margin:0}
  .estate-build-guide p{font-size:11px;margin:4px 0}
 }
+
+.run-actions{position:absolute;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:84px;display:flex;align-items:end;gap:9px}
+.run-actions button,.estate-world .run-actions button{display:grid;place-items:center;align-content:center;gap:2px;padding:0;width:62px;height:62px;border-radius:50%;border:2px solid #fff9eb;background:#493460db;color:white;box-shadow:0 4px 0 #32244291;font:600 11px Fredoka,sans-serif;touch-action:none;cursor:pointer;user-select:none}
+.run-actions svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.run-actions [data-jump],.estate-world .run-actions [data-jump]{width:72px;height:72px;background:#7840bfdc}
+.run-actions button:is(:active,[aria-pressed=true]){background:#166e66;transform:translateY(2px);box-shadow:0 0 0 3px #84fadd80}
+#world #tripTools{bottom:168px}
+#world #city{top:52px;bottom:auto}
+.estate-world .run-actions{bottom:76px}
+@media(orientation:landscape) and (max-height:600px){
+ #app #world #city{top:8px;bottom:auto}
+ #world #tripTools{bottom:74px;right:175px}
+ .estate-world .run-actions{bottom:12px}
+ .estate-world aside{max-height:calc(100dvh - 154px)}
+ .estate-world aside:has(.estate-build-guide:not([hidden])){max-height:calc(100dvh - 68px)}
+ .estate-world:has(.estate-build-guide:not([hidden])) .run-actions{display:none}
+}
+@media(max-width:930px){.x-full #world .run-actions{translate:0 calc(-56px - env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:600px){.x-full #app #world .run-actions{translate:none}}
+@media(max-width:600px) and (orientation:portrait){#world #city{top:auto;bottom:170px}#world #tripTools{bottom:219px}}

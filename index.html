@@ -1114,7 +1114,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <button id="city" onclick="if(roadPlan){roadPlan=null;WS.k={}}else worldGuide()">World map</button>
             <button id="mission" onclick="room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
-            <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, hold Space to squish, and use E at a door"></canvas>
+            <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, Space to jump, Shift to sprint, hold Q to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
             <div class="x-vig" id="vig" aria-hidden="true"></div>
             <button class="x-me" id="me" aria-label="Edit my avatar"><canvas id="mecv" width="120" height="120" aria-hidden="true"></canvas><span>Me</span></button>
@@ -3510,7 +3510,42 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       addEventListener('blur',worldStick.reset);
       addEventListener('resize',worldStick.reset);
       document.addEventListener('visibilitychange',worldStick.reset);
+      function movementButtons(parent, jump, allowed) {
+        const group=document.createElement('div');
+        group.className='run-actions';
+        group.innerHTML='<button data-sprint aria-pressed="false" title="Toggle sprint · Shift"><svg viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="M4 10l5-4 5 2 3 5h5M13 8l-4 7 6 2 1 5M9 15l-3 5H1"/></svg>Sprint</button><button data-jump title="Jump · Space"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7M12 4v13M4 21h16"/></svg>Jump</button>';
+        parent.append(group);
+        const [run,hop]=group.children, events=new AbortController();
+        let toggle=false,shift=false;
+        const update=()=>run.setAttribute('aria-pressed',String(toggle||shift));
+        const reset=()=>{toggle=shift=false;update()};
+        run.onclick=()=>{if(allowed()){toggle=!toggle;update()}};
+        hop.onclick=()=>{if(allowed())jump()};
+        function key(e){
+          if(e.code==='ShiftLeft'||e.code==='ShiftRight'){
+            shift=e.type==='keydown'&&allowed();update();return;
+          }
+          if(e.code!=='Space'||!allowed()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+          if(e.target.closest('button')&&e.target.matches(':focus-visible')&&e.target!==hop&&!e.target.matches('[data-exit]'))return;
+          e.preventDefault();
+          if(e.type==='keydown'&&!e.repeat)jump();
+        }
+        for(const type of ['keydown','keyup'])window.addEventListener(type,key,{signal:events.signal});
+        window.addEventListener('blur',reset,{signal:events.signal});
+        return {get running(){return (toggle||shift)&&allowed()},reset,destroy(){events.abort()}};
+      }
+      const onFoot=()=>kingdom3DBridge.canPlay() && (room || (!BT.on&&!rideState().ride&&!rideState().passenger));
+      const runControl=movementButtons($('wstage'),()=>{
+        const body=room||expedition||WS;
+        if(body.z>0||body.vz>0)return;
+        body.vz=8; snd('jump');
+      },()=>!!onFoot());
       function wstep() {
+        const jumper=room||WS;
+        if(!expedition||room){
+          jumper.z=Math.max(0,(jumper.z||0)+(jumper.vz||0));
+          jumper.vz=jumper.z?jumper.vz-.55:0;
+        }
         const k = WS.k, p = room?.p || expedition?.p || WS.p;
         let dx = (k.r ? 1 : 0) - (k.l ? 1 : 0), dy = (k.d ? 1 : 0) - (k.u ? 1 : 0);
         dx+=worldStick.x; dy+=worldStick.y;
@@ -3530,7 +3565,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           else {dx=x/Math.max(16,r);dy=y/Math.max(16,r);}
         }
         if(expedition&&!room)return driveStep(dx,dy);
-        const sp = BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride]; if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
+        const sp = (BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
         const sq = window.Squishy3D?.held;
         WS.vx = (WS.vx || 0) + ((sq ? 0 : dx * sp) - (WS.vx || 0)) * .28;
@@ -4466,7 +4501,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
-          boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
+          jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
     </script>
     <script src="assets/realm.js"></script>

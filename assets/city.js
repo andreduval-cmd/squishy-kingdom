@@ -61,7 +61,7 @@ function parkReward(amount,msg){
 }
 function tripState(){
   const t=room||BT.on?null:rideState();
-  return t?{ride:t.ride,paint:passport[3],lift:Math.round(t.z||0),share:t.share,passenger:t.passenger,build:t.build}: {};
+  return t?{ride:t.ride,paint:passport[3],lift:Math.round((expedition?t.z:WS.z)||0),share:t.share,passenger:t.passenger,build:t.build}: {};
 }
 function trailMap(t){
   const line=t.mode==='quest'?t.route:lap;
@@ -249,7 +249,7 @@ function driveStep(dx,dy){
   t.frame++;WS.t++;
   const freeze=t.mode==='race'&&Date.now()<t.start;
   if(!freeze){
-    const speed=[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1);
+    const speed=[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1)*(runControl.running?1.6:1);
     if(t.boost>0)t.boost--;
     const grip=roadPlan ? .42 : t.zone===2 ? .083 : t.ride ? .16 : .29;
     t.vx+=(dx*speed-t.vx)*grip;t.vy+=(dy*speed-t.vy)*grip;

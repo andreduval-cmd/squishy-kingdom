@@ -13,6 +13,14 @@ async function stick(selector){
 await wait();
 await p.screenshot({path:'test-results/wide.png'});
 assert.ok((await p.locator('#wgo').boundingBox()).width>140);
+assert.equal(await p.evaluate(()=>Squishy3D.diagnostics.chasing),true);
+await p.tap('#world [data-sprint]');
+assert.equal(await p.evaluate(()=>runControl.running),true);
+await p.tap('#world [data-jump]');
+await p.waitForFunction(()=>Squishy3D.diagnostics.height>.6);
+await p.waitForFunction(()=>WS.z===0);
+await p.tap('#world [data-sprint]');
+assert.equal(await p.evaluate(()=>runControl.running),false);
 const a=await stick('#wpad');
 const before=await p.evaluate(()=>[Squishy3D.angle,here().x]);
 await touch('touchStart',a);
@@ -42,6 +50,10 @@ await touch('touchStart',await stick('.estate-world-pad'));
 await wait();
 await touch('touchEnd');
 assert.ok(await p.evaluate(()=>estateWorldSession.position.x)>start);
+await p.click('[data-guide-skip]');
+await p.tap('.estate-world [data-jump]');
+await p.waitForFunction(()=>estateWorldSession.height>.2);
+await p.waitForFunction(()=>estateWorldSession.height===0);
 assert.deepEqual(errors,[]);
 console.log('PASS landscape two-thumb camera, movement, release, menu and island stick');
 }finally{await browser.close();await game.close();}

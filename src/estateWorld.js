@@ -20,15 +20,44 @@ export function createEstateWorld(T,canvas,helpers,options){
  if(!clear(pos.x,pos.z))pos={x:0,z:10};}
  function clear(x,z){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
  function animate(a,moving,t){const gait=reduced?0:Math.sin(t*11)*(moving?1:.08);a.userData.body.position.y=Math.max(0,gait)*.13;a.userData.body.scale.set(1+Math.max(0,-gait)*.07,1-Math.max(0,-gait)*.1,1+Math.max(0,-gait)*.07);a.userData.body.children.forEach(o=>{if(o.userData.ear)o.rotation.z=o.userData.ear*(-.16+gait*.16);if(o.userData.arm)o.rotation.z=o.userData.arm*(-.38-gait*.2);});}
+ let yaw=0,drag=null,moved=false,lift=0,velocity=0;
+ canvas.onpointerdown=e=>{
+  moved=false;if(options.placing())return;
+  drag={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId);
+ };
+ canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const delta=e.clientX-drag.x;
+  if(!moved&&Math.abs(delta)<6)return;
+  moved=true;drag.x=e.clientX;yaw-=delta*.006;target=null;
+ };
+ canvas.onlostpointercapture=()=>drag=null;
  function render(ts){if(dead)return;frame=requestAnimationFrame(render);const dt=previous?Math.min(.04,(ts-previous)/1000):.016;previous=ts;elapsed+=dt;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
-  let {x:dx,z:dz}=options.input();if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
-  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*4.2*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
-  const moving=Math.hypot(pos.x-oldX,pos.z-oldZ)>.0001;me.position.set(pos.x,0,pos.z);animate(me,moving,elapsed);
-  for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animate(a,Math.hypot(dx,dz)>.02,elapsed);}
-  camera.position.lerp(new T.Vector3(pos.x,12,pos.z+13),1-Math.exp(-dt*7));camera.lookAt(pos.x,0,pos.z-1);renderer.render(scene,camera);
-  if(elapsed-lastSent>.1){lastSent=elapsed;options.move(pos);}
+  const building=options.placing();
+  if(building)yaw=0;
+  const sin=Math.sin(yaw),cos=Math.cos(yaw),input=options.input();
+  let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
+  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
+  const moving=Math.hypot(pos.x-oldX,pos.z-oldZ)>.0001;velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
+  me.position.set(pos.x,lift,pos.z);
+  if(!target&&!building)me.userData.body.rotation.y=yaw+Math.PI;animate(me,moving,elapsed);
+  for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.y+=((d.lift||0)-a.position.y)*(1-Math.exp(-dt*16));a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animate(a,Math.hypot(dx,dz)>.02,elapsed);}
+  if(building){
+    camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
+  }else{
+    camera.position.set(pos.x+sin*6.8,3.9+lift*.45,pos.z+cos*6.8);
+    camera.lookAt(pos.x-sin*2,1.6+lift*.45,pos.z-cos*2);
+  }
+  const line=new T.Line3(camera.position,me.position.clone().setY(1+lift));
+  for(const group of buildings.children){
+    const centre=group.position.clone().setY(1.4);
+    const closest=line.closestPointToPoint(centre,true,new T.Vector3());
+    group.visible=building||closest.distanceTo(centre)>1.72;
+  }
+  renderer.render(scene,camera);
+  if(elapsed-lastSent>.1){lastSent=elapsed;options.move({...pos,lift});}
  }
  camera.position.set(0,12,23);camera.lookAt(0,0,9);frame=requestAnimationFrame(render);
- return {spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id){const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=label(p.name);tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
+ return {jump(){if(!lift&&!velocity)velocity=8.5;},get height(){return lift;},dragged(){return moved;},spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id){const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=label(p.name);tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
 }

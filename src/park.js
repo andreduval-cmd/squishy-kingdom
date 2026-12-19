@@ -278,7 +278,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   for(let i=0;i<12;i++)trail.push(ball(land,palette[i%5],0,0,0,.18));
   for(let i=0;i<36;i++)weather.push(ball(land,i%2?cream:gold,0,0,0,.08));
   let current=-1;
-  return {land,draw(t,now,moving){
+  return {land,lots,draw(t,now,moving){
     if(current!==t.zone){
       current=t.zone;
       propsByZone.forEach((g,i)=>g.visible=i===current);
@@ -293,7 +293,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
         g.userData.sign=sign(g,t.lots[i][2],0,3.14,i<2?2.4:-2.4);
         wall.material=mat(i%2?trim:facade);
       });
-      batchScenery(land,[...animated.map(a=>a.g),lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
+      batchScenery(land,[...lots.map(l=>l.g),...animated.map(a=>a.g),lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
     }
     if(!reduced)animated.forEach(({g,y},i)=>{
       if(y===undefined)g.rotation.z=-now*.63;
@@ -392,7 +392,7 @@ export function makePark(api){
     g.userData.lamps=[-1,1].map(side=>ball(g,'#8f76b8',0,1.6,side*1.88,.32,.43,.32));
     return g;
   }
-  return function draw(d,actors,first,now){
+  function draw(d,actors,first,now){
     land.visible=!d.room;
     const t=d.expedition,player=d.player;
     KingdomRoutes.roads.forEach((road,i)=>{
@@ -432,4 +432,18 @@ export function makePark(api){
     }
     for(const [id,v] of cars)if(!actors.has(id)){land.remove(v.g);cars.delete(id)}
   };
+
+  draw.clearView=(eye,focus,chasing)=>{
+    const direction=focus.clone().sub(eye),distance=direction.length();
+    const ray=new T.Ray(eye,direction.normalize());
+    for(const district of districts){
+      if(!district?.land.visible)continue;
+      for(const lot of district.lots){
+        const bounds=lot.bounds??=new T.Box3().setFromCenterAndSize(lot.g.getWorldPosition(new T.Vector3()).setY(2.5),new T.Vector3(5.7,5,4.3));
+        const hit=ray.intersectBox(bounds,new T.Vector3());
+        lot.g.visible=!chasing||(!bounds.containsPoint(eye)&&(!hit||hit.distanceTo(eye)>=distance-.18));
+      }
+    }
+  };
+  return draw;
 }
