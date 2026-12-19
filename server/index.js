@@ -1,3 +1,4 @@
+import {roofLobby,roofSample,roofClock,leaveRoof} from './roof-race.js';
 import {kingdomVisits} from './kingdom.js';
 import { parkState, signUp } from './park.js';
 import { createServer } from 'node:http';
@@ -50,6 +51,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   function leave(ws) {
     const room = ws.room;
     if (!room) return;
+    leaveRoof(room,ws.id);
     room.players.delete(ws); room.emptySince = Date.now(); ws.room = null;
     broadcast(room, { type: 'left', id: ws.id, name: ws.player.name });
   }
@@ -99,6 +101,11 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         ws.player.avatar = Object.fromEntries(Object.entries(avatarMax).map(([key, max]) => [key, integer(source[key], max)]));
         if(world)ws.room.lanterns|=KingdomRoutes.beacons(ws.player.x,ws.player.y);
         parkState(ws.room,ws.player,msg,now,integer);
+        const prize=roofSample(ws.room,ws.player,msg,now);
+        if(prize)send(ws,prize);
+      } else if(msg.type==='roofRace'&&ws.room){
+        const message=roofLobby(ws.room,ws.player,msg,now);
+        if(message)send(ws,{type:'roofError',message});
       } else if(msg.type==='race'&&ws.room){
         signUp(ws.room,ws.player,now);
       } else if (msg.type === 'chat' && ws.room) {
@@ -118,7 +125,8 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
           if(![...room.players].some(ws=>ws.id===id&&room.parks['park'+ws.player.zone]===park))delete park.race.runners[id];
         }
       }
-      broadcast(room, { type: 'snapshot', lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
+      roofClock(room,Date.now());
+      broadcast(room, { type: 'snapshot', roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
     }
   }, 100);
   const heartbeat = setInterval(() => {

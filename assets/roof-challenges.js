@@ -1,5 +1,92 @@
 // A run lives only for the current attempt. Finished rewards use the regular save.
-let roofQuest=null;
+let roofQuest=null,roofRace=null,stagedRace=null;
+const raceBar=document.createElement('div');
+raceBar.id='roof-standings';raceBar.hidden=true;
+$('wstage').append(raceBar);
+function raceCommand(action,index){
+  if(!ONLINE.connected||!ONLINE.code)return toast('Connect to a Friends room first.');
+  ONLINE.send({type:'state',...ONLINE.state()});
+  ONLINE.send({type:'roofRace',action,index,id:roofRace?.id});
+}
+function raceMenu(){
+  if(!ONLINE.code)return '<button class="x-btn" onclick="showSrv()">Play with friends</button><p>Create or join a Friends room, then open Roof runs to race.</p>';
+  if(!roofRace)return '<p>Win a Friends race for an extra 50 coins and 3 crystals.</p>';
+  const r=roofRace,joined=r.players[ONLINE.id];
+  return `<article id="roof-lobby" class="roof-card"><strong>${r.index?'Crystal circuit':'Golden hop'} · ${regionName(r.zone)}</strong>
+    <p id="race-roster"></p>
+    ${r.start?'<p>Race underway</p>':joined?
+    '<button class="x-btn" onclick="copyRaceInvite()">Copy invite</button><p id="race-copy">Room '+ONLINE.code+'</p>'+
+    (r.host===ONLINE.id?'<button class="x-btn" id="race-start" onclick="raceCommand(&quot;start&quot;)">Start race</button>':'<p>Waiting for the host to start</p>'):
+    '<button class="x-btn" id="race-join" onclick="raceCommand(&quot;join&quot;)">Join race</button>'}
+    ${joined?'<button class="x-btn ghost" onclick="leaveRace()">Leave race</button>':''}
+    <button class="x-btn ghost" onclick="closeModal()">Back to world</button></article>`;
+}
+async function copyRaceInvite(){
+  const link=new URL(location.href);link.search='';link.hash='';link.searchParams.set('room',ONLINE.code);
+  const label=$('race-copy');
+  try{await navigator.clipboard.writeText(link.href);label.textContent='Copied! Ask friends to join the room and tap Roof runs.'}
+  catch{label.textContent=link.href;}
+}
+function leaveRace(){
+  raceCommand('leave');
+  if(roofQuest?.race)endRoofCourse();
+  closeModal();
+}
+function raceFrozen(){
+  return roofQuest?.race&&(!roofRace?.start||Date.now()+(ONLINE.clockOffset||0)<roofRace.start||roofQuest.waiting);
+}
+function showLobby(){
+  WS.k={};busy=true;
+  modal('<h2>Friends race</h2>'+raceMenu());
+  updateRoster();
+}
+function updateRoster(){
+  if(!$('race-roster')||!roofRace)return;
+  const runners=Object.values(roofRace.players);
+  $('race-roster').textContent=runners.length+' racers · '+runners.map(p=>p.name).join(' · ');
+  if(roofRace.start)$('race-roster').textContent=Object.values(roofRace.players).map(p=>p.name+' · '+(p.place?'#'+p.place+' in '+(p.time/1000).toFixed(2)+'s':p.out?'out':p.next+' roofs')).join(' / ');
+  if($('race-start'))$('race-start').disabled=runners.length<2;
+}
+ONLINE.onRoof=r=>{
+  const old=roofRace,was=old?.players[ONLINE.id],me=r?.players[ONLINE.id];
+  roofRace=r;
+  if(!r||!me){
+    if(roofQuest?.race){endRoofCourse();toast('Race ended or connection lost.')}
+    if($('roof-lobby')&&(was||!r))closeModal();
+    if(r&&!old&&$('roof-board')&&!roofQuest)showLobby();
+    if(r&&$('roof-lobby')){
+      if(old?.start!==r.start)showLobby();
+      else updateRoster();
+    }
+    if(!roofQuest&&(was||old?.id!==r?.id||old?.start!==r?.start))roofButton.textContent=r&&!r.start?'🪙 Join roof race':'🪙 Roof runs';
+    stagedRace=null;return;
+  }
+  if(!r.start){
+    if(!was||old.id!==r.id)showLobby();
+    updateRoster();roofButton.textContent='🪙 Race lobby';return;
+  }
+  updateRoster();
+  if(stagedRace!==r.id){
+    stagedRace=r.id;
+    if(room||A||DLG||KG.on||tab!=='world'||window.kingdomVisitActive||rideState().passenger||BT.on||expedition?.mode==='race'||!window.Squishy3D?.ready){
+      raceCommand('leave');toast('Stay outdoors on foot for the race.');return;
+    }
+    if(zoneNow()!==r.zone)relocate(atlasRoads.global(r.zone,{x:400,y:505}),{ride:0});
+    startRoofCourse(r.index,r.id);
+    ONLINE.send({type:'state',...ONLINE.state()});
+  }
+  if(me.out&&roofQuest?.race){
+    endRoofCourse();busy=true;WS.k={};
+    modal('<h2>Out of the race</h2><p>Complete the marked roofs without touching the street.</p><button class="x-btn" onclick="closeModal()">Back to exploring</button>');
+  }
+};
+ONLINE.onRoofEvent=msg=>{
+  if(msg.type==='roofError'){toast(msg.message);return}
+  const q=roofQuest;
+  if(!q?.waiting||q.race!==msg.id)return;
+  finishRoof(q,msg);
+};
+
 const roofButton=document.createElement('button');
 roofButton.id='roof-runs';
 roofButton.textContent='🪙 Roof runs';
@@ -20,26 +107,29 @@ function roofCourses(){
 function roofBoard(){
   if(room||busy||DLG||A)return;
   busy=true;WS.k={};
+  if(roofRace&&(!roofQuest||roofQuest.race)){showLobby();return}
   if(roofQuest){
     modal('<h2>'+roofQuest.name+'</h2><p>Land on the marked roofs in order. Touching the street resets your run. Release movement to settle on a roof and jump again.</p><button class="x-btn" onclick="closeModal()">Keep bouncing</button><button class="x-btn ghost" onclick="startRoofCourse('+roofQuest.index+')">Restart</button><button class="x-btn ghost" onclick="endRoofCourse();closeModal()">Leave challenge</button>');
     return;
   }
-  modal('<h2>Rooftop challenges</h2><p>Jump toward the gold coin, then steer to each marked roof without touching the street. Finish at the crystal to keep your haul.</p>'+
+  modal('<h2 id="roof-board">Rooftop challenges</h2><p>Jump toward the gold coin, then steer to each marked roof without touching the street. Finish at the crystal to keep your haul.</p>'+raceMenu()+
     roofCourses().map((course,i)=>`<article class="roof-card"><strong>${course.name} · ${course.stops.length} roofs</strong>
     <p>${course.stops.map(s=>s.name).join(' → ')}</p>
     <b>🪙 ${course.stops.length*25} coins · 💎 ${course.loot[2]} crystals</b>
     <p>${course.loot[0]} timber · ${course.loot[1]} fabric</p>
-    <button class="x-btn" onclick="startRoofCourse(${i})">Start ${course.name}</button></article>`).join('')+
+    <button class="x-btn" onclick="startRoofCourse(${i})">Start ${course.name}</button>
+    ${ONLINE.code?'<button class="x-btn ghost" onclick="raceCommand(&quot;create&quot;,'+i+')">Race friends · '+course.name+'</button>':''}</article>`).join('')+
     '<p>Start on foot at the first roof. Materials go in your backpack.</p><button class="x-btn ghost" onclick="closeModal()">Back to exploring</button>');
 }
 function endRoofCourse(){
+  raceBar.hidden=true;
   roofQuest=null;
   WS.near=null;$('wgo').disabled=true;$('wgo').textContent='Explore';
   roofButton.classList.remove('running');
   roofButton.textContent='🪙 Roof runs';
   if(expedition&&!room)tripHint();
 }
-function startRoofCourse(index){
+function startRoofCourse(index,race=null){
   if(!window.Squishy3D?.ready||room||rideState().passenger||BT.on||expedition?.mode==='race'){
     closeModal();toast('Finish your race, dock or hop off first. Rooftop runs need 3D mode.');return;
   }
@@ -47,7 +137,7 @@ function startRoofCourse(index){
   const first=course.stops[0];
   const origin=atlasRoads.origin(zoneNow());
   course.stops.forEach(s=>{s.wx=(origin[0]+s.x)/25;s.wz=(origin[1]+s.y)/25;});
-  roofQuest={...course,index,zone:zoneNow(),next:0,body};
+  roofQuest={...course,index,race,zone:zoneNow(),next:0,body};
   Object.assign(body.p,{x:first.x,y:expedition?185:505});
   Object.assign(body,{vx:0,vy:0,z:0,vz:0,roofRun:null});
   Object.assign(rideState(),{ride:0,share:false});
@@ -68,11 +158,27 @@ function roofTick(){
   const q=roofQuest;
   if(!q)return;
   if(room||q.zone!==zoneNow()||q.body!==(expedition||WS)||rideState().ride||rideState().passenger||roadPlan||BT.on){
+    if(q.race)raceCommand("leave");
     endRoofCourse();return;
+  }
+  if(q.race){
+    const r=roofRace;
+    if(!r||r.id!==q.race)return;
+    const remaining=r.start-Date.now()-(ONLINE.clockOffset||0);
+    const seconds=Math.ceil(remaining/1000);
+    raceBar.hidden=false;
+    const ranks=Object.entries(r.players).sort(([,a],[,b])=>(a.place||99)-(b.place||99)||Number(!!a.out)-Number(!!b.out)||b.next-a.next);
+    const scores=ranks.map(([id,p])=>(id===ONLINE.id?'You':p.name)+' '+(p.place?'#'+p.place:p.out?'out':p.next+'/'+q.stops.length)).join('  ·  ');
+    if(raceBar.textContent!==scores)raceBar.textContent=scores;
+    if(seconds>0||q.waiting){
+      roofButton.textContent=q.waiting?'Checking finish…':'Race starts in '+seconds;
+      return;
+    }
   }
   const run=q.body.roofRun;
   if(run?.active)q.launched=true;
   if((q.launched||q.next)&&!run?.active&&!busy){
+    if(q.race){q.waiting=true;raceCommand('fall');return}
     const i=q.index;
     endRoofCourse();busy=true;WS.k={};
     modal('<h2>Back on the street</h2><p>You reached '+q.next+' of '+q.stops.length+' roofs. Finish the chain to collect your rewards.</p><button class="x-btn" onclick="startRoofCourse('+i+')">Try again</button><button class="x-btn ghost" onclick="closeModal()">Keep exploring</button>');
@@ -86,7 +192,10 @@ function roofTick(){
 }
 function roofPickup(id){
   const q=roofQuest;
-  if(!q||q.zone!==zoneNow()||q.body!==(expedition||WS)||q.stops[q.next].id!==id)return;
+  if(!q||q.waiting||q.zone!==zoneNow()||q.body!==(expedition||WS)||q.stops[q.next].id!==id)return;
+  if(q.race){
+    ONLINE.send({type:'state',...ONLINE.state(),lift:Math.round(q.body.roofRun.height*25),roofId:q.race,checkpoint:q.next});
+  }
   q.next++;
   if(q.next<q.stops.length){
     snd('coin');
@@ -94,16 +203,21 @@ function roofPickup(id){
     float(box.left+box.width/2,box.bottom+36,'+25 🪙');
     return;
   }
+  if(q.race){q.waiting=true;return}
+  finishRoof(q);
+}
+function finishRoof(q,prize){
   endRoofCourse();
-  const reward=q.next*25;
+  const reward=q.next*25+(prize?.bonusCoins||0);
+  q.loot[2]+=prize?.bonusCrystals||0;
   coins+=reward;
   q.loot.forEach((amount,i)=>estate.cargo[i]=Math.min(999999,estate.cargo[i]+amount));
   renderTop();saveNow();snd('fanfare');confetti();
   busy=true;WS.k={};
-  modal(`<h2>${q.name} complete!</h2><p>🪙 +${reward} coins</p>
+  modal(`<h2>${q.name} complete!</h2>${prize?'<p>Place #'+prize.place+' · '+(prize.time/1000).toFixed(2)+'s</p>'+(prize.place===1?'<strong>Winner bonus included · +50 coins and +3 crystals</strong>':''):''}<p>🪙 +${reward} coins</p>
     <p>In your backpack<br><b>+${q.loot[0]} timber · +${q.loot[1]} fabric · +${q.loot[2]} crystals</b></p>
     <p>${q.index?'Enough for a workshop.':'Enough for a garden.'} Enter your kingdom and choose Unload backpack to build.</p>
     <button class="x-btn" onclick="enterEstateWorld()">Enter my kingdom</button>
-    <button class="x-btn ghost" onclick="startRoofCourse(${q.index})">Run again</button>
+    ${prize?'':'<button class="x-btn ghost" onclick="startRoofCourse('+q.index+')">Run again</button>'}
     <button class="x-btn ghost" onclick="closeModal()">Keep exploring</button>`);
 }

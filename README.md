@@ -150,3 +150,11 @@ Run npm run test:roofs for the plaza, city and cottage routes. The server test s
 Open Roof runs outdoors in Crown Plaza or any of the nine cities. Jump toward the coin and follow the arrow from roof to roof in order. You can settle on a roof and jump again. Touching the street ends the attempt. Tap the progress indicator to restart or leave.
 
 Each roof adds 25 coins to the run. Finishing at the crystal pays the coins and puts the materials in the backpack. Golden hop (2 roofs) pays 50 coins, 8 timber, 4 fabric and 2 crystals. Crystal circuit (4 roofs) pays 100 coins, 18 timber, 10 fabric and 4 crystals. Both are repeatable. Enter your kingdom and unload the backpack to spend materials. Finished rewards are saved locally. Unfinished runs reset on reload.
+
+### Racing friends on rooftops
+
+Create a Friends room, open Roof runs and choose Race friends on either course. Copy the invite from the lobby. Friends join the room, open Join roof race and press Join race. The host starts the four-second countdown once at least two players have joined. Players move to the same start and race for up to two minutes. Tap the progress indicator to check the standings or leave.
+
+The server checks the starting location, course order, reported position, jump height and timing. The first valid finish earns 50 extra coins and 3 extra crystals. Other finishers earn the usual course rewards. Missing a roof and landing on the ground ends the attempt. Progress and prizes remain device-local. Movement is client-reported. Disconnecting forfeits the race and cancels it if fewer than two remain before a win.
+
+Run npm run test:roof-race for a Friends room with two browsers, countdown and different winner and runner-up payouts.

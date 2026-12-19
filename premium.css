@@ -445,3 +445,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #modal .roof-card p{font-size:13px;margin:8px auto}
 @media(max-width:1000px){#roof-runs{top:105px;font-size:12px;padding:7px 10px}#roof-runs.running{top:56px}}
 @media(orientation:landscape) and (max-height:600px){#roof-runs{top:50px;font-size:12px}#roof-runs.running{top:7px;max-width:38%;left:43%}}
+
+#roof-standings{position:absolute;top:55px;left:50%;transform:translateX(-50%);z-index:6;max-width:47%;border-radius:16px;background:#35204be8;color:#fff4cb;padding:6px 12px;font:600 13px Fredoka,sans-serif;white-space:nowrap;overflow:auto}
+#race-copy,#race-roster{overflow-wrap:anywhere}
+@media(orientation:portrait) and (max-width:1000px){#roof-standings{top:111px;max-width:42%;font-size:11px}}

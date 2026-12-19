@@ -3537,7 +3537,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         window.addEventListener('blur',reset,{signal:events.signal});
         return {get running(){return (toggle||shift)&&allowed()},reset,destroy(){events.abort()}};
       }
-      const onFoot=()=>kingdom3DBridge.canPlay() && (room || (!BT.on&&!rideState().ride&&!rideState().passenger));
+      const onFoot=()=>!raceFrozen()&&kingdom3DBridge.canPlay() && (room || (!BT.on&&!rideState().ride&&!rideState().passenger));
       function rooftopJump(body){
         if(room||!window.Squishy3D?.ready)return false;
         if(!body.roofRun){
@@ -3555,6 +3555,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         body.vz=8; snd('jump');
       },()=>!!onFoot());
       function wstep() {
+        if(raceFrozen())return;
         const jumper=room||WS;
         if(!room&&!expedition&&WS.roofRun?.active){
           WS.roofRun.step(WS.p.x/25,WS.p.y/25,1/60);

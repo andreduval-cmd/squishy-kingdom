@@ -42,7 +42,7 @@ class SquishyOnline {
     this.socket.send(JSON.stringify(data)); return true;
   }
   disconnect() {
-    this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
+    this.onRoof?.(null);this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
     this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
   }
@@ -75,6 +75,9 @@ class SquishyOnline {
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));
         this.setStatus(`${this.code ? 'Friends room' : 'Public room'} · ${msg.players.length} online`);
+        this.onRoof?.(msg.roof||null);
+      } else if(msg.type==='roofPrize'||msg.type==='roofError'){
+        this.onRoofEvent?.(msg);
       } else if (msg.type === 'chat') {
         this.line(`${msg.name}: ${msg.text}`);
         this.onChat?.(msg);
@@ -88,7 +91,7 @@ class SquishyOnline {
     ws.onerror = () => {};
     ws.onclose = () => {
       if (!current()) return;
-      clearTimeout(this.joinTimer); this.enable(false); this.players([]);
+      clearTimeout(this.joinTimer); this.onRoof?.(null); this.enable(false); this.players([]);
       this.panel.querySelector('#online-invite').hidden = true;
       if (failed) return;
       this.setStatus('Disconnected · reconnecting…');
