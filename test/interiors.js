@@ -16,10 +16,32 @@ const hall=async i=>{
 };
 const initial=await p.evaluate(()=>{visitHouse(2);return [coins,...estate.cargo]});
 await screenshot('main-hall');
+// A continuous right input should travel straight through the hall while
+// the camera moves behind the character, even after releasing the key.
+await p.keyboard.down('d');
+await p.waitForFunction(()=>room.p.x>=520);
+await p.keyboard.up('d');
+await p.waitForFunction(()=>Math.abs(Squishy3D.angle+Math.PI/2)<.09,null,{timeout:8000});
+const framing=await p.evaluate(()=>{
+  const {p}=room,view=Squishy3D;
+  return [view.diagnostics.chasing,p.y,view.project(p.x,p.y,1).x/innerWidth,
+    Math.cos(view.diagnostics.facing-view.angle)];
+});
+assert.equal(framing[0],true);
+assert.ok(Math.abs(framing[1]-579)<1);
+assert.ok(Math.abs(framing[2]-.5)<.025);
+assert.ok(framing[3]<-.98);
+await p.screenshot({path:'test-results/follow-turn.png'});
 await hall(0);
 await screenshot('crystals');
 for(let i=0;i<4;i++){
-  await p.waitForTimeout(500);
+  // Turn to see each new gem, including those behind the player.
+  await p.evaluate(()=>{
+    const [x,y]=room.gems[room.orderGems[room.gemCount]];
+    const delta=Math.atan2(room.p.x-x,room.p.y-y)-Squishy3D.angle;
+    Squishy3D.orbit(-Math.atan2(Math.sin(delta),Math.cos(delta))/.0045,0);
+  });
+  await p.waitForTimeout(900);
   const point=await p.evaluate(()=>Squishy3D.project(...room.gems[room.orderGems[room.gemCount]],1.2));
   await p.touchscreen.tap(point.x,point.y);
   await p.waitForFunction(i=>room.gemCount>i,i,{timeout:12000});

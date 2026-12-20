@@ -43,8 +43,9 @@ export function createEstateWorld(T,canvas,helpers,options){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
   const building=options.placing();
   const input=options.input();
-  if(!building)look.update(viewDt,input.turn,null,reduced);
-  const yaw=building?0:look.yaw,sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const steering=look.movementYaw(input.x||input.z,building||reduced);
+  const moveYaw=building?0:steering;
+  const sin=Math.sin(moveYaw),cos=Math.cos(moveYaw);
   let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
   const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;const body=me.userData.body;body.rotation.y+=headingDelta(Math.atan2(dx,dz),body.rotation.y)*(1-Math.exp(-dt*13));}
   const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);if(roofs.active){
@@ -60,9 +61,10 @@ export function createEstateWorld(T,canvas,helpers,options){
     camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
   }else{
     const rise=roofs.active?Math.min(1,lift/4):0;
-    const distance=10+rise*1.4,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
-    camera.position.set(pos.x+sin*back,up+distance*Math.sin(look.pitch),pos.z+cos*back);
-    camera.lookAt(pos.x-sin*2,up-rise,pos.z-cos*2);
+    look.update(viewDt,input.turn,speed>.05?me.userData.body.rotation.y+Math.PI:null,reduced);
+    const distance=8.4+rise*1.6,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
+    camera.position.set(pos.x+Math.sin(look.yaw)*back,up+distance*Math.sin(look.pitch),pos.z+Math.cos(look.yaw)*back);
+    camera.lookAt(pos.x-Math.sin(look.yaw)*1.8,up-rise,pos.z-Math.cos(look.yaw)*1.8);
   }
   const line=new T.Line3(camera.position,me.position.clone().setY(1+lift));
   for(const group of buildings.children){

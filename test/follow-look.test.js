@@ -26,3 +26,29 @@ test('guided turns take the short way around north and yield to manual input',()
   for(let i=0;i<30;i++)look.update(1/60,0,1.5,false);
   assert.ok(look.yaw<6);
 });
+
+test('a held sideways or reverse input stays straight as the camera settles behind it',()=>{
+  for(const fps of [24,60,120])for(const offset of [-Math.PI/2,Math.PI/2,Math.PI]){
+    const look=new FollowLook();
+    for(let i=0;i<fps*2;i++){
+      const heading=look.movementYaw(true)+offset;
+      assert.equal(heading,offset);
+      const previous=look.yaw;
+      look.update(1/fps,0,heading,false);
+      assert.ok(Math.abs(look.yaw-previous)<=3.6/fps+1e-6);
+    }
+    assert.ok(Math.abs(look.yaw-offset)<.005);
+    look.movementYaw(false);
+    assert.equal(look.movementYaw(true),look.yaw);
+  }
+});
+test('free look breaks the steering lock and reduced motion skips automatic turns',()=>{
+  const look=new FollowLook();
+  look.movementYaw(true);
+  look.update(.1,0,1,true);
+  assert.equal(look.yaw,0);
+  look.drag(100,0);
+  look.update(.1,0,1,false);
+  assert.ok(look.yaw<0);
+  assert.equal(look.movementYaw(true),look.yaw);
+});

@@ -278,7 +278,7 @@ function environment(d) {
   d.shards.forEach(([x,y],i)=>{const g=new T.Group();const m=mesh(g,new T.OctahedronGeometry(.29,0),'#b8a0e3',0,.8,0,1,1.7,1);g.position.set(x/U,0,y/U);scene.add(g);crystals.push({group:g,mesh:m,index:i});});
 }
 const look=new FollowLook();
-let first=false,third,eyes,inside,marker,crown,beacon,sky;
+let first=false,eyes,inside,marker,crown,beacon,sky;
 const outside=new T.Group(), motes=[];
 function resetLook(){look.reset(first)}
 function orbit(dx,dy){look.drag(dx,dy,first)}
@@ -315,11 +315,13 @@ function drawRoofTokens(q,now){
   }
 }
 function prepareViews(){
-  third=camera; eyes=new T.PerspectiveCamera(76,1,.045,130);
+  eyes=new T.PerspectiveCamera(76,1,.045,130);
   const switcher=document.getElementById('viewMode');
   switcher.hidden=false;
   switcher.onclick=()=>{
-    first=!first;camera=first?eyes:third;look.pitch=look.tilt=first?.31:.78;look.goal=look.yaw;
+    first=!first;camera=first?eyes:chase;
+    const yaw=look.yaw;
+    look.reset(first);look.goal=look.yaw=yaw;
     switcher.textContent=first?'3rd person':'1st person';
     switcher.setAttribute('aria-pressed',String(first));
   };
@@ -351,13 +353,14 @@ function prepareViews(){
       ball(inside,'#ffc243',x,3.52,z,.42);
     }
   }
-  const wall=box(inside,'#b599d2',16,2.2,14.66,30,4.6,.26);
+  const backdrop=new T.Group();inside.add(backdrop);
+  const wall=box(backdrop,'#b599d2',16,2.2,14.66,30,4.6,.26);
   for(const x of [3,8,12,16,20,24,29]){
-    box(inside,'#ffffed',x,2.7,15.1,2.34,3,.19);
-    box(inside,'#85d9fa',x,2.7,15.22,2,2.67,.1);
-    box(inside,'#fff7e4',x,2.7,15.32,.12,2.67,.1);
-    box(inside,'#fff7e4',x,2.65,15.32,2,.11,.1);
-    mesh(inside,star,'#ffb128',x,2.75,15.46,.39,.39,.39);
+    box(backdrop,'#ffffed',x,2.7,15.1,2.34,3,.19);
+    box(backdrop,'#85d9fa',x,2.7,15.22,2,2.67,.1);
+    box(backdrop,'#fff7e4',x,2.7,15.32,.12,2.67,.1);
+    box(backdrop,'#fff7e4',x,2.65,15.32,2,.11,.1);
+    mesh(backdrop,star,'#ffb128',x,2.75,15.46,.39,.39,.39);
   }
   const moon=ball(inside,'#ff9c4f',16,.75,20,.63);
   for(let i=-1;i<=1;i++)ball(moon,'#fff1a3',i*.65,0,i? .76:1,.16);
@@ -375,16 +378,18 @@ function prepareViews(){
     return {g,disk,number,prize,token};
   });
   const enclosure=new T.Group();inside.add(enclosure);
+  const sides=[],rear=new T.Group();inside.add(rear);
   for(const x of [1,31]){
-    box(enclosure,'#c797d1',x,2.2,20,.2,4.6,10);
+    const side=new T.Group();inside.add(side);sides.push(side);
+    box(side,'#c797d1',x,2.2,20,.2,4.6,10.8);
     for(const z of [17,20,23]){
-      box(enclosure,'#704479',x===1?1.15:30.85,2.4,z,.3,2.7,1.7);
-      ball(enclosure,'#ffde87',x===1?1.36:30.64,2.4,z,.18,.56,.56);
+      box(side,'#704479',x===1?1.15:30.85,2.4,z,.3,2.7,1.7);
+      ball(side,'#ffde87',x===1?1.36:30.64,2.4,z,.18,.56,.56);
     }
   }
-  box(enclosure,'#f6d6ba',16,2.2,25.4,30,4.6,.25);
-  box(enclosure,'#9c5167',16,1.5,24.8,2.4,3,.32);
-  ball(enclosure,'#ffd687',15.23,1.4,24.53,.14);
+  box(rear,'#f6d6ba',16,2.2,25.4,30,4.6,.25);
+  box(rear,'#9c5167',16,1.5,24.8,2.4,3,.32);
+  ball(rear,'#ffd687',15.23,1.4,24.53,.14);
   const gems=[],drums=[];
   for(const x of [6,26]){
     const left=x===6;
@@ -416,7 +421,7 @@ function prepareViews(){
     const number=label(String(i+1),70);number.position.y=.91;number.scale.set(.92,.94,1);g.add(number);
     drums.push({g,pad});
   }
-  inside.userData={floor,moon,goal,bells,rug,wall,enclosure,gems,drums};
+  inside.userData={sides,rear,backdrop,floor,moon,goal,bells,rug,wall,enclosure,gems,drums};
 }
 // Reuse one room shell. Rebuild its exhibits only when the building changes.
 function furnish(r){
@@ -559,7 +564,7 @@ function init(d) {
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
   renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;
   scene=new T.Scene();scene.background=new T.Color('#dfd9e7');scene.fog=new T.Fog('#dfd9e7',50,105);
-  camera=new T.OrthographicCamera(-12,12,8,-8,.1,150);
+  camera=chase;
   scene.add(new T.HemisphereLight('#fff3df','#a4b99a',1.65));
   sunlight=new T.DirectionalLight('#fff0d2',2.6);sunlight.position.set(8,30,18);sunlight.castShadow=true;
   sunlight.shadow.mapSize.set(1536,1536);sunlight.shadow.camera.left=-18;sunlight.shadow.camera.right=18;sunlight.shadow.camera.top=18;sunlight.shadow.camera.bottom=-18;sunlight.shadow.camera.near=1;sunlight.shadow.camera.far=65;sunlight.shadow.normalBias=.035;sunlight.shadow.bias=-.00015;scene.add(sunlight);
@@ -606,7 +611,12 @@ function render(d) {
   const now=performance.now()/1000,viewDt=last?Math.min(.1,now-last):1/60,dt=Math.min(.045,viewDt);last=now;
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
-  if(me.userData.lastX==null)me.userData.body.rotation.y=look.yaw+Math.PI;
+  const sceneId=d.room?.id??d.expedition?.zone??'world';
+  const entering=follow.sceneId!==sceneId||me.userData.lastX==null||Math.hypot(follow.x-d.player.x/U,follow.z-d.player.y/U)>15;
+  if(entering){
+    me.userData.lastX=me.userData.lastZ=null;
+    me.userData.body.rotation.y=look.yaw+Math.PI;
+  }
   updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,d.roofRun?.active?d.roofRun.air:(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
   me.position.y=d.boat?.43:d.jump/25;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
   d.peers.forEach(p=>{
@@ -637,9 +647,9 @@ function render(d) {
   for(const gem of crystals){gem.group.visible=d.quest===1&&!((d.shardMask>>gem.index)&1);gem.mesh.position.y=.85+Math.sin(now*2+gem.index)*.12;gem.mesh.rotation.y=now*.5;}
   // A damped follow camera keeps arrow directions intuitive and avoids sudden snaps.
   const px=d.player.x/U,pz=d.player.y/U;
-  if(frame===0||follow.sceneId!==d.room?.id||Math.hypot(follow.x-px,follow.z-pz)>15)follow.set(px,0,pz);
+  if(entering)follow.set(px,0,pz);
   else follow.lerp(vec.set(px,0,pz),1-Math.exp(-dt*7));
-  follow.sceneId=d.room?.id;
+  follow.sceneId=sceneId;
   me.visible=!first;me.userData.tag.visible=false;
   decorate(d,now,px,pz);
   outside.visible=!d.room&&d.player.x<(first?3100:2020);
@@ -647,9 +657,9 @@ function render(d) {
     if(!drawPark)drawPark=makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software});
   }
   drawPark?.(d,actors,first,now);
-  camera=first?eyes:d.room?third:chase;
+  camera=first?eyes:chase;
   const body=me.userData.body;
-  const auto=camera===chase&&d.autoWalk&&d.moving?body.rotation.y+Math.PI:null;
+  const auto=!first&&!entering&&d.canPlay&&d.moving?body.rotation.y+Math.PI:null;
   look.update(viewDt,d.canPlay?d.turn:0,auto,reduced);
   const {yaw,pitch}=look;
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -658,23 +668,25 @@ function render(d) {
     eyes.position.set(px,1.65+me.position.y-(isHeld?.5:0),pz);
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
-    if(d.room){
-      const span=Math.max(10.8,Math.min(21,11.8*h/w))/zoom;
-      third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;
-      const tilt=Math.min(1.38,Math.max(.65,pitch+.04));
-      const edge=Math.min(8.5,1+third.right);
-      const cx=Math.max(edge,Math.min(32-edge,follow.x)),cz=19.65+(follow.z-20)*.29;
-      third.position.set(cx+sin*28*Math.cos(tilt),28*Math.sin(tilt),cz+cos*28*Math.cos(tilt));
-      third.lookAt(cx,.46,cz);
-    }else{
-      const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-      const range=(d.roofQuest?11:9.6+1.4*rise)/zoom, elevation=1.1+me.position.y*(.4+.6*rise);
-      const x=px+(follow.x-px)*.25,z=pz+(follow.z-pz)*.25;
-      chase.aspect=w/h;
-      chase.fov+=((w<h?69:61)+(d.sprint&&d.moving&&!reduced?5:0)-chase.fov)*(1-Math.exp(-dt*6));
-      chase.position.set(x+sin*range*Math.cos(pitch),elevation+range*Math.sin(pitch),z+cos*range*Math.cos(pitch));
-      chase.lookAt(x-sin*2.6,elevation+(d.roofQuest?2.55*(1-rise):0)-1.2*rise,z-cos*2.6);
-    }
+    // Keep the plush just below centre while leaving the route ahead visible.
+    const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
+    const range=(d.roofQuest?10:d.room?7.8:7.4)+1.65*rise;
+    const radius=range/zoom,tilt=pitch+(d.room?.09:0);
+    const elevation=1.05+me.position.y*(.45+.55*rise);
+    const x=px+(follow.x-px)*.14,z=pz+(follow.z-pz)*.14;
+    chase.aspect=w/h;
+    chase.fov+=((w<h?70:60)+(d.sprint&&d.moving&&!reduced?4:0)-chase.fov)*(1-Math.exp(-viewDt*6));
+    chase.position.set(x+sin*radius*Math.cos(tilt),elevation+radius*Math.sin(tilt),z+cos*radius*Math.cos(tilt));
+    const ahead=(d.room?1.1:1.9)/zoom;
+    chase.lookAt(x-sin*ahead,elevation+(d.roofQuest?1.5*(1-rise):0)-rise,z-cos*ahead);
+  }
+  if(d.room){
+    // Cut away only the walls on the camera side of the room.
+    const {backdrop,sides,rear}=inside.userData;
+    backdrop.visible=first||camera.position.z>15.55;
+    rear.visible=first||camera.position.z<24.35;
+    sides[0].visible=first||camera.position.x>1.65;
+    sides[1].visible=first||camera.position.x<30.35;
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   const focus=vec.set(px,.9+me.position.y,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
@@ -716,7 +728,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={RoofRun,orbit,resetLook,get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

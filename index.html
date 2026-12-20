@@ -3569,7 +3569,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         dx+=worldStick.x; dy+=worldStick.y;
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         if (window.Squishy3D?.ready) {
-          const angle = Squishy3D.angle, vx = dx * Math.cos(angle) + dy * Math.sin(angle);
+          const angle = Squishy3D.movementYaw(m), vx = dx * Math.cos(angle) + dy * Math.sin(angle);
           dy = dy * Math.cos(angle) - dx * Math.sin(angle); dx = vx;
         }
         visitBeacon();
