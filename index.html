@@ -3582,8 +3582,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(r<8 || --destination.life<=0) destination=null;
           else {dx=x/Math.max(16,r);dy=y/Math.max(16,r);}
         }
+        if(room?.moveTo){
+          const x=room.moveTo.x-p.x,y=room.moveTo.y-p.y,r=Math.hypot(x,y);
+          if(m||r<7)room.moveTo=null;
+          else{dx=x/r;dy=y/r}
+        }
         if(expedition&&!room)return driveStep(dx,dy);
-        const sp = !room&&WS.roofRun?.boost?(runControl.running?9:7.5):(BT.on ? 2.6 : room?3:[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
+        const sp = !room&&WS.roofRun?.boost?(runControl.running?9:7.5):(BT.on ? 2.6 : room?(room.moveTo?5:3):[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
         const sq = window.Squishy3D?.held;
         WS.vx = (WS.vx || 0) + ((sq ? 0 : dx * sp) - (WS.vx || 0)) * .28;

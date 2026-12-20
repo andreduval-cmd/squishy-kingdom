@@ -2,6 +2,8 @@
 
 A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom), adding real multiplayer to the existing collecting and exploration game.
 
+Enter a shop or city venue to explore three connected areas in a full-screen view. Walk between them or tap the room names. The main hall keeps the building’s original activity. In Crystal Hunt, collect four glowing gems in sequence for 25 coins and two crystals. In Spring Steps, jump and land on the three gold drums in order for 25 coins, six timber and four fabric. Each side room awards its prize once per visit. Materials go into your cargo. Choose Exit to return outside.
+
 **Play:** [Squishy Kingdom on Railway](https://squishy-kingdom-production.up.railway.app)
 
 ## One world and one character

@@ -65,6 +65,72 @@ function roomHint(text,read=false){
   room.hint=text; mission();
   if(read)speakGuide(text);
 }
+const hallNav=document.createElement('nav');
+hallNav.id='hall-nav';hallNav.ariaLabel='Explore this building';
+hallNav.innerHTML='<button>Crystal hunt</button><button>Main hall</button><button>Spring steps</button><small role="status"></small>';
+$('wstage').append(hallNav);
+function openHalls(r){
+  $('world').classList.add('indoors');
+  $('app').classList.remove('play-menu');
+  $('playMenu').setAttribute('aria-expanded','false');
+  r.gems=[[88,452],[213,452],[88,555],[213,555]];
+  r.drums=[[585,540],[650,452],[716,540]];
+  r.gemCount=r.drumCount=0;
+  r.orderGems=[0,3,1,2];
+  const seed=r.venue?r.zone*4+r.lot:BLD.indexOf(r.b);
+  r.orderGems=r.orderGems.map(n=>(n+seed)%4);
+  r.area=1;
+  r.mainAction=WS.near;
+  r.lastHeight=0;
+  r.moveTo=null;
+  hallStatus(r);
+}
+function hallStatus(r){
+  for(const [i,button] of [...hallNav.querySelectorAll('button')].entries()){
+    button.setAttribute('aria-pressed',String(i===r.area));
+  }
+  hallNav.querySelector('small').textContent=r.area===1?r.b.n:
+    r.area===0?(r.gemCount===4?'Crystal hunt complete':'Collect the glowing gems · '+r.gemCount+'/4'):
+    (r.drumCount===3?'Spring steps complete':'Jump and land on the gold drum · '+r.drumCount+'/3');
+  $('mission').hidden=r.area!==1;
+  WS.near=r.area===1?r.mainAction:{n:'Return to main hall',go:()=>walkHall(1)};
+  $('wgo').textContent=WS.near.n;$('wgo').disabled=false;
+}
+function walkHall(i){
+  if(!room||busy)return;
+  const x=[150,400,650][i];
+  room.moveTo={x,y:580};
+  WS.k={};destination=null;WS.vx=WS.vy=0;
+}
+hallNav.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>walkHall(i));
+function hallReward(gems){
+  const loot=gems?[0,0,2]:[6,4,0];
+  loot.forEach((n,i)=>estate.cargo[i]=Math.min(999999,estate.cargo[i]+n));
+  coins+=25;saveNow();renderTop();snd('fanfare');
+  toast(gems?'+25 coins · 2 crystals packed!':'+25 coins · 6 timber and 4 fabric packed!');
+}
+function stepHalls(r){
+  const p=r.p,area=p.x<260?0:p.x>540?2:1;
+  const landed=r.lastHeight>0&&!r.z;r.lastHeight=r.z||0;
+  if(r.area!==area){r.area=area;r.lastPad=-1;hallStatus(r)}
+  if(r.moveTo)return true;
+  if(area===0&&r.gemCount<4){
+    const [x,y]=r.gems[r.orderGems[r.gemCount]];
+    if(Math.hypot(p.x-x,p.y-y)<24){
+      r.gemCount++;snd('coin');hallStatus(r);
+      if(r.gemCount===4)hallReward(true);
+    }
+  }
+  if(area===2&&r.drumCount<3&&landed){
+    const [x,y]=r.drums[r.drumCount];
+    if(Math.hypot(p.x-x,p.y-y)<32){
+      r.drumCount++;snd('boing');hallStatus(r);
+      if(r.drumCount===3)hallReward(false);
+      else r.vz=7;
+    }
+  }
+  return area!==1;
+}
 function enterHouse(b){
   const i=BLD.indexOf(b), level=trail.indexOf(i), kind=(level<0?i:level)%3;
   const hard=level>=3;
@@ -77,10 +143,14 @@ function enterHouse(b){
   $('map').textContent='Exit';
   WS.near={n:'Open '+b.k,go:()=>{leaveHouse();b.go()}};
   $('wgo').textContent=WS.near.n; $('wgo').disabled=false;
-  unlock(); snd('sparkle');
+  openHalls(room);unlock(); snd('sparkle');
   roomHint(kind===0?'Walk to each gold star':kind===1?'Step on bells '+room.notes.map(n=>n+1).join(' · '):'Push the moon into the gold goal',true);
 }
 function leaveHouse(){
+  $('world').classList.remove('indoors');
+  $('mission').hidden=false;
+  $('app').classList.remove('play-menu');
+  $('playMenu').setAttribute('aria-expanded','false');
   const wasVenue=room?.venue;
   room=null;destination=null;WS.k={};WS.vx=WS.vy=0;WS.near=null;
   $('map').textContent='🗺️ Map';$('wgo').disabled=true;$('wgo').textContent='Find a door';
@@ -102,16 +172,17 @@ function finishHouse(){
   modal(`<span class="x-big pop">⭐</span><h2>${earned?'Star '+starsWon+' of 6':'Great practice!'}</h2>
     <p>+${reward} coins · ${starsWon===6?'Star keeper! Your golden crown is glowing.':'Next up at '+BLD[trail[starsWon]].n}</p>
     ${starsWon<6?`<button class="x-btn" onclick="visitHouse(${trail[starsWon]})">Next adventure →</button>`:''}
+    <button class="x-btn" onclick="closeModal()">Explore the building</button>
     <button class="x-btn ghost" onclick="closeModal();enterHouse(room.b)">Play again</button>
     <button class="x-btn ghost" onclick="leaveHouse();closeModal()">Go outside</button>`);
 }
 function stepHouse(){
   const r=room,p=r.p;
   const x=p.x,y=p.y;
-  p.x=Math.max(265,Math.min(535,x+WS.vx));p.y=Math.max(394,Math.min(606,y+WS.vy));
+  p.x=Math.max(50,Math.min(750,x+WS.vx));p.y=Math.max(394,Math.min(606,y+WS.vy));
   WS.mv=Math.hypot(x-p.x,y-p.y)>.05; WS.t++; r.frame++;
   if(WS.mv){p.ph+=.25;if(WS.t%16===0)snd('step')}
-  if(r.done)return;
+  if(stepHalls(r)||r.done)return;
   if(r.venue&&r.kind!==2)return stepVenue(r);
   const pad=pads.findIndex(([a,b])=>Math.hypot(p.x-a,p.y-b)<24);
   if(r.kind===0){
@@ -149,11 +220,13 @@ function stepHouse(){
 // A top-down playfield for devices without WebGL.
 function drawHouse(){
   const w=wcv.width=wcv.clientWidth,h=wcv.height=wcv.clientHeight;
-  const sc=Math.min(w/340,h/280),c=wg;
-  WS.cam=[400-w/2/sc,500-h/2/sc,sc];
-  c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-400,-500);
-  c.fillStyle=room.b.c;c.fillRect(250,380,300,240);
+  const sc=Math.min(w/275,h/305),c=wg,cx=Math.max(158,Math.min(642,room.p.x));
+  WS.cam=[cx-w/2/sc,500-h/2/sc,sc];
+  c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-cx,-500);
+  c.fillStyle=room.b.c;c.fillRect(25,365,750,270);
   c.textAlign='center';c.font='bold 24px sans-serif';c.fillStyle='#53285f';
+  room.orderGems.forEach((n,i)=>{if(i>=room.gemCount)c.fillText(i===room.gemCount?'💎':'◌',...room.gems[n])});
+  room.drums.forEach(([x,y],i)=>{c.fillStyle=i===room.drumCount?'#ffae00':'#9479bc';c.beginPath();c.arc(x,y,30,0,7);c.fill();c.fillStyle='white';c.fillText(i+1,x,y+8)});
   if(room.venue)drawVenue(c,room);
   if(room.kind===2){c.fillStyle='#ffb214';c.fillRect(room.goal-40,380,80,22);c.fillText('🌕',room.ball.x,room.ball.y+9)}
   else if(!room.venue)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
@@ -163,6 +236,7 @@ function drawHouse(){
 let dragStart;
 wcv.addEventListener('pointerdown',e=>{
   if(!kingdom3DBridge.canPlay()||dragStart)return;
+  if(room)room.moveTo=null;
   destination=roadPlan=null; wcv.setPointerCapture(e.pointerId);
   dragStart={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
 });

@@ -23,6 +23,7 @@ jobs:
       - run: npm run test:starter
       - run: npm run test:estate-world
       - run: npm run test:kingdom
+      - run: npm run test:interiors
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()

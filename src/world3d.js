@@ -339,20 +339,20 @@ function prepareViews(){
     for(let j=-1;j<=1;j++)ball(sky,'#fff6fb',x+j*3,6+i%4,z,3.8,j?1.4:2.7,3.6);
   }
   inside=new T.Group();scene.add(inside);
-  box(inside,'#9c5f70',16,-.28,20,12.8,.48,10.6);
-  for(let i=0;i<12;i++)box(inside,i%2?'#f9dcac':'#ffe8bd',10.5+i,0,20,.99,.13,10);
+  box(inside,'#9c5f70',16,-.28,20,30.8,.48,11.6);
+  for(let i=0;i<30;i++)box(inside,i%2?'#f9dcac':'#ffe8bd',1.5+i,0,20,.99,.13,11);
   const rug=box(inside,'#fabed4',16,.07,20,10.8,.05,8.7);
   const floor=box(inside,'#fff3d5',16,.11,20,10.4,.045,8.3);
-  for(const z of [15,25])box(inside,'#bc796a',16,.27,z,12.6,.57,.33);
-  for(const x of [10,22]){
-    box(inside,'#bc796a',x,.28,20,.33,.59,10);
+  for(const z of [14.6,25.4])box(inside,'#bc796a',16,.27,z,30.6,.57,.33);
+  for(const x of [1,31]){
+    box(inside,'#bc796a',x,.28,20,.33,.59,11);
     for(const z of [15,25]){
       mesh(inside,cylinder,'#fff2d9',x,1.7,z,.32,3.5,.32);
       ball(inside,'#ffc243',x,3.52,z,.42);
     }
   }
-  const wall=box(inside,'#b599d2',16,2.2,14.91,12,4.6,.26);
-  for(const x of [12,16,20]){
+  const wall=box(inside,'#b599d2',16,2.2,14.66,30,4.6,.26);
+  for(const x of [3,8,12,16,20,24,29]){
     box(inside,'#ffffed',x,2.7,15.1,2.34,3,.19);
     box(inside,'#85d9fa',x,2.7,15.22,2,2.67,.1);
     box(inside,'#fff7e4',x,2.7,15.32,.12,2.67,.1);
@@ -375,17 +375,48 @@ function prepareViews(){
     return {g,disk,number,prize,token};
   });
   const enclosure=new T.Group();inside.add(enclosure);
-  for(const x of [10,22]){
+  for(const x of [1,31]){
     box(enclosure,'#c797d1',x,2.2,20,.2,4.6,10);
     for(const z of [17,20,23]){
-      box(enclosure,'#704479',x===10?10.15:21.85,2.4,z,.3,2.7,1.7);
-      ball(enclosure,'#ffde87',x===10?10.36:21.64,2.4,z,.18,.56,.56);
+      box(enclosure,'#704479',x===1?1.15:30.85,2.4,z,.3,2.7,1.7);
+      ball(enclosure,'#ffde87',x===1?1.36:30.64,2.4,z,.18,.56,.56);
     }
   }
-  box(enclosure,'#f6d6ba',16,2.2,25,12,4.6,.25);
+  box(enclosure,'#f6d6ba',16,2.2,25.4,30,4.6,.25);
   box(enclosure,'#9c5167',16,1.5,24.8,2.4,3,.32);
   ball(enclosure,'#ffd687',15.23,1.4,24.53,.14);
-  inside.userData={floor,moon,goal,bells,rug,wall,enclosure};
+  const gems=[],drums=[];
+  for(const x of [6,26]){
+    const left=x===6;
+    box(inside,left?'#44999a':'#a45c91',x,.07,20,8.5,.06,9.5);
+    box(inside,left?'#b6e9d9':'#f1c2d6',x,.11,20,8.1,.06,9.1);
+    for(const edge of [-1,1])for(let i=0;i<12;i++)
+      box(inside,'#fff5da',x+edge*3.9,.15,16+i*.72,.055,.04,.35);
+    const title=label(left?'Crystal hunt':'Spring steps',255);
+    title.position.set(x,2.6,15.45);title.scale.set(4.2,1.25,1);enclosure.add(title);
+    for(const side of [-1,1]){
+      const potX=x+side*3.46;
+      mesh(inside,cylinder,'#ed9478',potX,.45,15.78,.39,.7,.39);
+      for(let k=-1;k<=1;k++)ball(inside,k?'#62af8b':'#8cc786',potX+.22*k,1.1,15.78,.25,.64,.22,true).rotation.z=-.55*k;
+    }
+  }
+  for(let i=0;i<4;i++){
+    const g=new T.Group();inside.add(g);
+    const base=mesh(g,cylinder,'#477980',0,.22,0,.97,.18,.97);
+    const gem=mesh(g,new T.OctahedronGeometry(.75),'#33c2de',0,1.22,0,.85,1.15,.85);
+    const halo=mesh(g,new T.TorusGeometry(.96,.075,6,28),'#fff095',0,.34,0);
+    halo.rotation.x=Math.PI/2;
+    gems.push({g,base,gem,halo});
+  }
+  for(let i=0;i<3;i++){
+    const g=new T.Group();inside.add(g);
+    mesh(g,cylinder,'#754e8f',0,.26,0,1.26,.34,1.26,true);
+    const pad=mesh(g,cylinder,'#ffbf43',0,.51,0,1.22,.23,1.22,true);
+    for(let j=0;j<8;j++)ball(g,'#fff1aa',Math.sin(j*.785)*1.16,.42,Math.cos(j*.785)*1.16,.09);
+    const number=label(String(i+1),70);number.position.y=.91;number.scale.set(.92,.94,1);g.add(number);
+    drums.push({g,pad});
+  }
+  inside.userData={floor,moon,goal,bells,rug,wall,enclosure,gems,drums};
 }
 // Reuse one room shell. Rebuild its exhibits only when the building changes.
 function furnish(r){
@@ -395,14 +426,14 @@ function furnish(r){
   if(data.exhibit){
     inside.remove(data.exhibit);
     data.exhibit.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}});
-    data.exhibit=null;
+    data.exhibit=null;data.sign=null;
   }
   if(!r.venue){data.floor.material=mat('#fff3d5');return}
   const group=data.exhibit=new T.Group();inside.add(group);
   const [street,wall,trim]=KingdomRoutes.styles[r.zone];
   data.floor.material=mat(new T.Color(r.b.c).lerp(new T.Color('#fff8e7'),.58).getHex());
   const name=label(r.b.n,310);
-  name.scale.set(3.65,.89,1);name.position.set(16,2.12,15.77);group.add(name);
+  name.scale.set(3.65,.89,1);name.position.set(16,2.12,15.77);group.add(name);data.sign=name;
   // Inlaid paths, a medallion and a different trim pattern on each floor.
   mesh(group,cylinder,street,16,.144,20,1.11,.015,1.11);
   mesh(group,cylinder,wall,16,.156,20,.89,.015,.89);
@@ -425,6 +456,7 @@ function furnish(r){
     landmark(display,r.zone,{mesh,box,ball,cylinder,cone,star},wall);
     for(let j=0;j<3;j++){
       const z=18.1+j*2.43,edge=16+side*5.67;
+      if(j===1||j===2)continue;
       if(r.lot===2){
         for(let k=0;k<2;k++)mesh(group,cylinder,'#44305a',edge,.38+k*.45,z,.57,.41,.57);
         mesh(group,cylinder,'#ffd12a',edge,1.08,z,.35,.11,.35);
@@ -465,6 +497,20 @@ function decorate(d,now,px,pz){
     inside.userData.enclosure.visible=first;
     const {moon,goal,bells,rug,wall}=inside.userData;
     furnish(r);
+    if(inside.userData.sign)inside.userData.sign.visible=first;
+    inside.userData.gems.forEach(({g,base,gem,halo},i)=>{
+      const [x,z]=r.gems[i],order=r.orderGems.indexOf(i),active=order===r.gemCount;
+      g.position.set(x/U,0,z/U);gem.visible=order>=r.gemCount;halo.visible=active;
+      base.material=mat(active?'#ffc43c':'#438489');
+      gem.material=mat(active?'#15dafa':'#9689be');
+      gem.scale.setScalar(active?1.05:.55);
+      if(!reduced){gem.rotation.y=now*2;gem.position.y=1.25+Math.sin(now*4+i)*.14;}
+    });
+    inside.userData.drums.forEach(({g,pad},i)=>{
+      const [x,z]=r.drums[i];g.position.set(x/U,0,z/U);
+      pad.material=mat(i===r.drumCount?'#ffb414':i<r.drumCount?'#58c895':'#b28bc6');
+      g.scale.y=i<r.drumCount?.55:1;
+    });
     wall.material=rug.material=mat(r.venue?KingdomRoutes.styles[r.zone][2]:r.b.c);
     if(r.venue)scene.background.set(KingdomRoutes.styles[r.zone][3]);
     moon.material=mat(r.venue?r.accent:'#ff9c4f');
@@ -591,8 +637,9 @@ function render(d) {
   for(const gem of crystals){gem.group.visible=d.quest===1&&!((d.shardMask>>gem.index)&1);gem.mesh.position.y=.85+Math.sin(now*2+gem.index)*.12;gem.mesh.rotation.y=now*.5;}
   // A damped follow camera keeps arrow directions intuitive and avoids sudden snaps.
   const px=d.player.x/U,pz=d.player.y/U;
-  if(frame===0||Math.hypot(follow.x-px,follow.z-pz)>15)follow.set(px,0,pz);
+  if(frame===0||follow.sceneId!==d.room?.id||Math.hypot(follow.x-px,follow.z-pz)>15)follow.set(px,0,pz);
   else follow.lerp(vec.set(px,0,pz),1-Math.exp(-dt*7));
+  follow.sceneId=d.room?.id;
   me.visible=!first;me.userData.tag.visible=false;
   decorate(d,now,px,pz);
   outside.visible=!d.room&&d.player.x<(first?3100:2020);
@@ -612,11 +659,13 @@ function render(d) {
     eyes.lookAt(px-sin,eyes.position.y-Math.tan(pitch),pz-cos);
   }else{
     if(d.room){
-      const span=Math.max(14,14*h/w)/zoom;
+      const span=Math.max(10.8,Math.min(21,11.8*h/w))/zoom;
       third.left=-span*w/h/2;third.right=span*w/h/2;third.top=span/2;third.bottom=-span/2;
       const tilt=Math.min(1.38,Math.max(.65,pitch+.04));
-      third.position.set(16+sin*28*Math.cos(tilt),28*Math.sin(tilt),20+cos*28*Math.cos(tilt));
-      third.lookAt(16,0,20);
+      const edge=Math.min(8.5,1+third.right);
+      const cx=Math.max(edge,Math.min(32-edge,follow.x)),cz=19.65+(follow.z-20)*.29;
+      third.position.set(cx+sin*28*Math.cos(tilt),28*Math.sin(tilt),cz+cos*28*Math.cos(tilt));
+      third.lookAt(cx,.46,cz);
     }else{
       const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
       const range=(d.roofQuest?11:9.6+1.4*rise)/zoom, elevation=1.1+me.position.y*(.4+.6*rise);
@@ -659,6 +708,9 @@ function render(d) {
 }
 function project(x,y,elevation=0){if(!camera)return null;const p=new T.Vector3(x/U,elevation,y/U).project(camera);const r=stage.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
 function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(data.room){
+    for(const {g} of [...inside.userData.gems,...inside.userData.drums]){
+      if(g.visible&&ray.intersectObject(g,true).length)return{x:g.position.x*U,y:g.position.z*U};
+    }
     for(const {g,number,prize} of inside.userData.bells){
       if(g.visible&&ray.intersectObject(number.visible?number:prize).length)return{x:g.position.x*U,y:g.position.z*U};
     }

@@ -63,7 +63,7 @@ function enterVenue(lot){
     case 'sneak':
       r.points=[[400,414]];r.labels=[item];r.brief='Reach the '+item+'. Walk on GO and freeze on STOP.';break;
   }
-  venueHint(r);toast(r.b.n+' · '+r.title);speakGuide(r.brief);
+  openHalls(r);venueHint(r);toast(r.b.n+' · '+r.title);speakGuide(r.brief);
 }
 function venueGuide(){
   const r=room;if(!r?.venue)return;
@@ -84,6 +84,7 @@ function finishVenue(r){
   roomHint('★ '+r.title+' complete');
   modal(`<h2>★ ${r.title}</h2><p>+${xp} XP · +${xp/2} coins</p>
     <p>${parks[r.zone][0]} · ${[0,1,2,3].filter(i=>venueWon(r.zone,i)).length} / 4 indoor adventures</p>
+    <button class="x-btn" onclick="closeModal()">Explore the building</button>
     <button class="x-btn" onclick="leaveHouse();closeModal()">Go outside</button>
     <button class="x-btn ghost" onclick="closeModal();enterVenue(${r.lot})">Play again</button>
     <button class="x-btn ghost" onclick="leaveHouse();cityMenu()">Local map</button>`);
