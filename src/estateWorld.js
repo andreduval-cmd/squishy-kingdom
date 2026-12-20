@@ -1,3 +1,4 @@
+import {FollowLook,headingDelta} from './followLook.js';
 import {RoofRun} from './roofRun.js';
 import {animatePlush} from './plushMotion.js';
 export function createEstateWorld(T,canvas,helpers,options){
@@ -24,39 +25,44 @@ export function createEstateWorld(T,canvas,helpers,options){
  }
  if(!clear(pos.x,pos.z))pos={x:0,z:10};}
  function clear(x,z,air=false){return Math.abs(x)<11.7&&Math.abs(z)<11.7&&!layout.some(b=>!(air&&roofs.canEnter(b.slot))&&Math.abs(x-b.x)<1.75&&Math.abs(z-b.z)<1.75);}
- let yaw=0,drag=null,moved=false,lift=0,velocity=0;
+ const look=new FollowLook();
+ me.userData.body.rotation.y=Math.PI;
+ let drag=null,moved=false,lift=0,velocity=0;
  canvas.onpointerdown=e=>{
   moved=false;if(options.placing())return;
-  drag={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
  };
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
-  const delta=e.clientX-drag.x;
-  if(!moved&&Math.abs(delta)<6)return;
-  moved=true;drag.x=e.clientX;yaw-=delta*.006;target=null;
+  const delta=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!moved&&Math.hypot(delta,dy)<6)return;
+  moved=true;drag.x=e.clientX;drag.y=e.clientY;look.drag(delta,dy);target=null;
  };
  canvas.onlostpointercapture=()=>drag=null;
- function render(ts){if(dead)return;frame=requestAnimationFrame(render);const dt=previous?Math.min(.04,(ts-previous)/1000):.016;previous=ts;elapsed+=dt;
+ function render(ts){if(dead)return;frame=requestAnimationFrame(render);const viewDt=previous?Math.min(.1,(ts-previous)/1000):.016,dt=Math.min(.04,viewDt);previous=ts;elapsed+=dt;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
   const building=options.placing();
-  if(building)yaw=0;
-  const sin=Math.sin(yaw),cos=Math.cos(yaw),input=options.input();
+  const input=options.input();
+  if(!building)look.update(viewDt,input.turn,null,reduced);
+  const yaw=building?0:look.yaw,sin=Math.sin(yaw),cos=Math.cos(yaw);
   let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
-  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;me.userData.body.rotation.y=Math.atan2(dx,dz);}
+  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;const body=me.userData.body;body.rotation.y+=headingDelta(Math.atan2(dx,dz),body.rotation.y)*(1-Math.exp(-dt*13));}
   const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);if(roofs.active){
     roofs.step(pos.x,pos.z,dt);lift=roofs.height;velocity=0;
   }else{
     velocity-=dt*23;lift=Math.max(0,lift+velocity*dt);if(!lift)velocity=0;
   }
   me.position.set(pos.x,lift,pos.z);
-  if(!target&&!building)me.userData.body.rotation.y=yaw+Math.PI;
+
   animatePlush(me,dt,elapsed,speed*1.65,roofs.active?roofs.air:lift,false,reduced);
   for(const a of peers.values()){const d=a.userData.peer,dx=d.x-a.position.x,dz=d.z-a.position.z;a.position.y+=((d.lift||0)-a.position.y)*(1-Math.exp(-dt*16));a.position.x+=dx*(1-Math.exp(-dt*14));a.position.z+=dz*(1-Math.exp(-dt*14));if(Math.hypot(dx,dz)>.02)a.userData.body.rotation.y=Math.atan2(dx,dz);animatePlush(a,dt,elapsed,Math.hypot(dx,dz)*20,a.position.y,false,reduced);}
   if(building){
     camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
   }else{
-    camera.position.set(pos.x+sin*6.8,3.9+lift*(roofs.active?1:.45),pos.z+cos*6.8);
-    camera.lookAt(pos.x-sin*2,1.6+lift*(roofs.active?.76:.45),pos.z-cos*2);
+    const rise=roofs.active?Math.min(1,lift/4):0;
+    const distance=10+rise*1.4,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
+    camera.position.set(pos.x+sin*back,up+distance*Math.sin(look.pitch),pos.z+cos*back);
+    camera.lookAt(pos.x-sin*2,up-rise,pos.z-cos*2);
   }
   const line=new T.Line3(camera.position,me.position.clone().setY(1+lift));
   for(const group of buildings.children){

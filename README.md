@@ -166,3 +166,5 @@ Open Roof runs → Leaderboard & weekly rewards. Each city and course has weekly
 Weeks start Monday at 00:00 UTC. Claim each milestone once in the current or following week. One finish earns 8 timber, 4 fabric and 1 crystal. One win earns another 12 timber, 8 fabric and 3 crystals. Three wins earn another 18 timber, 10 fabric and 6 crystals. Claims add directly to the current device’s kingdom storehouse.
 
 The production container stores SQLite data under /data/rooftops on the Railway volume mounted at /data. Keep one replica and preserve the volume during upgrades. Outside Docker, set ROOF_DB to a writable SQLite file for persistence. The default test database is in memory. Use Node 24 for the built-in SQLite module.
+
+The elevated chase camera starts facing north. Swipe or drag to adjust heading and tilt, or hold J and L to turn left and right. Movement follows the visible camera direction. During guided walks, manual turns take priority before automatic tracking resumes.

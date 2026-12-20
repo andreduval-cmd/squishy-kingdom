@@ -4181,7 +4181,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         tutd = 1; try { localStorage.sqTut = 1; } catch (e) {}
         busy = true; WS.k = {};
         const app = $("app"), ar = () => app.getBoundingClientRect(), el = (q) => () => document.querySelector(q).getBoundingClientRect();
-        const ST = expedition?[["Steer with the stick or WASD. Hop off to jump onto roofs.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Move with the stick or WASD. Jump toward a roof to bounce!", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around. Press V to change view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
+        const ST = expedition?[["Steer with the stick or WASD. Hop off to jump onto roofs.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Move with the stick or WASD. Jump toward a roof to bounce!", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around or hold J / L to turn. V changes view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
         const o = document.createElement("div"); o.className = "x-tut";o.style.zIndex=70; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "How to play");
         o.innerHTML = `<div class="x-mbox"><span>🍡</span><b id="tcap"></b><small id="tdot"></small></div><div class="x-hand bob" id="thand"><i></i></div>`;
         app.appendChild(o);
@@ -4199,7 +4199,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         show();
       }
       $("wgo").addEventListener("click", useNear);
-      const WK = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
+      const WK = { j:"turnLeft",l:"turnRight",ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
       ["keydown", "keyup"].forEach((ev) => addEventListener(ev, (e) => {
         if (A || tab !== "world" || !$("start").hidden) return;
         if (busy || DLG || KG.on || /TEXTAREA|INPUT/.test(e.target.tagName)) { WS.k = {}; return; }
@@ -4523,7 +4523,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
-          roofQuest:room?null:roofQuest,roofRun:room?null:(expedition||WS).roofRun,jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
+          turn:Number(!!WS.k.turnLeft)-Number(!!WS.k.turnRight),roofQuest:room?null:roofQuest,roofRun:room?null:(expedition||WS).roofRun,jump:room?room.z||0:expedition?0:WS.z||0, autoWalk:!!(destination||roadPlan), sprint:runControl.running, boat: !expedition&&BT.on, canPlay: kingdom3DBridge.canPlay() })
       };
     </script>
     <script src="assets/realm.js"></script>
