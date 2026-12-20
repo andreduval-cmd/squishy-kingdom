@@ -670,14 +670,14 @@ function render(d) {
   }else{
     // Keep the plush just below centre while leaving the route ahead visible.
     const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-    const range=(d.roofQuest?10:d.room?7.8:7.4)+1.65*rise;
+    const range=(d.roofQuest?11:d.room?8.65:8.55)+1.65*rise;
     const radius=range/zoom,tilt=pitch+(d.room?.09:0);
     const elevation=1.05+me.position.y*(.45+.55*rise);
     const x=px+(follow.x-px)*.14,z=pz+(follow.z-pz)*.14;
     chase.aspect=w/h;
     chase.fov+=((w<h?70:60)+(d.sprint&&d.moving&&!reduced?4:0)-chase.fov)*(1-Math.exp(-viewDt*6));
     chase.position.set(x+sin*radius*Math.cos(tilt),elevation+radius*Math.sin(tilt),z+cos*radius*Math.cos(tilt));
-    const ahead=(d.room?1.1:1.9)/zoom;
+    const ahead=(d.room?1.35:2.4)/zoom;
     chase.lookAt(x-sin*ahead,elevation+(d.roofQuest?1.5*(1-rise):0)-rise,z-cos*ahead);
   }
   if(d.room){

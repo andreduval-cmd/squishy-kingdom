@@ -7,7 +7,7 @@ export class FollowLook {
   constructor(){this.reset()}
   reset(first=false){
     this.yaw=this.goal=0;
-    this.pitch=this.tilt=first?.31:.6;
+    this.pitch=this.tilt=first?.31:.67;
     this.manual=0;
     this.anchor=null;
     this.trailing=false;

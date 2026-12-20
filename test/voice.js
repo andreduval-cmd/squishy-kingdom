@@ -1,0 +1,64 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createGameServer} from '../server/index.js';
+import {mkdir} from 'node:fs/promises';
+await mkdir('test-results',{recursive:true});
+const game=createGameServer();
+await new Promise(resolve=>game.server.listen(0,'127.0.0.1',resolve));
+const base=process.env.TEST_BASE_URL||'http://127.0.0.1:'+game.server.address().port;
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,args:[
+  '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader','--use-angle=swiftshader'
+]});
+const errors=[];
+async function player(name,code){
+  const c=await browser.newContext({viewport:{width:844,height:390}});
+  const p=await c.newPage();
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(30000);
+  await p.addInitScript(()=>localStorage.sqTut='1');
+  await p.goto(base);
+  await p.evaluate(({name,code})=>{
+    looked=1;ld=dayN();hg=HD?.key||0;showSrv();$('online-name').value=name;
+    enter('priv',code);clearTimeout(daily);closeModal();
+  },{name,code});
+  await p.waitForFunction(()=>ONLINE.connected&&ONLINE.code);
+  await p.click('#voice-open');
+  await p.click('#voice-join');
+  await p.waitForFunction(()=>ONLINE.voice.joined);
+  assert.equal(await p.evaluate(()=>!!ONLINE.voice.stream),false);
+  return p;
+}
+try{
+  const a=await player('Poppy');
+  const b=await player('Mint',await a.evaluate(()=>ONLINE.code));
+  await b.waitForFunction(()=>ONLINE.voice.peers.size===1);
+  await b.evaluate(()=>{
+    const v=ONLINE.voice;
+    const meter=v.context.createAnalyser();
+    [...v.peers.values()][0].gain.connect(meter);
+    window.level=()=>{const values=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(values);return Math.max(...values)};
+  });
+  await a.click('#voice-mic');
+  await a.waitForFunction(()=>ONLINE.voice.stream?.active);
+  await b.waitForFunction(()=>level()>.01);
+  await b.screenshot({path:'test-results/voice.png'});
+  await b.getByRole('button',{name:'Mute Poppy',exact:true}).click();
+  await b.waitForTimeout(600);
+  assert.equal(await b.evaluate(()=>level()),0);
+  await b.getByRole('button',{name:'Unmute Poppy'}).click();
+  await b.waitForFunction(()=>level()>.01);
+  await a.evaluate(()=>window.track=ONLINE.voice.stream.getTracks()[0]);
+  await a.click('#voice-mic');
+  assert.equal(await a.evaluate(()=>track.readyState),'ended');
+  await b.waitForFunction(()=>![...ONLINE.voice.peers.values()][0].mic);
+  await b.click('#voice-mic');
+  await b.waitForFunction(()=>ONLINE.voice.stream?.active);
+  await a.waitForFunction(()=>[...ONLINE.voice.peers.values()][0].next>0);
+  await b.evaluate(()=>{window.track=ONLINE.voice.stream.getTracks()[0];ONLINE.disconnect()});
+  assert.equal(await b.evaluate(()=>track.readyState),'ended');
+  await a.waitForFunction(()=>!ONLINE.voice.peers.size);
+  await a.click('#voice-leave');
+  assert.equal(await a.evaluate(()=>ONLINE.voice.context),null);
+  assert.deepEqual(errors,[]);
+  console.log('Two-way audio, listen-only, local mute, mic release, disconnect and leave passed');
+}finally{await browser.close();await game.close()}

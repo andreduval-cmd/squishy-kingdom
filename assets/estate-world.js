@@ -6,7 +6,7 @@ function estateLayout(){
 function enterEstateWorld(code=null){
  if(estateWorldSession)return;
  if(!code)estateStarter();
- closeModal();estatePreview?.destroy();estatePreview=null;window.kingdomVisitActive=true;busy=true;WS.k={};roadPlan=destination=null;
+ closeModal();estatePreview?.destroy();estatePreview=null;ONLINE.voice.leave();window.kingdomVisitActive=true;busy=true;WS.k={};roadPlan=destination=null;
  const owner=!code,keys={},overlay=document.createElement('section');overlay.className='estate-world';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',owner?'Your walkable kingdom':'Visiting a friend’s kingdom');
  overlay.innerHTML='<canvas aria-label="Walkable 3D kingdom"></canvas><header><b></b><button data-invite>Invite friends</button><button data-exit>Leave kingdom</button></header><aside><label>Building <select data-slot></select></label><label>Type <select data-kind><option value="1">Cottage</option><option value="2">Garden</option><option value="3">Workshop</option><option value="4">Crystal tower</option></select></label><button data-place>Place / move building</button><button data-upgrade>Upgrade selected</button><button data-bank>Unload backpack</button><small data-stock></small></aside><p class="estate-world-status" role="status"></p><div class="estate-world-pad"></div>';
  const app=document.getElementById('app'),wasInert=app.inert;app.inert=true;document.body.append(overlay);overlay.querySelector('b').textContent=owner?'My kingdom':'Friend’s kingdom';overlay.querySelector('aside').hidden=!owner;overlay.querySelector('[data-invite]').hidden=!owner;

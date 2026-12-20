@@ -62,7 +62,7 @@ export function createEstateWorld(T,canvas,helpers,options){
   }else{
     const rise=roofs.active?Math.min(1,lift/4):0;
     look.update(viewDt,input.turn,speed>.05?me.userData.body.rotation.y+Math.PI:null,reduced);
-    const distance=8.4+rise*1.6,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
+    const distance=9.55+rise*1.6,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
     camera.position.set(pos.x+Math.sin(look.yaw)*back,up+distance*Math.sin(look.pitch),pos.z+Math.cos(look.yaw)*back);
     camera.lookAt(pos.x-Math.sin(look.yaw)*1.8,up-rise,pos.z-Math.cos(look.yaw)*1.8);
   }

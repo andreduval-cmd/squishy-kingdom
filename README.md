@@ -4,6 +4,12 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 Enter a shop or city venue to explore three connected areas in a full-screen view. Walk between them or tap the room names. The main hall keeps the building’s original activity. In Crystal Hunt, collect four glowing gems in sequence for 25 coins and two crystals. In Spring Steps, jump and land on the three gold drums in order for 25 coins, six timber and four fabric. Each side room awards its prize once per visit. Materials go into your cargo. Choose Exit to return outside.
 
+### Friends voice chat
+
+Choose Play with friends, create or join a Friends room, then open Voice and select Join muted. Up to eight participants can listen or speak. Turn on mic requests microphone permission. Mute mic releases the microphone. Mute beside a name silences that person only for you. Closing the panel keeps voice active. Leave voice, disconnecting, hiding the page, leaving the world tab or entering a separate kingdom visit ends the session. Rejoin manually to resume. Public and solo games have no voice channel.
+
+Anyone with the room invite can join and listen. The game server relays live audio over the room WebSocket without recording it. The relay can access audio, so this is not end-to-end encrypted. Use HTTPS or localhost and a browser with Web Audio and AudioWorklet. Each active microphone sends 16 kHz mono PCM16 in 40 ms frames, about 32 KB/s per listener before overhead. Run `npm run test:voice` to exercise two browser clients with simulated audio devices.
+
 **Play:** [Squishy Kingdom on Railway](https://squishy-kingdom-production.up.railway.app)
 
 ## One world and one character

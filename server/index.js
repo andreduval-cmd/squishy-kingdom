@@ -13,7 +13,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -69,11 +69,44 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   });
   const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 65536) ws.send(JSON.stringify(data)); };
   const broadcast = (room, data) => { for (const ws of room.players) send(ws, data); };
+  // Audio is opt-in and restricted to invite rooms. The server assigns the
+  // sender ID and only forwards live frames to current channel members.
+  function roster(room) {
+    const members=[...room.players].filter(p=>p.voice).map(p=>({id:p.id,name:p.player.name,mic:p.mic}));
+    for(const p of room.players)if(p.voice)send(p,{type:'voice',members});
+  }
+  function voiceControl(ws,msg){
+    const room=ws.room;
+    if(!room||room.public)return;
+    if(msg.action==='join'&&!ws.voice){
+      if([...room.players].filter(p=>p.voice).length>=8){
+        send(ws,{type:'voice',error:'Voice chat is full. Try again when a spot opens.'});return;
+      }
+      ws.voice=true;ws.mic=false;
+    }else if(msg.action==='leave'&&ws.voice){
+      ws.voice=ws.mic=false;
+    }else if(msg.action==='mic'&&ws.voice&&typeof msg.on==='boolean'&&ws.mic!==msg.on){
+      ws.mic=msg.on;
+    }else return;
+    roster(room);
+  }
+  function voiceFrame(ws,raw,now){
+    if(!ws.room||ws.room.public||!ws.voice||!ws.mic||raw.length!==1280)return;
+    // 640 mono PCM16 samples per 40 ms. Drop late audio before it can
+    // queue behind game traffic. Allow a short burst for network jitter.
+    if(now-(ws.voiceWindow||0)>=1000){ws.voiceWindow=now;ws.frames=0}
+    if(++ws.frames>30)return;
+    const packet=Buffer.concat([Buffer.from(ws.id),raw]);
+    for(const peer of ws.room.players){
+      if(peer!==ws&&peer.voice&&peer.readyState===WebSocket.OPEN&&peer.bufferedAmount<16384)peer.send(packet);
+    }
+  }
   function leave(ws) {
     const room = ws.room;
     if (!room) return;
     leaveRoof(room,ws.id);
     room.players.delete(ws); room.emptySince = Date.now(); ws.room = null;
+    if(ws.voice)roster(room);
     broadcast(room, { type: 'left', id: ws.id, name: ws.player.name });
   }
   wss.on('connection', (ws, req) => {
@@ -86,9 +119,15 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
     ws.on('message', (raw, binary) => {
       const now = Date.now();
       if (now - ws.windowStart >= 1000) { ws.messages = 0; ws.windowStart = now; }
+      if(binary){
+        if(now-(ws.binaryWindow||0)>=1000){ws.binaryWindow=now;ws.binaryCount=0}
+        if(++ws.binaryCount>50)return ws.close(1008,'Too many audio frames');
+        return voiceFrame(ws,raw,now);
+      }
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
-      try { if (binary) throw Error(); msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
+      try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
+      if(msg.type==='voice')return voiceControl(ws,msg);
       if (msg.type === 'join') {
         if (ws.room) { send(ws, { type: 'error', message: 'Already joined' }); return; }
         let room;

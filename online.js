@@ -9,6 +9,7 @@ class SquishyOnline {
     this.panel.innerHTML = `<div class="online-heading"><b id="online-status" role="status">Connecting…</b><button type="button" id="online-invite" hidden>Copy invite</button><button type="button" id="online-toggle" aria-expanded="true" aria-controls="online-body">Hide chat</button></div>
       <div id="online-body"><p class="online-note">Live players · keep personal details private. Collections stay on this device.</p><div id="online-log" role="log" aria-label="Room chat" aria-live="polite"></div><form id="online-form"><input id="online-message" aria-label="Message to room" placeholder="Say hello…" maxlength="160" autocomplete="off" disabled><button disabled>Send</button></form></div>`;
     document.getElementById('world').append(this.panel);
+    this.voice = new SquishyVoice(this);
     this.log = this.panel.querySelector('#online-log');
     this.form = this.panel.querySelector('form'); this.input = this.form.querySelector('input');
     this.quick=document.createElement('select');this.quick.setAttribute('aria-label','Choose a message');
@@ -42,6 +43,7 @@ class SquishyOnline {
     this.socket.send(JSON.stringify(data)); return true;
   }
   disconnect() {
+    this.voice.available(false);
     this.onRoof?.(null);this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
     this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
@@ -60,11 +62,15 @@ class SquishyOnline {
     const current = () => this.generation === generation && this.socket === ws;
     this.joinTimer = setTimeout(() => { if (current() && !this.connected) ws.close(); }, 8000);
     ws.onopen = () => { if (current()) this.send({ type: 'join', ...this.selection }); };
+    ws.binaryType="arraybuffer";
     ws.onmessage = e => {
       if (!current()) return;
+      if(e.data instanceof ArrayBuffer)return this.voice.receive(e.data);
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
+      if(msg.type==='voice')return this.voice.roster(msg);
       if (msg.type === 'joined') {
         clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
+        this.voice.available(!!this.code);
         if (this.code) this.selection = { ...this.selection, mode: 'private', code: this.code };
         this.panel.querySelector('#online-invite').hidden = !this.code;
         this.setStatus(msg.public ? 'Public room · connected' : `Friends room · ${this.code}`);
@@ -91,6 +97,7 @@ class SquishyOnline {
     ws.onerror = () => {};
     ws.onclose = () => {
       if (!current()) return;
+      this.voice.available(false);
       clearTimeout(this.joinTimer); this.onRoof?.(null); this.enable(false); this.players([]);
       this.panel.querySelector('#online-invite').hidden = true;
       if (failed) return;

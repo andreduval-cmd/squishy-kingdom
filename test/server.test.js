@@ -11,12 +11,14 @@ async function fixture(t) {
   async function client() {
     const ws = new WebSocket(base.replace('http', 'ws') + '/multiplayer');
     const messages = []; const waiters = [];
-    ws.on('message', data => {
+    const audio=[];
+    ws.on('message', (data,binary) => {
+      if(binary){audio.push(data);return}
       const msg = JSON.parse(data); messages.push(msg);
       for (const waiter of [...waiters]) if (waiter.predicate(msg)) { clearTimeout(waiter.timer); waiters.splice(waiters.indexOf(waiter), 1); waiter.resolve(msg); }
     });
     await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
-    return { ws, messages, send: msg => ws.send(JSON.stringify(msg)), next: predicate => new Promise((resolve, reject) => {
+    return { ws, messages, audio, send: msg => ws.send(JSON.stringify(msg)), next: predicate => new Promise((resolve, reject) => {
       const waiter = { predicate, resolve }; waiter.timer = setTimeout(() => { waiters.splice(waiters.indexOf(waiter), 1); reject(Error('Message timeout')); }, 3000); waiters.push(waiter);
     }) };
   }
@@ -157,4 +159,38 @@ test('southern bridges and cities share coordinates and lanterns with friends',a
     }
   }
   assert.equal(lanterns,8191);
+});
+
+
+test('voice needs a private room, opt-in on both ends and a live microphone',async t=>{
+  const {client}=await fixture(t);
+  async function join(mode,code){
+    const p=await client();
+    const ready=p.next(m=>m.type==='joined');
+    p.send({type:'join',mode,code});
+    Object.assign(p,await ready);
+    return p;
+  }
+  const a=await join('create'),b=await join('private',a.code),silent=await join('private',a.code);
+  const other=await join('create'),pub=await join('public'),pub2=await join('public');
+  const frame=Buffer.alloc(1280,37);
+  const voice=(p,action,on)=>p.send({type:'voice',action,on});
+  for(const p of [b,other,pub,pub2])voice(p,'join');
+  await b.next(m=>m.type==='voice'&&m.members.length===1);
+  voice(pub,'mic',true);pub.ws.send(frame);
+  a.ws.send(frame);
+  voice(a,'join');a.ws.send(frame);
+  voice(a,'mic',true);a.ws.send(Buffer.alloc(64));a.ws.send(frame);
+  voice(a,'mic',false);a.ws.send(frame);
+  voice(a,'leave');
+  await b.next(m=>m.type==='voice'&&m.members.length===1);
+  a.ws.send(frame);
+  const done=b.next(m=>m.type==='chat');
+  a.send({type:'chat',text:'done'});
+  await done;
+  assert.equal(b.audio.length,1);
+  assert.equal(b.audio[0].subarray(0,36).toString(),a.id);
+  assert.deepEqual(b.audio[0].subarray(36),frame);
+  for(const p of [a,other,silent,pub,pub2])assert.equal(p.audio.length,0);
+  for(const p of [pub,pub2,silent])assert.ok(!p.messages.some(m=>m.type==='voice'));
 });

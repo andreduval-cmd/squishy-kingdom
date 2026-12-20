@@ -498,3 +498,23 @@ button:active:not(:disabled) { transform: translateY(2px); }
  #app #world.indoors :is(#world3d-controls,#wpad,.run-actions){translate:0 -54px}
  #app #world.indoors #playMenu{top:96px}
 }
+
+#voice [hidden],#voice[hidden]{display:none!important}
+#voice{position:absolute;inset:0;z-index:10;pointer-events:none;font:500 14px Fredoka,sans-serif;color:#fffaf0}
+#voice button,#voice-panel{pointer-events:auto}
+#voice button{cursor:pointer;font:600 14px Fredoka,sans-serif;color:#513660;border:none;padding:8px 12px;background:#fff4e8;border-radius:19px;min-height:38px}
+#voice #voice-open{position:absolute;top:116px;left:max(10px,env(safe-area-inset-left));background:#49315ce8;color:white;border:1px solid #fff9;box-shadow:0 3px 8px #36164d30}
+#voice #voice-open::before,#voice-list span::before{content:"";display:inline-block;vertical-align:middle;width:8px;height:8px;background:#ffd579;border-radius:50%;margin-right:6px}
+#voice #voice-open.live,#voice #voice-join,#voice #voice-mic{background:#97f4ce;color:#244f48}
+#voice #voice-open.live::before{background:#237864}
+#voice-panel{position:absolute;box-sizing:border-box;left:max(8px,env(safe-area-inset-left));top:8px;max-height:calc(100% - 16px);width:min(290px,95%);overflow:auto;background:#412955fa;padding:12px 16px 16px;border:1px solid #fff9;border-radius:22px;box-shadow:0 8px 20px #28163444}
+#voice-panel header,#voice-actions,#voice-list>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#voice-panel header{font-weight:600;font-size:18px}
+#voice-panel #voice-close{font-size:22px;line-height:1;background:#ffffff26;color:white}
+#voice-status{color:#ffdc8c}
+#voice-list>div{padding-top:9px;overflow-wrap:anywhere}
+#voice-list span::before{background:#ae98bf}
+#voice-list .speaking span::before{background:#8fffd3;box-shadow:0 0 7px #8fffd3}
+#world.indoors #voice-open{top:58px}
+@media(max-width:520px){#world.indoors #voice-open{top:142px}}
+@media(orientation:landscape) and (max-height:600px){#voice #voice-open{top:58px;left:calc(max(10px,env(safe-area-inset-left)) + 100px)}#world.indoors #voice-open{left:max(10px,env(safe-area-inset-left))}}
