@@ -22,6 +22,7 @@ async function player(name,code){
     enter('priv',code);clearTimeout(daily);closeModal();
   },{name,code});
   await p.waitForFunction(()=>ONLINE.connected&&ONLINE.code);
+  await p.evaluate(()=>visitHouse(2));
   await p.click('#voice-open');
   if(!code)await p.screenshot({path:'test-results/voice-options.png'});
   await p.click('#voice-join');
@@ -48,13 +49,13 @@ try{
   assert.equal(await b.evaluate(()=>level()),0);
   await b.getByRole('button',{name:'Unmute Poppy'}).click();
   await b.waitForFunction(()=>level()>.01);
-  await a.evaluate(()=>{window.track=ONLINE.voice.stream.getTracks()[0];WS.p.x=590});
+  await a.evaluate(()=>{window.track=ONLINE.voice.stream.getTracks()[0];room.p.x=590});
   await b.waitForFunction(()=>{const g=[...ONLINE.voice.peers.values()][0]?.gain.gain.value;return g>.42&&g<.55});
-  await a.evaluate(()=>WS.p.x=750);
+  await a.evaluate(()=>room.p.x=750);
   await b.waitForFunction(()=>ONLINE.voice.peers.size===0);
   await b.waitForTimeout(250);
   assert.equal(await b.evaluate(()=>level()),0);
-  await a.evaluate(()=>WS.p.x=400);
+  await a.evaluate(()=>room.p.x=400);
   await b.waitForFunction(()=>[...ONLINE.voice.peers.values()][0]?.level===1);
   await a.click('#voice-mic');
   assert.equal(await a.evaluate(()=>track.readyState),'ended');
@@ -74,7 +75,7 @@ try{
   await b.click('#voice-form button');
   await b.waitForFunction(()=>ONLINE.voice.joined&&ONLINE.voice.peers.size===1);
   assert.equal(await b.evaluate(()=>!!ONLINE.voice.stream),false);
-  await a.evaluate(()=>visitHouse(2));
+  await a.evaluate(()=>leaveHouse());
   await b.click('#voice-mic');
   await a.waitForFunction(()=>[...ONLINE.voice.peers.values()][0]?.level===1);
   await b.evaluate(()=>{
