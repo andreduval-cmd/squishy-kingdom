@@ -1,3 +1,4 @@
+import {racer} from './standings.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {randomBytes,randomUUID} from 'node:crypto';
 export function validKingdom(v){
@@ -17,7 +18,7 @@ export function kingdomVisits(server){
   wss.handleUpgrade(req,socket,head,w=>wss.emit('connection',w,req));
  });
  wss.on('connection',(ws,req)=>{
-  ws.ip=req.socket.remoteAddress;ws.born=Date.now();ws.alive=true;ws.count=0;ws.window=Date.now();ws.on('error',()=>{});ws.on('pong',()=>ws.alive=true);
+  ws.racer=racer(req);ws.ip=req.socket.remoteAddress;ws.born=Date.now();ws.alive=true;ws.count=0;ws.window=Date.now();ws.on('error',()=>{});ws.on('pong',()=>ws.alive=true);
   ws.on('message',raw=>{let m;try{m=JSON.parse(raw);}catch{return;}if(!m||typeof m!=='object'||Array.isArray(m))return;const now=Date.now();if(now-ws.window>1000){ws.window=now;ws.count=0;}if(++ws.count>30){ws.close(1008,'Rate limit');return;}
    if(!ws.room){
     if(!['host','visit'].includes(m.type))return;

@@ -10,6 +10,7 @@ class SquishyOnline {
       <div id="online-body"><p class="online-note">Live players · keep personal details private. Collections stay on this device.</p><div id="online-log" role="log" aria-label="Room chat" aria-live="polite"></div><form id="online-form"><input id="online-message" aria-label="Message to room" placeholder="Say hello…" maxlength="160" autocomplete="off" disabled><button disabled>Send</button></form></div>`;
     document.getElementById('world').append(this.panel);
     this.voice = new SquishyVoice(this);
+    this.friends = new SquishyFriends(this);
     this.log = this.panel.querySelector('#online-log');
     this.form = this.panel.querySelector('form'); this.input = this.form.querySelector('input');
     this.quick=document.createElement('select');this.quick.setAttribute('aria-label','Choose a message');
@@ -43,7 +44,7 @@ class SquishyOnline {
     this.socket.send(JSON.stringify(data)); return true;
   }
   disconnect() {
-    this.voice.available(false);
+    this.voice.available(false);this.friends.reset();
     this.onRoof?.(null);this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
     this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
@@ -67,9 +68,21 @@ class SquishyOnline {
       if (!current()) return;
       if(e.data instanceof ArrayBuffer)return this.voice.receive(e.data);
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
-      if(msg.type==='voice')return this.voice.roster(msg);
+      if(msg.type==='social')return this.friends.update(msg);
+      if(msg.type==='socialNote')return this.friends.note(msg.text);
+      if(msg.type==='visitFriend')return this.friends.visit(msg.code);
+      if(msg.type==='voice'){
+        this.voice.roster(msg);
+        this.friends.voiceReady(msg);return;
+      }
       if (msg.type === 'joined') {
         clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
+        if(msg.switched){
+          this.log.replaceChildren();this.players([]);this.onRoof?.(null);
+          this.lanterns=0;this.parks={};this.input.value='';
+          setSrv(msg.public?'pub':'priv');
+          this.selection={mode:msg.public?'public':'private',code:msg.code,name:playerName};
+        }
         this.voice.available(true);
         if (this.code) this.selection = { ...this.selection, mode: 'private', code: this.code };
         this.panel.querySelector('#online-invite').hidden = !this.code;
@@ -97,7 +110,7 @@ class SquishyOnline {
     ws.onerror = () => {};
     ws.onclose = () => {
       if (!current()) return;
-      this.voice.available(false);
+      this.voice.available(false);this.friends.reset();
       clearTimeout(this.joinTimer); this.onRoof?.(null); this.enable(false); this.players([]);
       this.panel.querySelector('#online-invite').hidden = true;
       if (failed) return;

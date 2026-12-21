@@ -531,3 +531,35 @@ button:active:not(:disabled) { transform: translateY(2px); }
  #voice-panel p{margin:4px 0 7px}
  #voice-panel hr{margin:8px 0}
 }
+
+#friends-open{position:absolute;z-index:9;top:160px;left:max(10px,env(safe-area-inset-left));border-radius:24px;border:1px solid #fff9;background:#49315ce8;color:white;font:600 13px Fredoka,sans-serif;min-height:38px;padding:6px 13px;cursor:pointer;box-shadow:0 3px 8px #36164d30}
+#friends-open.pending{background:#ffdb79;color:#422950}
+#friends-panel{box-sizing:border-box;width:min(530px,96vw);max-height:90dvh;overscroll-behavior:contain;background:#fff9ef;color:#412856;font:500 15px Fredoka,sans-serif;border:2px solid #fff;border-radius:24px;padding:0 18px 16px;box-shadow:0 12px 40px #34134955}
+#friends-panel::backdrop{background:#29164077}
+#friends-panel header,#friends-panel article{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#friends-panel header{position:sticky;top:0;background:#fff9ef;justify-content:space-between;padding:14px 0 8px;font-size:23px}
+#friends-panel h3{font-size:16px;margin:12px 0 4px}
+#friends-panel article{padding:10px 0;border-bottom:1px solid #e7dbe4}
+#friends-panel article div{flex:1;min-width:105px;overflow-wrap:anywhere}
+#friends-panel small,#friends-panel footer{display:block;color:#735e7b;font-size:13px;margin-top:3px}
+#friends-panel footer{margin-top:16px}
+#friends-panel p{font-size:14px;margin:5px 0}
+#friends-panel [role=status]:not(:empty){background:#d0f6e6;border-radius:12px;padding:9px}
+#friends-panel button{font:600 13px Fredoka,sans-serif;border:0;min-height:38px;border-radius:16px;padding:7px 11px;color:#523567;background:#eee1f3;cursor:pointer}
+#friends-panel header button{min-width:38px;font-size:20px}
+#friends-panel article button:first-of-type:not(:only-child),#friends-panel article button:only-child{color:white;background:#7643a9}
+#friends-panel .friend-online{color:#14694d}
+#friends-panel .friend-online::before{content:'● ';color:#229b74}
+#world.indoors #friends-open{top:102px}
+@media(orientation:landscape) and (max-height:600px){
+ #world #friends-open{top:101px;left:calc(max(10px,env(safe-area-inset-left)) + 100px)}
+ #world.indoors #friends-open{left:max(10px,env(safe-area-inset-left))}
+ .estate-world header button{font-size:12px;padding-inline:7px}
+}
+@media(max-width:520px){
+ #world.indoors #friends-open{top:186px}
+ .estate-world header{flex-wrap:wrap}
+}
+
+#voice #voice-friends{margin-top:6px}
+#friends-panel article small{line-height:1.3}

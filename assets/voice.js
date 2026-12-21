@@ -27,7 +27,8 @@ class SquishyVoice {
         </div>
         <div id="voice-party" hidden>
           <button id="voice-copy" title="Copy party code"></button>
-          <p>Send this code privately to friends in this game room.</p>
+          <button id="voice-friends">Invite friends</button>
+          <p>Invite a friend directly or share the code privately in this game room.</p>
         </div>
         <div id="voice-actions" hidden>
           <button id="voice-mic">Turn on mic</button>
@@ -39,6 +40,7 @@ class SquishyVoice {
     document.getElementById('wstage').append(this.root);
     const get=id=>this.root.querySelector('#voice-'+id);
     for(const key of ['open','panel','options','status','actions','list','mic','code','party','copy'])this[key]=get(key);
+    get('friends').onclick=()=>online.friends.open();
     get('join').onclick=()=>this.join('nearby');
     get('create').onclick=()=>this.join('create');
     get('form').onsubmit=e=>{e.preventDefault();this.join('party',this.code.value.trim())};

@@ -1,3 +1,4 @@
+import {social} from './social.js';
 import {standings,racer} from './standings.js';
 import {roofLobby,roofSample,roofClock,leaveRoof} from './roof-race.js';
 import {kingdomVisits} from './kingdom.js';
@@ -13,7 +14,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -69,6 +70,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   });
   const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 65536) ws.send(JSON.stringify(data)); };
   const broadcast = (room, data) => { for (const ws of room.players) send(ws, data); };
+  const contacts=social(process.env.ROOF_DB,send,visits);
   // Each socket is in at most one voice channel. Only party members
   // receive its invite code. Nearby voice uses the last game positions.
   function volume(a,b,now){
@@ -100,7 +102,24 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
     const error=message=>send(ws,{type:'voice',error:message});
     if(msg.action==='join'&&!ws.voice){
       const players=[...room.players];
-      if(msg.channel==='nearby')ws.voice='nearby';
+      if(msg.channel==='invite'){
+        const invite=contacts.take(ws,msg.code,'party');
+        if(!invite)return error('This invitation is no longer active.');
+        const destination=invite.host.room;
+        if([...destination.players].filter(p=>p.voice===invite.code).length>=8)return error('This party is full.');
+        if(destination!==room){
+          if(destination.players.size>=maxPlayers)return error('Your friend’s room is full.');
+          leaveRoof(room,ws.id);room.players.delete(ws);room.emptySince=Date.now();
+          broadcast(room,{type:'left',id:ws.id,name:ws.player.name});
+          ws.room=destination;destination.players.add(ws);
+          if(destination.public)ws.player.name='Jelly '+ws.id.slice(0,5);
+          ws.positionAt=0;
+          send(ws,{type:'joined',switched:true,id:ws.id,public:destination.public,code:destination.public?null:destination.id});
+          broadcast(destination,{type:'arrived',id:ws.id,name:ws.player.name});
+          contacts.roomChanged(room);contacts.roomChanged(destination);
+        }
+        ws.voice=invite.code;
+      }else if(msg.channel==='nearby')ws.voice='nearby';
       else if(msg.channel==='create'){
         do{ws.voice=randomBytes(5).toString('hex')}while(players.some(p=>p!==ws&&p.voice===ws.voice));
       }else if(msg.channel==='party'){
@@ -116,7 +135,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
     }else if(msg.action==='mic'&&ws.voice&&typeof msg.on==='boolean'&&ws.mic!==msg.on){
       ws.mic=msg.on;
     }else return;
-    roster(room);
+    roster(ws.room);
   }
   function voiceFrame(ws,raw,now){
     if(!ws.room||!ws.voice||!ws.mic||raw.length!==1280)return;
@@ -136,7 +155,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
     const room = ws.room;
     if (!room) return;
     leaveRoof(room,ws.id);
-    room.players.delete(ws); room.emptySince = Date.now(); ws.room = null;
+    room.players.delete(ws); contacts.presence(ws,false); room.emptySince = Date.now(); ws.room = null;
     if(ws.voice)roster(room);
     broadcast(room, { type: 'left', id: ws.id, name: ws.player.name });
   }
@@ -158,6 +177,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
       try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
+      if(msg.type==='social')return contacts.handle(ws,msg);
       if(msg.type==='voice')return voiceControl(ws,msg);
       if (msg.type === 'join') {
         if (ws.room) { send(ws, { type: 'error', message: 'Already joined' }); return; }
@@ -178,6 +198,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         ws.room = room; room.players.add(ws);
         send(ws, { type: 'joined', id: ws.id, code: room.public ? null : room.id, public: room.public });
         broadcast(room, { type: 'arrived', id: ws.id, name: ws.player.name });
+        contacts.presence(ws,true);
       } else if (msg.type === 'state' && ws.room) {
         if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return;
         ws.positionAt=now;
@@ -239,7 +260,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   }, 15000);
   return {
     server, rooms,
-    async close() { await visits.close(); clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); scores.close(); }
+    async close() { await visits.close(); clearInterval(tick); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); await new Promise(resolve => server.close(resolve)); contacts.close(); scores.close(); }
   };
 }
 
