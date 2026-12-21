@@ -9,27 +9,65 @@ class SquishyVoice {
     this.root.id='voice';this.root.hidden=true;
     this.root.innerHTML=`
       <button id="voice-open" aria-controls="voice-panel" aria-expanded="false">Voice</button>
-      <section id="voice-panel" aria-label="Friends voice chat" hidden>
-        <header>Friends voice <button id="voice-close" aria-label="Close voice controls">×</button></header>
-        <p id="voice-hint">Anyone in this invite room can join and listen. Only share invites with friends.</p>
+      <section id="voice-panel" aria-label="Voice chat" hidden>
+        <header>Voice chat <button id="voice-close" aria-label="Close voice controls">×</button></header>
         <p id="voice-status" role="status"></p>
-        <button id="voice-join">Join muted</button>
+        <div id="voice-options">
+          <strong>Game Voice</strong>
+          <p>Voices fade with distance. Nearby players can hear you, including strangers in public rooms.</p>
+          <button id="voice-join">Join nearby muted</button>
+          <hr>
+          <strong>Party Chat</strong>
+          <p>Talk at any distance in this game room. Share the party code only with friends. Everyone joins muted.</p>
+          <button id="voice-create">Start party</button>
+          <form id="voice-form">
+            <input id="voice-code" aria-label="Party code" maxlength="10" placeholder="Party code" autocomplete="off" spellcheck="false" required>
+            <button>Join party</button>
+          </form>
+        </div>
+        <div id="voice-party" hidden>
+          <button id="voice-copy" title="Copy party code"></button>
+          <p>Send this code privately to friends in this game room.</p>
+        </div>
         <div id="voice-actions" hidden>
           <button id="voice-mic">Turn on mic</button>
           <button id="voice-leave">Leave voice</button>
         </div>
         <div id="voice-list"></div>
+        <p id="voice-switch" hidden>Leave voice to switch channels.</p>
       </section>`;
     document.getElementById('wstage').append(this.root);
     const get=id=>this.root.querySelector('#voice-'+id);
-    for(const key of ['open','panel','hint','status','actions','list','mic'])this[key]=get(key);
-    this.joinButton=get('join');
+    for(const key of ['open','panel','options','status','actions','list','mic','code','party','copy'])this[key]=get(key);
+    get('join').onclick=()=>this.join('nearby');
+    get('create').onclick=()=>this.join('create');
+    get('form').onsubmit=e=>{e.preventDefault();this.join('party',this.code.value.trim())};
+    this.code.addEventListener('keydown',e=>e.stopPropagation());
+    this.copy.onclick=async()=>{
+      const code=this.partyCode;
+      try{
+        await navigator.clipboard.writeText(code);
+        if(code===this.partyCode)this.copy.textContent='Copied · '+code;
+      }catch{this.copy.textContent='Party code · '+code}
+    };
     this.open.onclick=()=>this.show(this.panel.hidden);
     get('close').onclick=()=>this.show(false);
-    this.joinButton.onclick=()=>this.join();
     this.mic.onclick=()=>this.stream?this.mute():this.startMic();
     get('leave').onclick=()=>this.leave();
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.leave()});
+    document.addEventListener('visibilitychange',()=>{
+      if(!this.partyCode){
+        if(document.hidden)this.leave();
+        return;
+      }
+      // Keep the code alive while the host switches apps to share it.
+      // Returning to the game never restarts microphone capture.
+      if(document.hidden){
+        this.mute();
+        this.context.suspend().catch(()=>{});
+      }else{
+        this.context.resume().catch(()=>{});
+      }
+    });
     const world=document.getElementById('world');
     new MutationObserver(()=>{if(world.hidden)this.leave()}).observe(world,{attributes:true,attributeFilter:['hidden']});
   }
@@ -42,15 +80,15 @@ class SquishyVoice {
     this.root.hidden=!on;
   }
   signal(action,on){return this.online.send({type:'voice',action,on})}
-  async join(){
-    if(this.context||!this.online.code)return;
-    this.joinButton.disabled=true;
+  async join(channel,code){
+    if(this.context||!this.online.connected)return;
+    this.options.inert=true;
     this.status.textContent='Connecting…';
     try{
       const ctx=this.context=new AudioContext({latencyHint:'interactive'});
       await ctx.resume();
       if(this.context!==ctx)return;
-      if(!this.signal('join'))throw Error();
+      if(!this.online.send({type:'voice',action:'join',channel,code}))throw Error();
       this.timer=setTimeout(()=>this.leave('Could not join. Please retry.'),8000);
     }catch{this.leave('Audio unavailable. Try again in your browser.')}
   }
@@ -59,8 +97,11 @@ class SquishyVoice {
     if(msg.error)return this.leave(msg.error);
     clearTimeout(this.timer);
     this.joined=true;
-    this.hint.hidden=this.joinButton.hidden=true;
-    this.actions.hidden=false;
+    this.options.hidden=true;
+    this.partyCode=msg.code;
+    this.party.hidden=!msg.code;
+    if(msg.code)this.copy.textContent='Copy code · '+msg.code;
+    this.actions.hidden=this.root.querySelector('#voice-switch').hidden=false;
     this.list.replaceChildren();
     for(const [id,peer] of this.peers){
       if(!msg.members.some(m=>m.id===id)){
@@ -73,14 +114,19 @@ class SquishyVoice {
       if(!peer){
         const gain=this.context.createGain();
         gain.connect(this.context.destination);
-        peer={gain,next:0,muted:this.muted.has(member.id)};this.peers.set(member.id,peer);
+        gain.gain.value=0;
+        peer={gain,next:0,level:0,muted:this.muted.has(member.id)};this.peers.set(member.id,peer);
       }
       peer.mic=member.mic;
       const row=document.createElement('div'),name=document.createElement('span'),toggle=document.createElement('button');
       peer.row=row;
       name.textContent=member.name+(member.mic?'':' · mic off');
       const refresh=()=>{
-        peer.gain.gain.value=peer.muted?0:1;
+        if(peer.muted){
+          peer.gain.gain.cancelScheduledValues(0);
+          peer.gain.gain.value=peer.level=0;
+          peer.row.classList.remove('speaking');
+        }
         toggle.textContent=peer.muted?'Unmute':'Mute';
         toggle.setAttribute('aria-label',toggle.textContent+' '+member.name);
       };
@@ -95,13 +141,14 @@ class SquishyVoice {
     this.refresh();
   }
   refresh(){
-    this.open.textContent=!this.joined?'Voice':this.stream?'Mic on':'Muted';
+    const mode=this.partyCode?'Party':'Nearby';
+    this.open.textContent=!this.joined?'Voice':mode+(this.stream?' · Live':' · Muted');
     this.open.classList.toggle('live',!!this.stream);
     this.mic.textContent=this.stream?'Mute mic':'Turn on mic';
-    this.status.textContent=this.joined?(this.peers.size+1)+' in voice · '+(this.stream?'Mic on':'Mic off'):'';
+    this.status.textContent=this.joined?(this.partyCode?'Party Chat · '+(this.peers.size+1)+'/8':'Game Voice · '+this.peers.size+' nearby')+' · '+(this.stream?'Mic on':'Mic off'):'';
   }
   async startMic(){
-    if(!this.joined||this.stream)return;
+    if(document.hidden||!this.joined||this.stream)return;
     const epoch=++this.epoch,ctx=this.context;
     this.mic.disabled=true;
     this.status.textContent='Waiting for microphone permission…';
@@ -146,16 +193,23 @@ class SquishyVoice {
     }
     this.context=null;this.loaded=this.joined=false;
     this.peers.clear();this.list.replaceChildren();
-    this.joinButton.disabled=this.hint.hidden=this.joinButton.hidden=false;
-    this.actions.hidden=true;
+    this.options.inert=this.options.hidden=false;
+    this.partyCode=null;this.code.value='';
+    this.party.hidden=true;
+    this.actions.hidden=this.root.querySelector('#voice-switch').hidden=true;
     this.refresh();this.status.textContent=message;
   }
   receive(data){
-    if(!this.joined||data.byteLength!==1316)return;
+    if(document.hidden||!this.joined||data.byteLength!==1318)return;
     const peer=this.peers.get(this.decoder.decode(new Uint8Array(data,0,36)));
     const ctx=this.context;
     if(!peer?.mic||peer.muted||ctx.state!=='running'||peer.next>ctx.currentTime+.25)return;
-    const pcm=new Int16Array(data,36),buffer=ctx.createBuffer(1,640,16000),out=buffer.getChannelData(0);
+    const level=new DataView(data).getUint16(36,true)/65535;
+    if(level!==peer.level){
+      peer.gain.gain.setTargetAtTime(level,ctx.currentTime,.045);
+      peer.level=level;
+    }
+    const pcm=new Int16Array(data,38),buffer=ctx.createBuffer(1,640,16000),out=buffer.getChannelData(0);
     let peak=0;
     for(let i=0;i<pcm.length;i++){out[i]=pcm[i]/32768;peak=Math.max(peak,Math.abs(out[i]))}
     if(peak>.025){

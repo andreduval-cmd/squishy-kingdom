@@ -70,7 +70,7 @@ class SquishyOnline {
       if(msg.type==='voice')return this.voice.roster(msg);
       if (msg.type === 'joined') {
         clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
-        this.voice.available(!!this.code);
+        this.voice.available(true);
         if (this.code) this.selection = { ...this.selection, mode: 'private', code: this.code };
         this.panel.querySelector('#online-invite').hidden = !this.code;
         this.setStatus(msg.public ? 'Public room · connected' : `Friends room · ${this.code}`);

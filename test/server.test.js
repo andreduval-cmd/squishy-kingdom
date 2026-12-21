@@ -162,35 +162,71 @@ test('southern bridges and cities share coordinates and lanterns with friends',a
 });
 
 
-test('voice needs a private room, opt-in on both ends and a live microphone',async t=>{
+test('nearby audio falls off with distance and stays in the same scene and room',async t=>{
   const {client}=await fixture(t);
-  async function join(mode,code){
+  async function player(mode='public'){
     const p=await client();
     const ready=p.next(m=>m.type==='joined');
-    p.send({type:'join',mode,code});
+    p.send({type:'join',mode});
     Object.assign(p,await ready);
     return p;
   }
-  const a=await join('create'),b=await join('private',a.code),silent=await join('private',a.code);
-  const other=await join('create'),pub=await join('public'),pub2=await join('public');
+  const a=await player(),b=await player(),silent=await player(),other=await player('create');
   const frame=Buffer.alloc(1280,37);
-  const voice=(p,action,on)=>p.send({type:'voice',action,on});
-  for(const p of [b,other,pub,pub2])voice(p,'join');
-  await b.next(m=>m.type==='voice'&&m.members.length===1);
-  voice(pub,'mic',true);pub.ws.send(frame);
-  a.ws.send(frame);
+  const voice=(p,action,on)=>p.send({type:'voice',channel:'nearby',action,on});
+  const move=(p,x,scene='world')=>p.send({type:'state',x,y:500,scene});
+  for(const p of [b,silent,other]){
+    move(p,400);
+    if(p===silent)continue;
+    const joined=p.next(m=>m.type==='voice');
+    voice(p,'join');await joined;
+  }
+  move(a,400);a.ws.send(frame);
   voice(a,'join');a.ws.send(frame);
   voice(a,'mic',true);a.ws.send(Buffer.alloc(64));a.ws.send(frame);
-  voice(a,'mic',false);a.ws.send(frame);
-  voice(a,'leave');
-  await b.next(m=>m.type==='voice'&&m.members.length===1);
-  a.ws.send(frame);
-  const done=b.next(m=>m.type==='chat');
-  a.send({type:'chat',text:'done'});
-  await done;
-  assert.equal(b.audio.length,1);
+  move(a,590);a.ws.send(frame);
+  move(a,700);a.ws.send(frame);
+  move(a,400,'house1');a.ws.send(frame);
+  move(a,400);voice(a,'mic',false);a.ws.send(frame);
+  const done=b.next(m=>m.type==='voice'&&m.members.length===1);
+  voice(a,'leave');a.ws.send(frame);await done;
+  assert.equal(b.audio.length,2);
   assert.equal(b.audio[0].subarray(0,36).toString(),a.id);
-  assert.deepEqual(b.audio[0].subarray(36),frame);
-  for(const p of [a,other,silent,pub,pub2])assert.equal(p.audio.length,0);
-  for(const p of [pub,pub2,silent])assert.ok(!p.messages.some(m=>m.type==='voice'));
+  assert.equal(b.audio[0].readUInt16LE(36),65535);
+  assert.ok(Math.abs(b.audio[1].readUInt16LE(36)/65535-.5)<.03);
+  assert.deepEqual(b.audio[0].subarray(38),frame);
+  for(const p of [a,other,silent])assert.equal(p.audio.length,0);
+  assert.ok(!silent.messages.some(m=>m.type==='voice'));
+});
+
+test('party codes isolate audio across channels, travel and separate game rooms',async t=>{
+  const {client}=await fixture(t);
+  async function player(code){
+    const p=await client(),ready=p.next(m=>m.type==='joined');
+    p.send({type:'join',mode:code?'private':'create',code});
+    Object.assign(p,await ready);return p;
+  }
+  const a=await player(),b=await player(a.code),c=await player(a.code),d=await player();
+  async function join(p,channel,code){
+    const done=p.next(m=>m.type==='voice');
+    p.send({type:'voice',action:'join',channel,code});return done;
+  }
+  const {code}=await join(a,'create');
+  assert.match(code,/^[a-f0-9]{10}$/);
+  assert.ok((await join(d,'party',code)).error);
+  assert.ok((await join(c,'party','bad')).error);
+  assert.equal((await join(c,'nearby')).code,null);
+  assert.equal((await join(b,'party',code)).members.length,2);
+  a.send({type:'state',x:750,y:420,scene:'house2'});
+  b.send({type:'state',x:30,y:90,scene:'world'});
+  a.send({type:'voice',action:'mic',on:true});
+  a.ws.send(Buffer.alloc(1280,1));
+  const done=b.next(m=>m.type==='voice'&&m.members.length===1);
+  a.send({type:'voice',action:'leave'});await done;
+  assert.equal(b.audio.length,1);
+  assert.equal(b.audio[0].readUInt16LE(36),65535);
+  assert.equal(c.audio.length+d.audio.length,0);
+  assert.ok(!c.messages.some(m=>m.code===code));
+  b.send({type:'voice',action:'leave'});
+  assert.ok((await join(b,'party',code)).error);
 });

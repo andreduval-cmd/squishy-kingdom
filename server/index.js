@@ -69,36 +69,67 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
   });
   const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 65536) ws.send(JSON.stringify(data)); };
   const broadcast = (room, data) => { for (const ws of room.players) send(ws, data); };
-  // Audio is opt-in and restricted to invite rooms. The server assigns the
-  // sender ID and only forwards live frames to current channel members.
-  function roster(room) {
-    const members=[...room.players].filter(p=>p.voice).map(p=>({id:p.id,name:p.player.name,mic:p.mic}));
-    for(const p of room.players)if(p.voice)send(p,{type:'voice',members});
+  // Each socket is in at most one voice channel. Only party members
+  // receive its invite code. Nearby voice uses the last game positions.
+  function volume(a,b,now){
+    if(!a.voice||a.voice!==b.voice)return 0;
+    if(a.voice!=='nearby')return 1;
+    const p=a.player,q=b.player;
+    if(!a.positionAt||!b.positionAt||now-a.positionAt>2000||now-b.positionAt>2000||
+       p.scene==='inside'||p.scene!==q.scene||p.zone!==q.zone)return 0;
+    const distance=Math.hypot(p.x-q.x,p.y-q.y,(p.lift||0)-(q.lift||0));
+    // Full volume through 3 world units, smooth falloff to zero at 12.
+    const t=Math.max(0,Math.min(1,(300-distance)/225));
+    return t*t*(3-2*t);
+  }
+  function roster(room,now=Date.now()){
+    const active=[...room.players].filter(p=>p.voice);
+    for(const ws of active){
+      const members=active.filter(p=>p===ws||volume(ws,p,now)>0)
+        .map(p=>({id:p.id,name:p.player.name,mic:p.mic}));
+      const code=ws.voice==='nearby'?null:ws.voice;
+      const packet=JSON.stringify({type:'voice',code,members});
+      if(ws.lastRoster!==packet&&ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536){
+        ws.send(packet);ws.lastRoster=packet;
+      }
+    }
   }
   function voiceControl(ws,msg){
     const room=ws.room;
-    if(!room||room.public)return;
+    if(!room)return;
+    const error=message=>send(ws,{type:'voice',error:message});
     if(msg.action==='join'&&!ws.voice){
-      if([...room.players].filter(p=>p.voice).length>=8){
-        send(ws,{type:'voice',error:'Voice chat is full. Try again when a spot opens.'});return;
-      }
-      ws.voice=true;ws.mic=false;
+      const players=[...room.players];
+      if(msg.channel==='nearby')ws.voice='nearby';
+      else if(msg.channel==='create'){
+        do{ws.voice=randomBytes(5).toString('hex')}while(players.some(p=>p!==ws&&p.voice===ws.voice));
+      }else if(msg.channel==='party'){
+        const code=typeof msg.code==='string'?msg.code.trim().toLowerCase():'';
+        const party=players.filter(p=>p.voice===code);
+        if(!/^[a-f0-9]{10}$/.test(code)||!party.length)return error('Check the party code and join the same game room.');
+        if(party.length>=8)return error('This party is full.');
+        ws.voice=code;
+      }else return error('Refresh the game to choose a voice channel.');
+      ws.lastRoster=null;ws.mic=false;
     }else if(msg.action==='leave'&&ws.voice){
-      ws.voice=ws.mic=false;
+      ws.voice=null;ws.mic=false;ws.lastRoster=null;
     }else if(msg.action==='mic'&&ws.voice&&typeof msg.on==='boolean'&&ws.mic!==msg.on){
       ws.mic=msg.on;
     }else return;
     roster(room);
   }
   function voiceFrame(ws,raw,now){
-    if(!ws.room||ws.room.public||!ws.voice||!ws.mic||raw.length!==1280)return;
-    // 640 mono PCM16 samples per 40 ms. Drop late audio before it can
-    // queue behind game traffic. Allow a short burst for network jitter.
+    if(!ws.room||!ws.voice||!ws.mic||raw.length!==1280)return;
     if(now-(ws.voiceWindow||0)>=1000){ws.voiceWindow=now;ws.frames=0}
     if(++ws.frames>30)return;
-    const packet=Buffer.concat([Buffer.from(ws.id),raw]);
+    // UUID, little-endian gain, then 40 ms of 16 kHz mono PCM16.
     for(const peer of ws.room.players){
-      if(peer!==ws&&peer.voice&&peer.readyState===WebSocket.OPEN&&peer.bufferedAmount<16384)peer.send(packet);
+      if(peer===ws||peer.readyState!==WebSocket.OPEN||peer.bufferedAmount>=16384)continue;
+      const gain=Math.round(volume(ws,peer,now)*65535);
+      if(!gain)continue;
+      const packet=Buffer.allocUnsafe(1318);
+      packet.write(ws.id,0,36,'ascii');packet.writeUInt16LE(gain,36);raw.copy(packet,38);
+      peer.send(packet);
     }
   }
   function leave(ws) {
@@ -149,6 +180,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         broadcast(room, { type: 'arrived', id: ws.id, name: ws.player.name });
       } else if (msg.type === 'state' && ws.room) {
         if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return;
+        ws.positionAt=now;
         const legacy=typeof msg.scene==='string'&&/^park[0-5]$/.test(msg.scene);
         const world=legacy||msg.scene==='world';
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
@@ -194,6 +226,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
           if(![...room.players].some(ws=>ws.id===id&&room.parks['park'+ws.player.zone]===park))delete park.race.runners[id];
         }
       }
+      roster(room);
       roofClock(room,Date.now());
       broadcast(room, { type: 'snapshot', roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
     }
