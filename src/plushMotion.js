@@ -100,6 +100,10 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(!reduced)spin=Math.PI*2*(t*t*(3-2*t));
   }
   if(kind==='slide'){squash=.36*pulse;b.rotation.x-=amp*.62*pulse}
+  if(kind==='spring')squash=.46*Math.exp(-8*t)*Math.cos(t*12)-.25*pulse;
+  if(kind==='balance'){squash=.36*Math.exp(-4*t)*Math.cos(11*t);b.rotation.z+=amp*.27*pulse*Math.sin(9*t)}
+  if(kind==='switch'){squash=.34*pulse;b.rotation.x+=amp*.36*pulse}
+  if(kind==='rescue'){squash=.49*Math.exp(-3*t)*Math.cos(12*t);b.position.y+=amp*.51*pulse}
   if(kind==='rebound')squash=.49*Math.exp(-5*t)*Math.cos(9*t)-.16*pulse;
   if(kind==='bonk'){squash=.45*Math.exp(-3*t)*Math.cos(11*t);b.rotation.x-=amp*.55*pulse}
   if(kind==='cheer'){
@@ -130,6 +134,9 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(d.carry||kind==='pickup'||kind==='throw'){
       joint.rotation.x=-2.52+(kind==='throw'?1.25*t:kind==='pickup'?1.35*(1-t):0);
       joint.rotation.z=-side*.22;
+    }else if(kind==='balance'||kind==='spring'||kind==='switch'||kind==='rescue'){
+      joint.rotation.z=side*(.36+amp*pulse*(kind==='switch'?.53:1.54+.35*Math.sin(12*t+side)));
+      joint.rotation.x-=amp*pulse*(kind==='switch'?1.4:.42);
     }else if(kind==='cheer'||kind==='rebound'||kind==='bonk'){
       joint.rotation.z=side*(.36+amp*pulse*(kind==='cheer'?2.24+.32*Math.sin(t*18):1.62));
     }else if(kind==='climb'){

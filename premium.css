@@ -591,6 +591,10 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #treasure-trail.powered{background:#136558;color:#fff}
 #app #world.indoors #treasure-trail,#app #world.vault #hall-nav,#treasure-trail[hidden]{display:none!important}
 #app #world.vault #mission{top:10px}
+#app #world.sky-course :is([data-grab],[data-climb]){display:none}
+.play-pair{display:flex;justify-content:center;gap:8px;margin:6px 0}
+.play-pair button{flex:1}
+#modal #sky-open{background:#127570;color:#fff;box-shadow:0 3px #054d55}
 .find-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .find-grid button{background:#f7f1ff;border:1px solid #ceb7ec;border-radius:17px;padding:10px 5px;color:#472365;font:inherit;font-weight:700;box-shadow:0 2px #ceb7ec}
 .find-grid button:is(:hover,:focus-visible){background:#fff1bc;border-color:#c7882d}

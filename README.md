@@ -210,3 +210,11 @@ Choose **Treasure → Pillow Rumble → Enter arena** from any city or Crown Pla
 The server runs one fight per room. Everyone still in the arena who landed a hit earns 120 coins, six timber, six fabric and four crystals at victory. Another round begins after 12 seconds if anyone stays. Solo mode runs the same encounter locally.
 
 Run `npm run test:arena` for a two-browser co-op battle and a solo touchscreen run.
+
+## Sky Stitch
+
+Open **Treasure → Sky Stitch → Start crossing** from the plaza or a city. Players in the same multiplayer room share the course, gate and moving cushions. Use the action bar for guided jumps or steer and jump manually. Ride the moving cushions, launch from the gold spring and press both switches to lower the gate. A missed jump returns you to your latest cushion.
+
+Finish for 90 coins, eight fabric and three crystals. If two different players activate the switches, finishers receive two extra crystals. The shared course resets when everyone leaves. Solo players can operate both switches themselves.
+
+Run `npm run test:sky` to play through the course in two browser sessions and in solo touchscreen mode.

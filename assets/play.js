@@ -6,7 +6,7 @@ globalThis.PlayToys={
     [60,900,160,100],[580,900,160,100]].map(([x,z,w,d],i)=>[(x+w/2)/25,(z+d/2)/25,w/50,d/50,i>=6?4.77:3.97]),
   city:[[615,98],[185,98],[615,699],[185,699]].map(([x,z])=>[x/25,z/25,2.5,1.8,3.24]),
   create(area){
-    if(area.startsWith('vault'))return [];
+    if(area==='sky'||area.startsWith('vault'))return [];
     const spots=area==='arena'?[[5.5,20],[12.5,20],[19,20]]:area==='estate'?[[1.4,9],[-2,7]]:area.startsWith('house')||area.startsWith('venue')?
       [[17.5,23],[14.5,23]]:area==='world-1'?[[17.6,20.5],[12,20.5],[21,20.5]]:[[17.4,24.6],[14.5,15.6]];
     return spots.map(([x,z],id)=>({id,x,z,y:.46,home:[x,z],owner:null}));
@@ -70,7 +70,7 @@ globalThis.PlayToys={
     }
   },
   pose(a){
-    if(!a||!['charge','boost','double','slide','roll','slam','impact','climb','throw','pickup','rebound','bonk','cheer'].includes(a.kind))return null;
+    if(!a||!['charge','boost','double','slide','roll','slam','impact','climb','throw','pickup','rebound','bonk','cheer','spring','balance','switch','rescue'].includes(a.kind))return null;
     return {kind:a.kind,t:Math.min(1,Math.max(0,Number(a.t)||0)),yaw:Number.isFinite(a.yaw)?a.yaw:0};
   }
 };
