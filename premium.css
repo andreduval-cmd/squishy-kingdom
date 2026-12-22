@@ -595,6 +595,8 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #app #world.rescue-course :is(.plush-actions,.run-actions,.x-me){display:none!important}
 #modal #rescue-open{background:#ab416c;box-shadow:0 3px #742d52;color:white}
 #modal .play-pair .x-btn{padding-inline:5px;font-size:13px;min-width:0}
+#modal #yarn-open{background:#a14b16;box-shadow:0 3px #77320d;color:white}
+@media(max-width:520px){#modal .play-pair{display:grid;grid-template-columns:1fr 1fr}}
 .play-pair{display:flex;justify-content:center;gap:8px;margin:6px 0}
 .play-pair button{flex:1}
 #modal #sky-open{background:#127570;color:#fff;box-shadow:0 3px #054d55}

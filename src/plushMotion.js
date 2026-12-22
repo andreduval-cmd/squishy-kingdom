@@ -100,6 +100,13 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(!reduced)spin=Math.PI*2*(t*t*(3-2*t));
   }
   if(kind==='slide'){squash=.36*pulse;b.rotation.x-=amp*.62*pulse}
+  if(kind==='ram'){
+    const hit=Math.max(0,t-.34);
+    squash=t<.17?.33*Math.sin(t/.17*Math.PI):t<.34?-.23*Math.sin((t-.17)/.17*Math.PI):.47*Math.exp(-hit*6)*Math.cos(hit*19);
+    b.rotation.x+=amp*.84*pulse;
+    for(const foot of m.feet)foot.rotation.x-=amp*pulse*.68;
+  }
+  if(kind==='push'){squash=.26*pulse;b.rotation.x+=amp*.51*pulse}
   if(kind==='cuddle'){squash=.32*pulse;b.rotation.x+=amp*.46*pulse}
   if(kind==='glide'||kind==='flap'){
     const stroke=kind==='flap'?Math.sin(2*Math.PI*t):0;
@@ -137,7 +144,7 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     b.position.z=-drift*Math.cos(b.rotation.y);
     b.rotation.x+=spin;
   }
-  if(kind==='climb'||kind==='throw'||kind==='roll'||kind==='slide'||kind==='pickup')
+  if(kind==='ram'||kind==='push'||kind==='climb'||kind==='throw'||kind==='roll'||kind==='slide'||kind==='pickup')
     b.rotation.y+=Math.atan2(Math.sin(action.yaw-b.rotation.y),Math.cos(action.yaw-b.rotation.y))*(1-Math.exp(-dt*17));
   for(const {joint,side} of m.arms){
     if(d.carry||kind==='pickup'||kind==='throw'){
@@ -146,6 +153,9 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     }else if(kind==='glide'||kind==='flap'||kind==='swoop'){
       joint.rotation.z=side*(1.47+amp*(kind==='flap'?.76*Math.sin(2*Math.PI*t):.12*pulse));
       joint.rotation.x=-.26;
+    }else if(kind==='ram'||kind==='push'){
+      joint.rotation.x=-1.7*pulse;
+      joint.rotation.z=side*(.32+amp*.41*Math.sin(t*2*Math.PI));
     }else if(kind==='cuddle'||kind==='nest'){
       joint.rotation.x=-1.55*pulse;joint.rotation.z=-side*.23*pulse;
     }else if(kind==='balance'||kind==='spring'||kind==='switch'||kind==='rescue'){

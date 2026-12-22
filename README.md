@@ -226,3 +226,11 @@ Choose **Treasure → Cloud Rescue → Go to the island**. Launch with a chick a
 Each delivery pays 30 coins and three fabric plus 10 coins per ring. When all three chicks are home, each contributor still in the activity earns three crystals, increased to five if different players made deliveries. An unfinished flight releases its chick when the carrier leaves. The next flock appears after 12 seconds.
 
 Run `npm run test:rescue` for two-browser and solo touchscreen coverage.
+
+## Yarn Rally
+
+Open **Treasure → Yarn Rally → Enter the mill** from Crown Plaza or a city. Players in the same room share one ball. Walk into it for a soft push, roll into it for a stronger hit or jump and slam nearby to send it bouncing. Use **Dash to gate** to run behind the ball and charge toward the highlighted goal. Steer to cancel the approach.
+
+Clear three gates in order. Each contributor still in the mill at the finish gets 100 coins, 10 fabric and three crystals. If at least two players helped and stayed, each earns five crystals instead. A new round begins after 12 seconds.
+
+Run `npm run test:yarn` for two-browser and solo touchscreen coverage.

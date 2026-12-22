@@ -1112,7 +1112,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <section class="x-world" id="world" aria-label="World map" hidden>
           <div class="x-stage" id="wstage">
             <button id="city" onclick="if(roadPlan){roadPlan=null;WS.k={}}else worldGuide()">World map</button>
-            <button id="mission" onclick="room?.rescue?rescueGuide():room?.sky?skyGuide():room?.arena?arenaGuide():room?.vault?vaultGuide():room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
+            <button id="mission" onclick="room?.yarn?yarnGuide():room?.rescue?rescueGuide():room?.sky?skyGuide():room?.arena?arenaGuide():room?.vault?vaultGuide():room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
             <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, Space to jump, Shift to sprint, hold Q to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
@@ -3631,6 +3631,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(tricks.climb||b.roofRun?.pause||tricks.kind==='slam')return;
           if(action==='charge')tricks.charge(airborne());
           if(action==='dodge')tricks.dodge(airborne(),runControl.running,yaw,()=>{
+            if(room?.yarn&&ONLINE.connected)ONLINE.send({type:'state',...ONLINE.state()});
             if(b.roofRun?.active)b.roofRun.speed=-24;else b.vz=-15;
           });
           if(action==='climb'){
@@ -3678,6 +3679,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         visitBeacon();
         if(followDriver())return;
         if(room?.sky&&(m||destination))room.flight=null;
+        if(room?.yarn&&(m||destination)){room.chase=false;room.moveTo=null}
         if(m||destination)roadPlan=null;
         if(m) destination=null;
         if(roadPlan)[dx,dy]=steerPath();
@@ -3706,6 +3708,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         WS.vy = (WS.vy || 0) + ((sq ? 0 : dy * sp) - (WS.vy || 0)) * .28;
         if (Math.abs(WS.vx) < .015) WS.vx = 0;
         if (Math.abs(WS.vy) < .015) WS.vy = 0;
+        if(room?.yarn)yarnMotion(room);
         if(room?.sky)skyMotion(room);
         if(room?.arena&&room.recoil>0){
           room.recoil--;WS.vx=room.pushX*room.recoil/14;WS.vy=room.pushY*room.recoil/14;
@@ -4501,7 +4504,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       const lcv = $('lcv'), lgx = lcv.getContext('2d');
       const LB = { on: false, last: 0, p: [] };
       const ONLINE = new SquishyOnline({
-        state: () => ({ ...(room?{x:room.p.x,y:room.p.y}:here()), ...tripState(),steer:room?.rescue?room.steer:undefined,lift:Math.round(activeBody().z||0),pose:tricks.pose, avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden && !window.kingdomVisitActive ? room?.id || 'world' : 'inside' }),
+        state: () => ({ ...(room?{x:room.p.x,y:room.p.y}:here()), ...tripState(),guiding:room?.yarn?!!room.chase:undefined,steer:room?.rescue?room.steer:undefined,lift:Math.round(activeBody().z||0),pose:tricks.pose, avatar: av, moving: !!WS.mv, squish: !!window.Squishy3D?.held && !busy && !A && tab === 'world', scene: tab === 'world' && !A && !document.hidden && !window.kingdomVisitActive ? room?.id || 'world' : 'inside' }),
         players: peers => {
           const old = new Map(LB.p.map(p => [p.id, p]));
           LB.p = peers.map(p => {
@@ -4645,7 +4648,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.kingdom3DBridge = {
         canPlay: () => tab === 'world' && !A && !busy && !DLG && !KG.on && $('start').hidden,
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
-        read: () => ({ rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
+        read: () => ({ yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
@@ -4659,6 +4662,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/estate.js"></script>
     <script src="assets/roof-challenges.js"></script>
     <script src="assets/exploration.js"></script>
+    <script src="assets/yarn.js"></script>
+    <script src="assets/yarnClient.js"></script>
     <script src="assets/rescue.js"></script>
     <script src="assets/rescueClient.js"></script>
     <script src="assets/sky.js"></script>

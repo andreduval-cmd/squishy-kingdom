@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
     "test:social": "node test/social.js",
+    "test:yarn": "node test/yarn.js && node test/yarn-solo.js",
     "test:rescue": "node test/rescue.js && node test/rescue-solo.js",
     "test:sky": "node test/sky.js && node test/sky-solo.js",
     "test:arena": "node test/arena.js && node test/arena-solo.js",
