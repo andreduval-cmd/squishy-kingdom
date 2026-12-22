@@ -600,7 +600,10 @@ button:active:not(:disabled) { transform: translateY(2px); }
 @media(orientation:landscape) and (max-height:600px){
  #treasure-trail{top:49px;padding:6px 10px;font-size:12px}
  #modal:has(.find-grid){max-width:min(640px,94vw);padding:12px 18px}
- #modal:has(.find-grid) :is(h2,p){margin:4px auto}
+ #modal:has(.find-grid) :is(h2,p){margin:3px auto}
+ #modal:has(.find-grid) p{font-size:13px}
+ #modal:has(.find-grid) .x-btn{min-height:32px;padding:7px 14px;margin:0}
+ #modal:has(.find-grid) h2{font-size:20px}
  .find-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:7px 0}
  .find-grid button{padding:5px}
  .find-grid span{font-size:18px}

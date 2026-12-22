@@ -32,6 +32,7 @@ function treasureGuide(){
   if(!exploring()||busy&&!$('ov').classList.contains('on'))return;
   busy=true;WS.k={};destination=roadPlan=null;
   modal(`<h2>Treasure trail</h2><p>${regionName(zoneNow())} · Choose a spot to walk there.</p>
+    <button id="arena-open" class="x-btn" onclick="arenaGuide()">Pillow Rumble · Co-op boss battle</button>
     <div class="find-grid">${finds.slice(0,6).map(([icon,name],i)=>{
       const wait=readyIn(i),open=i===3&&passageOpen();
       const detail=['Coins and supplies','Fabric for building','Crystals for upgrades','Slam to reveal a passage','Faster steps · 30s','Higher jumps · 30s'][i];
@@ -80,6 +81,7 @@ function setFindAction(n,go){
   if($('wgo').textContent!==n)$('wgo').textContent=n;
 }
 function treasureStep(){
+  if(room?.arena)return arenaStep(room);
   if(room?.vault)return vaultStep(room);
   if(!exploring()||busy||roadPlan||rideState().ride||airborne()||activeBody().roofRun?.active)return;
   const p=activeBody().p,sites=atlasRoads.finds(zoneNow());

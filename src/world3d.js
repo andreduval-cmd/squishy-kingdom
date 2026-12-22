@@ -1,3 +1,5 @@
+import {makeArenaView} from './arenaView.js';
+let drawArena;
 import {makeTreasureView} from './treasureView.js';
 let drawTreasure;
 import {toyRenderer} from './toyView.js';
@@ -493,8 +495,8 @@ function padText(b,text){
 }
 function decorate(d,now,px,pz){
   const r=d.room;
-  outside.visible=!r;inside.visible=!!r&&!r.vault;
-  scene.background.set(r?.vault?'#251e45':r?'#cea7d9':'#aedff7');
+  outside.visible=!r;inside.visible=!!r&&!r.vault&&!r.arena;
+  scene.background.set(r?.arena?'#f6bbbb':r?.vault?'#251e45':r?'#cea7d9':'#aedff7');
   sky.visible=first&&!d.expedition&&!r;
   beacon.visible=!r&&!!d.objective;
   if(d.objective){
@@ -502,7 +504,7 @@ function decorate(d,now,px,pz){
     beacon.position.set((b.x+b.w/2)/U,3.25+(reduced?0:Math.sin(now*2)*.24),(b.y+b.h+21)/U);
     beacon.quaternion.copy(camera.quaternion);
   }
-  if(r&&!r.vault){
+  if(r&&!r.vault&&!r.arena){
     inside.userData.enclosure.visible=first;
     const {moon,goal,bells,rug,wall}=inside.userData;
     furnish(r);
@@ -668,7 +670,8 @@ function render(d) {
   drawToys(d.toys,actors,dt,now);
   camera=first?eyes:chase;
   const body=me.userData.body;
-  const auto=!first&&!entering&&d.canPlay&&d.moving?body.rotation.y+Math.PI:null;
+  const auto=!first&&!entering&&d.canPlay?
+    (d.room?.arena?d.room.aim:d.moving?body.rotation.y+Math.PI:null):null;
   look.update(viewDt,d.canPlay?d.turn:0,auto,reduced);
   const {yaw,pitch}=look;
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -679,7 +682,7 @@ function render(d) {
   }else{
     // Keep the plush just below centre while leaving the route ahead visible.
     const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-    const range=(d.roofQuest?11:d.room?8.65:8.55)+1.65*rise;
+    const range=(d.roofQuest?11:d.room?.arena?10.65:d.room?8.65:8.55)+1.65*rise;
     const radius=range/zoom,tilt=pitch+(d.room?.09:0);
     const elevation=1.05+me.position.y*(.45+.55*rise);
     const x=px+(follow.x-px)*.14,z=pz+(follow.z-pz)*.14;
@@ -700,6 +703,8 @@ function render(d) {
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   drawTreasure??=makeTreasureView(scene,{box,mesh,ball,cylinder,star,reduced});
   drawTreasure(d.treasure,now,me,camera);
+  if(d.arena)drawArena??=makeArenaView(scene,{box,mesh,ball,cylinder,star,reduced});
+  drawArena?.(d.arena,camera);
   const focus=vec.set(px,.9+me.position.y,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
   for(const t of softBuildings){
     const b=t.building,left=b.x/U,right=(b.x+b.w)/U,top=b.y/U,bottom=(b.y+b.h)/U;
@@ -730,7 +735,7 @@ function render(d) {
   return true;
 }
 function project(x,y,elevation=0){if(!camera)return null;const p=new T.Vector3(x/U,elevation,y/U).project(camera);const r=stage.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
-function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(data.room&&!data.room.vault){
+function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(data.room&&!data.room.vault&&!data.room.arena){
     for(const {g} of [...inside.userData.gems,...inside.userData.drums]){
       if(g.visible&&ray.intersectObject(g,true).length)return{x:g.position.x*U,y:g.position.z*U};
     }

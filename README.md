@@ -202,3 +202,11 @@ Open **Treasure** in Crown Plaza or any city and choose a destination to walk th
 Jump beside a cracked crate and press Slam (R) in the air. The passage stays open for two minutes for everyone in that multiplayer room. Inside, collect three stars in order, jumping through the middle one. Open the vault chest for 100 coins, four timber, four fabric and five crystals. Each player has their own five-minute chest timer per region. Take the materials in your backpack home to build.
 
 Run `npm run test:treasure` with Playwright Chromium installed to exercise navigation, two-player passage entry, personal rewards, save encoding and city travel.
+
+## Pillow Rumble
+
+Choose **Treasure → Pillow Rumble → Enter arena** from any city or Crown Plaza. Friends in the same room can join mid-round. Defeat two puffs to wake King Tuft. Use **Chase & bounce** to approach and jump, tap again in the air to slam, or use Grab and Throw (F) to hit enemies with toys. Jump over the expanding pink ring when the king lands. Getting hit knocks you back without costing supplies.
+
+The server runs one fight per room. Everyone still in the arena who landed a hit earns 120 coins, six timber, six fabric and four crystals at victory. Another round begins after 12 seconds if anyone stays. Solo mode runs the same encounter locally.
+
+Run `npm run test:arena` for a two-browser co-op battle and a solo touchscreen run.

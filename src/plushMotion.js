@@ -100,6 +100,12 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(!reduced)spin=Math.PI*2*(t*t*(3-2*t));
   }
   if(kind==='slide'){squash=.36*pulse;b.rotation.x-=amp*.62*pulse}
+  if(kind==='rebound')squash=.49*Math.exp(-5*t)*Math.cos(9*t)-.16*pulse;
+  if(kind==='bonk'){squash=.45*Math.exp(-3*t)*Math.cos(11*t);b.rotation.x-=amp*.55*pulse}
+  if(kind==='cheer'){
+    const hop=Math.abs(Math.sin(t*3*Math.PI));
+    squash=.22*Math.cos(t*6*Math.PI)*pulse;b.position.y+=amp*.44*hop;
+  }
   if(kind==='slam'){squash=-.16;b.rotation.x+=amp*.25}
   if(kind==='impact')squash=.42*Math.exp(-4*t)*Math.cos(10*t);
   if(kind==='climb'){squash=.13*Math.sin(6*Math.PI*t);b.rotation.x+=amp*.28*pulse}
@@ -124,6 +130,8 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(d.carry||kind==='pickup'||kind==='throw'){
       joint.rotation.x=-2.52+(kind==='throw'?1.25*t:kind==='pickup'?1.35*(1-t):0);
       joint.rotation.z=-side*.22;
+    }else if(kind==='cheer'||kind==='rebound'||kind==='bonk'){
+      joint.rotation.z=side*(.36+amp*pulse*(kind==='cheer'?2.24+.32*Math.sin(t*18):1.62));
     }else if(kind==='climb'){
       joint.rotation.x=-2+side*Math.sin(6*Math.PI*t)*.88;
       joint.rotation.z=side*.38;

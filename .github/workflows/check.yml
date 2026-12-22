@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:kingdom
       - run: npm run test:social
       - run: npm run test:moves
+      - run: npm run test:arena
       - run: npm run test:treasure
       - run: npm run test:voice
       - run: npm run test:interiors
