@@ -53,3 +53,10 @@ KingdomRoutes.styles=[
   ['#7ca7df','#fff4de','#eb6587','#e4b2f7','☁'],
   ['#cf8752','#ffbb62','#008581','#e96763','☀']
 ];
+
+// Treasure landmarks are in local map units. Slot 3 is the breakable hatch.
+KingdomRoutes.finds=zone=>{
+  if(zone===-1)return [[266,462],[314,552],[531,554],[536,347],[268,369],[700,530]];
+  const locations=[[323,570],[116,291],[683,482],[378,256],[465,565],[630,300]];
+  return locations.map(([x,y])=>[zone%2?800-x:x,zone%3===2?800-y:y]);
+};

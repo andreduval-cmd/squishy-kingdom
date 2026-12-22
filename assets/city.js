@@ -250,7 +250,7 @@ function driveStep(dx,dy){
   t.frame++;WS.t++;
   const freeze=t.mode==='race'&&Date.now()<t.start;
   if(!freeze){
-    const speed=t.roofRun?.boost?(runControl.running?9:7.5):[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1)*(runControl.running?1.6:1);
+    const speed=t.roofRun?.boost?(runControl.running?9:7.5):[3,5.3,4.9,5.7,4.6][t.ride]*(t.boost>0?1.35:1)*(runControl.running?1.6:1)*(hasBoost(4)?1.38:1);
     if(t.boost>0)t.boost--;
     const grip=roadPlan ? .42 : t.zone===2 ? .083 : t.ride ? .16 : .29;
     t.vx+=(dx*speed-t.vx)*grip;t.vy+=(dy*speed-t.vy)*grip;
@@ -349,6 +349,7 @@ function drawTrip(){
   c.fillStyle='#532855';c.fillText('Pillow fort',400,340);
   if(t.goal){c.beginPath();c.arc(t.goal[0],t.goal[1],32,0,7);c.fillStyle='#ffb018';c.fill();c.fillStyle='#fff';c.font='36px sans-serif';c.fillText('★',t.goal[0],t.goal[1]+12)}
   if(t.mode==='chase'&&t.bubble)tile(t.bubble[0]-20,t.bubble[1]-20,40,40,20,'#58aaff');
+  drawTreasure2D(c);
   for(const u of LB.p)if(u.scene==="world"){const q=atlasRoads.local(t.zone,{x:u.tx,y:u.ty});drawAv(c,q.x,q.y,19,u,u.ph)}
   if(t.ride)tile(t.p.x-30,t.p.y-8-t.z*.3,60,38,14,finishes[passport[3]]);
   drawAv(c,t.p.x,t.p.y-t.z*.3,23,av,t.p.ph);

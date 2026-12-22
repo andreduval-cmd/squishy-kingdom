@@ -1112,7 +1112,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <section class="x-world" id="world" aria-label="World map" hidden>
           <div class="x-stage" id="wstage">
             <button id="city" onclick="if(roadPlan){roadPlan=null;WS.k={}}else worldGuide()">World map</button>
-            <button id="mission" onclick="room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
+            <button id="mission" onclick="room?.vault?vaultGuide():room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
             <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, Space to jump, Shift to sprint, hold Q to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
@@ -1957,7 +1957,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         for(const k of ['starterClaimed','tutorialComplete','tutorialSkipped'])if(v[k]!==undefined&&typeof v[k]!=='boolean')throw 0;
         const positions=v.positions||Array.from({length:6},(_,i)=>[(i%3-1)*7,Math.floor(i/3)*7-5]);
         if(!Array.isArray(positions)||positions.length!==6||positions.some(p=>!Array.isArray(p)||p.length!==2||p.some(n=>!Number.isInteger(n)||n< -10||n>10)))throw 0;
-        return {stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
+        if(v.finds!==undefined&&(!Array.isArray(v.finds)||v.finds.length!==70||v.finds.some(n=>!Number.isSafeInteger(n)||n<0)))throw 0;
+        return {...(v.finds?{finds:v.finds}:{}),stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
       }
       const encode = () => btoa([21, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave(),btoa(JSON.stringify(estate))].join("."));
       function showSave() {
@@ -3641,8 +3642,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           const r=b.roofRun;
           if(kind==='double'){
             if(r?.active)r.speed=13;else b.vz=7.6;
-          }else if(rooftopJump(b))b.roofRun.speed+=power*4;
-          else b.vz=8+power*3.8;
+          }else if(rooftopJump(b))b.roofRun.speed+=power*4+(hasBoost(5)?2.5:0);
+          else b.vz=8+power*3.8+(hasBoost(5)?2.2:0);
           snd('jump');
         });
       },()=>!!onFoot(),()=>worldMoves);
@@ -3682,14 +3683,14 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           else{dx=x/r;dy=y/r}
         }
         const forced=tricks.step(1/60,airborne(),()=>{
-          snd('boing');handleToy('impact',tricks.yaw);
+          snd('boing');handleToy('impact',tricks.yaw);treasureSlam();
         },b.roofRun,(x,z,y)=>{p.x=x*25;p.y=z*25;b.z=y*25;b.vx=b.vy=0});
         if(forced&&onFoot()){
           [dx,dy]=forced;
           if(!dx&&!dy){WS.vx=WS.vy=b.vx=b.vy=0}
         }
         if(expedition&&!room)return driveStep(dx,dy);
-        const sp = !room&&WS.roofRun?.boost?(runControl.running?9:7.5):(BT.on ? 2.6 : room?(room.moveTo?5:3):[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
+        const sp = !room&&WS.roofRun?.boost?(runControl.running?9:7.5):(BT.on ? 2.6 : room?(room.moveTo?5:3):[3,5.3,4.9,5.7,4.6][parked.ride])*(runControl.running?1.6:1)*(hasBoost(4)?1.38:1); if (BT.on && dx) BT.f = dx > 0 ? 1 : -1;
         // Gentle acceleration and braking keep the plush body feeling soft.
         const sq = window.Squishy3D?.held;
         WS.vx = (WS.vx || 0) + ((sq ? 0 : dx * sp) - (WS.vx || 0)) * .28;
@@ -3756,6 +3757,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(!i)talkPrism();else toast(label);
       }
       function wdraw() {
+        treasureHud();
         const worldLabel=roadPlan?'Stop · '+regionName(roadPlan.zone):'World · Lv '+parkLevel();
         if($('city').textContent!==worldLabel)$('city').textContent=worldLabel;
         roofTick();
@@ -3792,7 +3794,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           KingdomScenery.building(c, b, league < (b.lg || 0), b.ti != null && ((DONE >> b.ti) & 1));
           if (b.soft) owned.slice(0, 12).forEach((o, i) => ncube(c, b.x + 30 + (i % 6) * 32, b.y + 74 + Math.floor(i / 6) * 50, 22, S[o.s], (Math.sin(t * 0.06 + i) + 1) * .08, t));
         });
-        drawRoads2D(c,-1); afkGround(c, t); wQuestGround(c, t); mkDraw(c, t); gbDraw(c, t);
+        drawTreasure2D(c);drawRoads2D(c,-1); afkGround(c, t); wQuestGround(c, t); mkDraw(c, t); gbDraw(c, t);
         WS.npc.forEach((n, i) => {
           c.font = "24px sans-serif"; c.fillText(NPC[i][1], n.x, n.y + Math.sin(t * 0.1 + i) * 1.5);
           c.font = "10px Geist, sans-serif"; c.fillStyle = "#5a1a3a"; c.fillText(NPC[i][0].split(" ")[0], n.x, n.y + 20);
@@ -3808,7 +3810,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (tab !== "world") { WS.on = false; afkTick(0); return; }
         if (!A && !busy && !DLG && !KG.on) {
           WS.acc = Math.min(100, WS.acc + (WS.last ? ts - WS.last : 16.7));
-          while (WS.acc >= 16.7) { wstep(); WS.acc -= 16.7; }
+          while (WS.acc >= 16.7) { wstep();treasureStep(); WS.acc -= 16.7; }
         }
         afkTick(WS.last ? Math.min(100, ts - WS.last) : 0);
         WS.last = ts;
@@ -4630,7 +4632,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.kingdom3DBridge = {
         canPlay: () => tab === 'world' && !A && !busy && !DLG && !KG.on && $('start').hidden,
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
-        read: () => ({ pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
+        read: () => ({ treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
@@ -4643,6 +4645,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/venues.js"></script>
     <script src="assets/estate.js"></script>
     <script src="assets/roof-challenges.js"></script>
+    <script src="assets/exploration.js"></script>
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
     <script src="assets/estate-world.js"></script>

@@ -586,3 +586,23 @@ button:active:not(:disabled) { transform: translateY(2px); }
  #app #world #live-atlas{width:87px}
  #live-atlas .realmChart{height:49px}
 }
+
+#treasure-trail{position:absolute;z-index:5;top:62px;left:50%;transform:translateX(-50%);background:#17485aee;color:#ffe995;border:2px solid #ffde73;border-radius:24px;box-shadow:0 3px #39245066;padding:8px 13px;font:700 13px Geist,sans-serif;white-space:nowrap}
+#treasure-trail.powered{background:#136558;color:#fff}
+#app #world.indoors #treasure-trail,#app #world.vault #hall-nav,#treasure-trail[hidden]{display:none!important}
+#app #world.vault #mission{top:10px}
+.find-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.find-grid button{background:#f7f1ff;border:1px solid #ceb7ec;border-radius:17px;padding:10px 5px;color:#472365;font:inherit;font-weight:700;box-shadow:0 2px #ceb7ec}
+.find-grid button:is(:hover,:focus-visible){background:#fff1bc;border-color:#c7882d}
+.find-grid span,.find-grid small{display:block}
+.find-grid span{font-size:23px}
+.find-grid small{font-size:12px;font-weight:500}
+@media(orientation:landscape) and (max-height:600px){
+ #treasure-trail{top:49px;padding:6px 10px;font-size:12px}
+ #modal:has(.find-grid){max-width:min(640px,94vw);padding:12px 18px}
+ #modal:has(.find-grid) :is(h2,p){margin:4px auto}
+ .find-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:7px 0}
+ .find-grid button{padding:5px}
+ .find-grid span{font-size:18px}
+}
+@media(orientation:portrait){#treasure-trail{top:148px}}

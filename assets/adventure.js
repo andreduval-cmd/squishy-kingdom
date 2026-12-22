@@ -21,6 +21,7 @@ function toggleGuide(){
 $('mute').addEventListener('click',()=>window.speechSynthesis?.cancel());
 function mission(){
   $('city').hidden=!!room;
+  if(room?.vault)return;
   if(room?.venue){$("mission").textContent=room.hint;return}
   if(expedition)return tripHint();
   $('mission').textContent=room ? room.b.n+' · '+room.hint :
@@ -151,7 +152,8 @@ function leaveHouse(){
   $('mission').hidden=false;
   $('app').classList.remove('play-menu');
   $('playMenu').setAttribute('aria-expanded','false');
-  const wasVenue=room?.venue;
+  const wasVenue=room?.venue||room?.vault;
+  if(room?.vault)$('world').classList.remove('vault');
   room=null;destination=null;WS.k={};WS.vx=WS.vy=0;WS.near=null;
   $('map').textContent='🗺️ Map';$('wgo').disabled=true;$('wgo').textContent='Find a door';
   window.speechSynthesis?.cancel();
@@ -182,6 +184,7 @@ function stepHouse(){
   p.x=Math.max(50,Math.min(750,x+WS.vx));p.y=Math.max(394,Math.min(606,y+WS.vy));
   WS.mv=Math.hypot(x-p.x,y-p.y)>.05; WS.t++; r.frame++;
   if(WS.mv){p.ph+=.25;if(WS.t%16===0)snd('step')}
+  if(r.vault)return;
   if(stepHalls(r)||r.done)return;
   if(r.venue&&r.kind!==2)return stepVenue(r);
   const pad=pads.findIndex(([a,b])=>Math.hypot(p.x-a,p.y-b)<24);
@@ -225,11 +228,12 @@ function drawHouse(){
   c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-cx,-500);
   c.fillStyle=room.b.c;c.fillRect(25,365,750,270);
   c.textAlign='center';c.font='bold 24px sans-serif';c.fillStyle='#53285f';
+  if(room.vault)drawTreasure2D(c);
   room.orderGems.forEach((n,i)=>{if(i>=room.gemCount)c.fillText(i===room.gemCount?'💎':'◌',...room.gems[n])});
   room.drums.forEach(([x,y],i)=>{c.fillStyle=i===room.drumCount?'#ffae00':'#9479bc';c.beginPath();c.arc(x,y,30,0,7);c.fill();c.fillStyle='white';c.fillText(i+1,x,y+8)});
   if(room.venue)drawVenue(c,room);
   if(room.kind===2){c.fillStyle='#ffb214';c.fillRect(room.goal-40,380,80,22);c.fillText('🌕',room.ball.x,room.ball.y+9)}
-  else if(!room.venue)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
+  else if(!room.venue&&!room.vault)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
   for(const u of LB.p)if(u.scene===room.id)drawAv(c,u.tx,u.ty,17,u,u.ph);
   drawAv(c,room.p.x,room.p.y,17,av,room.p.ph);
 }

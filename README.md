@@ -194,3 +194,11 @@ Weeks start Monday at 00:00 UTC. Claim each milestone once in the current or fol
 The production container stores SQLite data under /data/rooftops on the Railway volume mounted at /data. Keep one replica and preserve the volume during upgrades. Outside Docker, set ROOF_DB to a writable SQLite file for persistence. The default test database is in memory. Use Node 24 for the built-in SQLite module.
 
 The elevated chase camera starts facing north. Swipe or drag to adjust heading and tilt, or hold J and L to turn left and right. Movement follows the visible camera direction. During guided walks, manual turns take priority before automatic tracking resumes.
+
+## Treasure trails
+
+Open **Treasure** in Crown Plaza or any city and choose a destination to walk there. Use the action bar or E to open chests, harvest cotton, dig for crystals or take a 30-second speed or jump boost. Taking a power-up replaces the previous one. Race challenges disable these boosts.
+
+Jump beside a cracked crate and press Slam (R) in the air. The passage stays open for two minutes for everyone in that multiplayer room. Inside, collect three stars in order, jumping through the middle one. Open the vault chest for 100 coins, four timber, four fabric and five crystals. Each player has their own five-minute chest timer per region. Take the materials in your backpack home to build.
+
+Run `npm run test:treasure` with Playwright Chromium installed to exercise navigation, two-player passage entry, personal rewards, save encoding and city travel.

@@ -15,7 +15,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -178,7 +178,19 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
       try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
-      if(msg.type==='toy'&&ws.room)return toyAction(ws,msg);
+      if(msg.type==='toy'&&ws.room){
+        const p=ws.player;
+        if(msg.action==='impact'&&p.scene==='world'&&!p.ride&&!p.passenger&&
+           p.pose?.kind==='impact'&&p.lift<20&&now-ws.positionAt<500){
+          const [x,y]=KingdomRoutes.finds(p.zone)[3],q=KingdomRoutes.local(p.zone,p);
+          const hatches=ws.room.hatches??={};
+          if(Math.hypot(q.x-x,q.y-y)<=64&&!(hatches[p.zone]>now)){
+            hatches[p.zone]=now+120000;
+            broadcast(ws.room,{type:'hatch',zone:p.zone,until:hatches[p.zone],now});
+          }
+        }
+        return toyAction(ws,msg);
+      }
       if(msg.type==='social')return contacts.handle(ws,msg);
       if(msg.type==='voice')return voiceControl(ws,msg);
       if (msg.type === 'join') {
@@ -209,7 +221,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
         ws.player.x=Math.max(14,Math.min(world?4160:1146,point.x));
         ws.player.y=Math.max(14,Math.min(world?2905:1546,point.y));
-        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
+        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:vault[0-9]|house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;
         ws.player.pose=PlayToys.pose(msg.pose);
@@ -252,7 +264,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       }
       roster(room);
       roofClock(room,Date.now());
-      broadcast(room, { type: 'snapshot', toys:toyState(room), roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
+      broadcast(room, { type: 'snapshot', hatches:room.hatches, toys:toyState(room), roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
     }
   }, 100);
   const heartbeat = setInterval(() => {

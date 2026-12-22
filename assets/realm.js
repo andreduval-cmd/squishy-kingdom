@@ -125,6 +125,7 @@ function worldGuide(){
   const friends=ONLINE.code?LB.p.filter(u=>u.share&&u.scene==='world'&&nearby(p,[u.tx,u.ty],80)):[];
   modal(`<h2>${regionName(zoneNow())}</h2>
     <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/${parks.length} stamps</p>
+    ${exploring()?'<button class="x-btn" onclick="treasureGuide()">Treasure trail</button>':''}
     <p class="routeCaption">Indoor adventures · ${indoorWins.toString(2).replace(/0/g,'').length} / 36</p>
     <progress max="100" value="${xp%100}" aria-label="Progress to next level"></progress>
     ${worldChart()}
@@ -192,6 +193,12 @@ function steerPath(){
     plan.path.shift();plan.last=Infinity;plan.stall=0;
   }
   if(!plan.path.length||plan.stall>55){
+    if(!plan.path.length&&plan.find!=null){
+      const [x,y]=atlasRoads.finds(plan.zone)[plan.find];
+      const pos=activeBody().p;
+      window.Squishy3D?.resetLook(Math.atan2(pos.x-x,pos.y-y));
+      activeBody().vx=activeBody().vy=0;
+    }
     roadPlan=null;toast(plan.path.length?'Route paused. Steer to continue.':regionName(plan.zone)+' · Arrived!');
     return [0,0];
   }

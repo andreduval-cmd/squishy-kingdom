@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
     "test:social": "node test/social.js",
+    "test:treasure": "node test/treasure.js",
     "test:moves": "node test/moves.js",
     "test:voice": "node test/voice.js",
     "test:interiors": "node test/interiors.js",
