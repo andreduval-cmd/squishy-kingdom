@@ -46,7 +46,7 @@ class SquishyOnline {
   disconnect() {
     this.voice.available(false);this.friends.reset();
     this.onRoof?.(null);this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
-    this.sky=null;this.arena=null;this.hatches={};this.toys={};this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
+    this.rescue=null;this.sky=null;this.arena=null;this.hatches={};this.toys={};this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
   }
   join(selection) {
@@ -68,6 +68,7 @@ class SquishyOnline {
       if (!current()) return;
       if(e.data instanceof ArrayBuffer)return this.voice.receive(e.data);
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
+      if(msg.type==='rescuePay'){this.onRescuePay?.(msg);return}
       if(msg.type==='skyWin'){this.onSkyWin?.(msg);return}
       if(msg.type==='arenaWin'){this.onArenaWin?.(msg.start);return}
       if(msg.type==='hatch'){
@@ -84,7 +85,7 @@ class SquishyOnline {
         clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
         if(msg.switched){
           this.log.replaceChildren();this.players([]);this.onRoof?.(null);
-          this.sky=null;this.arena=null;this.hatches={};this.toys={};this.lanterns=0;this.parks={};this.input.value='';
+          this.rescue=null;this.sky=null;this.arena=null;this.hatches={};this.toys={};this.lanterns=0;this.parks={};this.input.value='';
           setSrv(msg.public?'pub':'priv');
           this.selection={mode:msg.public?'public':'private',code:msg.code,name:playerName};
         }
@@ -96,7 +97,7 @@ class SquishyOnline {
       } else if (msg.type === 'snapshot') {
         if(this.lanterns!==8191&&msg.lanterns===8191)this.line('All thirteen bridge lanterns are shining!');
         this.lanterns=msg.lanterns||0;
-        this.sky=msg.sky||null;this.arena=msg.arena||null;this.hatches=msg.hatches||{};
+        this.rescue=msg.rescue||null;this.sky=msg.sky||null;this.arena=msg.arena||null;this.hatches=msg.hatches||{};
         this.toys=msg.toys||{};
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));

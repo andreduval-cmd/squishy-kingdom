@@ -33,7 +33,8 @@ function treasureGuide(){
   busy=true;WS.k={};destination=roadPlan=null;
   modal(`<h2>Treasure trail</h2><p>${regionName(zoneNow())} · Choose a spot to walk there.</p>
     <div class="play-pair"><button id="arena-open" class="x-btn" onclick="arenaGuide()">Pillow Rumble</button>
-    <button id="sky-open" class="x-btn" onclick="skyGuide()">Sky Stitch</button></div>
+    <button id="sky-open" class="x-btn" onclick="skyGuide()">Sky Stitch</button>
+    <button id="rescue-open" class="x-btn" onclick="rescueGuide()">Cloud Rescue</button></div>
     <div class="find-grid">${finds.slice(0,6).map(([icon,name],i)=>{
       const wait=readyIn(i),open=i===3&&passageOpen();
       const detail=['Coins and supplies','Fabric for building','Crystals for upgrades','Slam to reveal a passage','Faster steps · 30s','Higher jumps · 30s'][i];

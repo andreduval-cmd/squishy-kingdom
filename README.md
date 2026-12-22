@@ -218,3 +218,11 @@ Open **Treasure → Sky Stitch → Start crossing** from the plaza or a city. Pl
 Finish for 90 coins, eight fabric and three crystals. If two different players activate the switches, finishers receive two extra crystals. The shared course resets when everyone leaves. Solo players can operate both switches themselves.
 
 Run `npm run test:sky` to play through the course in two browser sessions and in solo touchscreen mode.
+
+## Cloud Rescue
+
+Choose **Treasure → Cloud Rescue → Go to the island**. Launch with a chick and steer with A/D or the stick. Tap Flap or press Space for a burst of lift. The middle ring is higher. Landing happens automatically after each crossing. Fly back for another chick or have friends join the same room and fly together.
+
+Each delivery pays 30 coins and three fabric plus 10 coins per ring. When all three chicks are home, each contributor still in the activity earns three crystals, increased to five if different players made deliveries. An unfinished flight releases its chick when the carrier leaves. The next flock appears after 12 seconds.
+
+Run `npm run test:rescue` for two-browser and solo touchscreen coverage.
