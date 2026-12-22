@@ -46,7 +46,7 @@ class SquishyOnline {
   disconnect() {
     this.voice.available(false);this.friends.reset();
     this.onRoof?.(null);this.generation++; clearTimeout(this.retryTimer); clearTimeout(this.joinTimer);
-    this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
+    this.toys={};this.lanterns=0; this.parks={}; this.selection = null; this.enable(false); this.socket?.close(); this.socket = null;
     this.players([]); this.panel.hidden = true; this.id = null; this.code = null;
   }
   join(selection) {
@@ -79,7 +79,7 @@ class SquishyOnline {
         clearTimeout(this.joinTimer); this.quick.hidden=!msg.public;this.input.hidden=msg.public;this.id = msg.id; this.code = msg.code; this.retry = 0; this.enable(true);
         if(msg.switched){
           this.log.replaceChildren();this.players([]);this.onRoof?.(null);
-          this.lanterns=0;this.parks={};this.input.value='';
+          this.toys={};this.lanterns=0;this.parks={};this.input.value='';
           setSrv(msg.public?'pub':'priv');
           this.selection={mode:msg.public?'public':'private',code:msg.code,name:playerName};
         }
@@ -91,6 +91,7 @@ class SquishyOnline {
       } else if (msg.type === 'snapshot') {
         if(this.lanterns!==8191&&msg.lanterns===8191)this.line('All thirteen bridge lanterns are shining!');
         this.lanterns=msg.lanterns||0;
+        this.toys=msg.toys||{};
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();
         this.players(msg.players.filter(p => p.id !== this.id));
         this.setStatus(`${this.code ? 'Friends room' : 'Public room'} · ${msg.players.length} online`);

@@ -1,6 +1,8 @@
+import {toyRenderer} from './toyView.js';
+let drawToys;
 import {FollowLook,headingDelta} from './followLook.js';
 import {RoofRun} from './roofRun.js';
-import {rigPlush,animatePlush} from './plushMotion.js';
+import {rigPlush,animatePlush,networkPose} from './plushMotion.js';
 import {createEstateWorld} from './estateWorld.js';
 import {landmark} from './localArt.js';
 import {makePark} from './park.js';
@@ -617,11 +619,14 @@ function render(d) {
     me.userData.lastX=me.userData.lastZ=null;
     me.userData.body.rotation.y=look.yaw+Math.PI;
   }
+  me.userData.pose=d.pose;
   updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,d.roofRun?.active?d.roofRun.air:(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
   me.position.y=d.boat?.43:d.jump/25;boat.visible=d.boat;boat.position.set(d.player.x/U,Math.sin(now*1.7)*.035,d.player.y/U);
   d.peers.forEach(p=>{
     const id='peer:'+p.id;present.add(id);const a=actor(id,p,p.label,colors(p));a.visible=true;a.userData.interpolate=true;
+    a.userData.pose=networkPose(a,p.pose,dt);
     updateActor(a,(p.tx??p.x)/U,(p.ty??p.y)/U,p.moving,p.squish,dt,now,(p.lift||0)/25,p.ride);
+    if(d.room)a.position.y=(p.lift||0)/25;
     if(p.say&&a.userData.lastSay!==p.say){
       if(a.userData.chat){a.remove(a.userData.chat);a.userData.chat.material.map.dispose();a.userData.chat.material.dispose();}
       const bubble=label(p.say.length>38?p.say.slice(0,37)+'…':p.say);bubble.position.set(0,3.3,0);bubble.scale.set(4.4,.85,1);a.add(bubble);a.userData.chat=bubble;a.userData.lastSay=p.say;
@@ -657,6 +662,8 @@ function render(d) {
     if(!drawPark)drawPark=makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software});
   }
   drawPark?.(d,actors,first,now);
+  drawToys??=toyRenderer(scene,ball,mesh,box,reduced);
+  drawToys(d.toys,actors,dt,now);
   camera=first?eyes:chase;
   const body=me.userData.body;
   const auto=!first&&!entering&&d.canPlay&&d.moving?body.rotation.y+Math.PI:null;
@@ -728,7 +735,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

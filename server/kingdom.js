@@ -1,3 +1,4 @@
+import {toyState,toyAction} from './toys.js';
 import {racer} from './standings.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -10,7 +11,7 @@ export function validKingdom(v){
 export function kingdomVisits(server){
  const wss=new WebSocketServer({noServer:true,maxPayload:4096}),rooms=new Map();
  const send=(ws,msg)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg));};
- const snapshot=r=>{const msg={type:'state',layout:r.layout,players:[...r.members].map(w=>w.player)};for(const w of r.members)send(w,msg);};
+ const snapshot=r=>{const msg={type:'state',toys:toyState(r,true).estate,layout:r.layout,players:[...r.members].map(w=>w.player)};for(const w of r.members)send(w,msg);};
  server.on('upgrade',(req,socket,head)=>{
   if(req.url!=='/kingdom-visits')return;
   let allowed=!req.headers.origin;try{allowed||=new URL(req.headers.origin).host===req.headers.host||(process.env.ALLOWED_ORIGINS||'').split(',').includes(req.headers.origin);}catch{}
@@ -32,8 +33,10 @@ export function kingdomVisits(server){
     send(ws,{type:'joined',code:r.code,id:ws.player.id,owner:r.owner===ws,spawn:{x:ws.player.x,z:ws.player.z}});snapshot(r);return;
    }
    const r=ws.room;
+   if(m.type==='toy'){toyAction(ws,m,true);snapshot(r);return}
+
    if(m.type==='layout'){if(r.owner!==ws)return send(ws,{type:'error',message:'Only the owner can build here.'});if(!validKingdom(m.layout))return send(ws,{type:'error',message:'Buildings must stay on the island without overlapping.'});r.layout=m.layout;snapshot(r);}
-   if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z)){ws.player.lift=Number.isFinite(m.lift)?Math.max(0,Math.min(12,m.lift)):0;ws.player.x=Math.max(-11.5,Math.min(11.5,m.x));ws.player.z=Math.max(-11.5,Math.min(11.5,m.z));snapshot(r);}
+   if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z)){ws.player.pose=PlayToys.pose(m.pose);ws.player.lift=Number.isFinite(m.lift)?Math.max(0,Math.min(12,m.lift)):0;ws.player.x=Math.max(-11.5,Math.min(11.5,m.x));ws.player.z=Math.max(-11.5,Math.min(11.5,m.z));snapshot(r);}
   });
   ws.on('close',()=>{const r=ws.room;if(!r)return;r.members.delete(ws);if(r.owner===ws){rooms.delete(r.code);for(const guest of r.members){send(guest,{type:'closed',message:'The host has left. This visit has ended.'});guest.room=null;guest.close();}}else snapshot(r);});
  });

@@ -1,3 +1,4 @@
+import {toyState,toyAction} from './toys.js';
 import {social} from './social.js';
 import {standings,racer} from './standings.js';
 import {roofLobby,roofSample,roofClock,leaveRoof} from './roof-race.js';
@@ -14,7 +15,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -177,6 +178,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
       try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
+      if(msg.type==='toy'&&ws.room)return toyAction(ws,msg);
       if(msg.type==='social')return contacts.handle(ws,msg);
       if(msg.type==='voice')return voiceControl(ws,msg);
       if (msg.type === 'join') {
@@ -210,6 +212,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;
+        ws.player.pose=PlayToys.pose(msg.pose);
         ws.player.squish = msg.squish === true;
         const source = msg.avatar && typeof msg.avatar === 'object' ? msg.avatar : {};
         ws.player.avatar = Object.fromEntries(Object.entries(avatarMax).map(([key, max]) => [key, integer(source[key], max)]));
@@ -249,7 +252,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       }
       roster(room);
       roofClock(room,Date.now());
-      broadcast(room, { type: 'snapshot', roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
+      broadcast(room, { type: 'snapshot', toys:toyState(room), roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
     }
   }, 100);
   const heartbeat = setInterval(() => {

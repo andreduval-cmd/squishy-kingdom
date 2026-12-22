@@ -4,6 +4,13 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 Enter a shop or city venue to explore three connected areas in a full-screen view. Walk between them or tap the room names. The main hall keeps the building’s original activity. In Crystal Hunt, collect four glowing gems in sequence for 25 coins and two crystals. In Spring Steps, jump and land on the three gold drums in order for 25 coins, six timber and four fabric. Each side room awards its prize once per visit. Materials go into your cargo. Choose Exit to return outside.
 
+### Plush moves
+
+- Tap Jump or Space to jump. Hold for up to 0.85 seconds, release for a higher jump and tap again in the air for one extra flip.
+- Press R or tap Roll. Sprint first to slide, or use the same button in the air to slam down and bounce nearby toys.
+- Stand next to a rooftop building and press C or tap Climb. Jump from the roof to resume bouncing.
+- Press F or tap Grab near a striped ball, plush fruit or gift. Aim with the camera and use Throw to pass it to another player. Loose toys return to their starting places after 12 seconds. The game server handles possession and flight in shared spaces.
+
 ### Friends and direct invitations
 
 Open **Friends** in a multiplayer room to add another player. The recipient can accept or decline. Accepted friends see each other’s online status across rooms. Solo players appear offline. The list uses the browser’s game cookie and persists in the server database. Clearing that cookie or switching browsers creates a different identity. Names in the list reflect the name shown when the request was sent.

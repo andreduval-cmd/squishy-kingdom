@@ -563,3 +563,26 @@ button:active:not(:disabled) { transform: translateY(2px); }
 
 #voice #voice-friends{margin-top:6px}
 #friends-panel article small{line-height:1.3}
+
+.plush-actions{position:absolute;z-index:5;bottom:165px;right:max(12px,env(safe-area-inset-right));display:flex;gap:5px}
+.plush-actions button,.estate-world .plush-actions button{font:600 12px Fredoka,sans-serif;cursor:pointer;color:#fff9ed;border:1px solid #fff9eb;background:#493460eb;box-shadow:0 3px 0 #32244291;border-radius:20px;min-width:49px;min-height:42px;padding:4px 8px;touch-action:none;user-select:none}
+.plush-actions button:active{transform:translateY(2px);background:#16756c}
+.run-actions [data-jump].charging,.estate-world .run-actions [data-jump].charging{background:conic-gradient(#168a75 var(--charge),#7840bfdc 0);transform:scale(.94, .85)}
+#world #tripTools{bottom:220px}
+.estate-world .plush-actions{bottom:154px}
+.estate-world:has(.estate-build-guide:not([hidden])) .plush-actions{display:none}
+@media(orientation:landscape) and (max-height:600px){
+ .estate-world .plush-actions{bottom:92px}
+ .estate-world aside{max-height:calc(100dvh - 200px)}
+ #world #tripTools{bottom:74px;right:175px}
+ .plush-actions button,.estate-world .plush-actions button{font-size:11px;min-height:36px}
+}
+@media(orientation:portrait),(max-width:620px){
+ #app #world.indoors .plush-actions{translate:0 -54px}
+}
+
+@media(orientation:landscape) and (max-height:350px){
+ #world .plush-actions{bottom:154px}
+ #app #world #live-atlas{width:87px}
+ #live-atlas .realmChart{height:49px}
+}

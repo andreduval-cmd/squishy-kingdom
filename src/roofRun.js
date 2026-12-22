@@ -28,7 +28,7 @@ export class RoofRun {
     for(const [id,age] of this.hits){
       if(age>.65)this.hits.delete(id);else this.hits.set(id,age+dt);
     }
-    if(!this.active)return;
+    if(!this.active||this.climbing)return;
     const roof=this.at(x,z);
     if(this.rest){
       if(roof===this.rest)return;
