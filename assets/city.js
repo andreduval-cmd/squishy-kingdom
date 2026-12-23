@@ -157,7 +157,7 @@ function tagRun(){
 function tripHint(){
   const t=expedition;
   if(!t)return;
-  const goal=roadPlan?null:t.goal;
+  const goal=roadPlan||gpsRoute?null:t.goal;
   const hint=roadPlan?'To '+regionName(roadPlan.zone):t.passenger?'Sharing a ride':t.wait||(
     t.mode==='race'?'Race · Gate '+t.index+'/8':t.mode==='fort'?'Fort · '+t.fort.toString(2).replace(/0/g,'').length+'/4':
     t.mode==='chase'?'Bubble chase · '+t.index+'/8':t.mode==='tour'?t.theme[0]:'Lv '+parkLevel()+' · '+(goal?.[2]||t.theme[1]));
@@ -347,7 +347,7 @@ function drawTrip(){
     if(t.fort>>i&1)tile(356+i%2*46,356+Math.floor(i/2)*46,43,43,12,finishes[i]);
     else if(t.mode==='fort')tile(x-19,y-19,38,38,10,finishes[i]);
   }
-  c.fillStyle='#532855';c.fillText('Pillow fort',400,340);
+  c.fillStyle='#532855';c.fillText('Pillow fort',400,340);drawGPS(c,t.zone);
   if(t.goal){c.beginPath();c.arc(t.goal[0],t.goal[1],32,0,7);c.fillStyle='#ffb018';c.fill();c.fillStyle='#fff';c.font='36px sans-serif';c.fillText('★',t.goal[0],t.goal[1]+12)}
   if(t.mode==='chase'&&t.bubble)tile(t.bubble[0]-20,t.bubble[1]-20,40,40,20,'#58aaff');
   drawTreasure2D(c);

@@ -108,16 +108,16 @@ function mapFriends(){
 function worldChart(){
   const p=here();
   return `<svg class="realmChart" viewBox="-80 -110 4350 3150" role="img" aria-label="Connected kingdom. Blue marks your player. Purple marks friends.">
-  <rect x="0" y="0" width="1160" height="1100" rx="140" fill="#9cdb9b"/>
+  <rect data-district="-1" x="0" y="0" width="1160" height="1100" rx="140" fill="#9cdb9b"/>
   <ellipse cx="330" cy="1392" rx="180" ry="90" fill="#ffdf99"/>
-  ${atlasRoads.origins.map(([x,y],i)=>`<rect x="${x}" y="${y}" width="800" height="800" rx="110" fill="${parks[i][3]}"/>`).join('')}
+  ${atlasRoads.origins.map(([x,y],i)=>`<rect data-district="${i}" x="${x}" y="${y}" width="800" height="800" rx="110" fill="${parks[i][3]}"/>`).join('')}
   <g stroke="#fff3b7" stroke-width="85" stroke-linecap="round"><path d="M400 505H990"/>
     ${atlasRoads.roads.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join('')}</g>
   ${atlasRoads.roads.map(([a,b,c,d],i)=>`<circle cx="${(a+c)/2}" cy="${(b+d)/2}" r="58" fill="${routeOpen(i)?'#12866e':routeCount(i)?'#fbb73e':'#733ba3'}" stroke="#fff" stroke-width="18"/>`).join('')}
   <text x="560" y="193">Kingdom</text><text x="350" y="1640">Shell Island</text>
   ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest','Clock','Cloud','Oasis'][i]}</text>`).join('')}
-  ${mapFriends().map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
-  <g class="map-you" data-x="${p.x}" data-y="${p.y}" transform="translate(${p.x} ${p.y})" aria-label="Your current position">
+  ${mapFriends().map((u,i)=>`<circle class="gps-peer" data-peer="${i}" cx="${u.tx}" cy="${u.ty}" r="96" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
+  <g class="map-you" pointer-events="none" data-x="${p.x}" data-y="${p.y}" transform="translate(${p.x} ${p.y})" aria-label="Your current position">
     <circle r="205" fill="#1649c4" opacity=".17"/>
     <circle r="125" fill="white" stroke="#16366d" stroke-width="12"/>
     <circle r="88" fill="#1458e0"/>
@@ -131,6 +131,7 @@ function worldGuide(){
   const xp=kingdomXP(),s=rideState(),p=here();
   const friends=ONLINE.code?LB.p.filter(u=>u.share&&u.scene==='world'&&nearby(p,[u.tx,u.ty],80)):[];
   modal(`<h2>${regionName(zoneNow())}</h2>
+    <section id="gps-picker"></section>
     <div class="journey-overview">${worldChart()}${routePanel()}</div>
     <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/${parks.length} stamps</p>
     ${exploring()?'<button class="x-btn" onclick="treasureGuide()">Treasure and practice</button>':''}
@@ -145,6 +146,13 @@ function worldGuide(){
     ${friends.map(u=>`<button onclick="rideState().ride=0;rideState().passenger='${u.id}';closeModal()">Ride with friend</button>`).join('')}</div>
     <p>Stars, shards, league promotions, wins, puzzles and travel rewards all count toward your level.</p>
     <button class="x-btn ghost" onclick="closeModal()">Done</button>`);
+  $('gps-picker').peers=mapFriends();
+  gpsPicker(zoneNow());
+  for(const tile of document.querySelectorAll('#modal [data-district]'))tile.onclick=()=>{
+    gpsPicker(+tile.dataset.district);
+    $('gps-picker').querySelector('details').open=true;
+    $('modal').scrollTop=0;
+  };
 }
 function worldRide(i){
   if(BT.on)return toast('Dock your boat first.');
@@ -153,7 +161,7 @@ function worldRide(i){
 }
 // Search the same walkable surface as manual movement. Diagonal shortcuts
 // are only taken when both adjacent cells are clear.
-function roadPath(from,to){
+function roadPath(from,to,tolerance=0){
   const walls=solids();
   const clear=(x,y)=>{
     if(atlasRoads.onRoad(x,y,14))return true;
@@ -170,7 +178,7 @@ function roadPath(from,to){
   const start=at(from.x,from.y),goal=at(to.x,to.y),queue=[start];prev[start]=start;
   for(let h=0;h<queue.length;h++){
     const i=queue[h],p=xy(i);
-    if(i===goal){
+    if(i===goal||(tolerance&&Math.hypot(p.x-to.x,p.y-to.y)<=tolerance)){
       const path=[];
       for(let j=i;j!==start;j=prev[j])path.push(xy(j));
       return path.reverse();
@@ -190,7 +198,7 @@ function guideTo(zone){
   const goal=zone===-1?{x:400,y:505}:atlasRoads.global(zone,{x:400,y:615});
   const path=roadPath(here(),goal);
   if(!path)return toast('Walk to the main path first.');
-  closeModal();destination=null;
+  stopGPS();closeModal();destination=null;
   roadPlan={path,zone,last:Infinity,stall:0};
   if(expedition){expedition.mode='tour';expedition.build=false}
   toast('Following the road to '+regionName(zone));
@@ -250,12 +258,12 @@ function countLights(mask){
 // The HUD follows local map coordinates. The travel sheet keeps the kingdom chart.
 const liveAtlas=document.createElement('button');
 liveAtlas.id='live-atlas';liveAtlas.type='button';liveAtlas.hidden=true;
-liveAtlas.innerHTML='<div class="live-atlas-chart"><svg class="streetMap" aria-hidden="true"><g class="streets"></g><g class="pins"></g><g class="map-you"><circle r="60" fill="#277afb" opacity=".2"/><circle r="38" fill="#1758db" stroke="#fff" stroke-width="10"/><path d="M0-26 20 20 0 11-20 20Z" fill="white"/></g></svg></div><small></small>';
+liveAtlas.innerHTML='<div class="live-atlas-chart"><svg class="streetMap" aria-hidden="true"><g class="streets"></g><polyline class="gps-line" fill="none" stroke="#007881" stroke-linejoin="round" stroke-linecap="round" stroke-width="18"/><g class="pins"></g><g class="map-you"><circle r="60" fill="#277afb" opacity=".2"/><circle r="38" fill="#1758db" stroke="#fff" stroke-width="10"/><path d="M0-26 20 20 0 11-20 20Z" fill="white"/></g></svg></div><small></small>';
 $('wstage').append(liveAtlas);liveAtlas.onclick=worldGuide;
 
 function neighborhood(zone){
   const city=zone>=0,[ox,oy]=atlasRoads.origin(zone);
-  const plots=city?expedition.lots.map(([x,y,n],i)=>({n,x:x-66,y:y-46,w:132,h:92,c:i%2?'#c3a4fa':parks[zone][4]})):BLD;
+  const plots=city?regionModel(zone).lots.map(([x,y,n],i)=>({n,x:x-66,y:y-46,w:132,h:92,c:i%2?'#c3a4fa':parks[zone][4]})):BLD;
   const land=city?parks[zone][3]:'#a6dda3';
   const streets=city?'M185 98V699 M615 98V699 M185 185H615 M185 615H615 M185 390H615 M400 185V615':'M400 0V1100 M0 505H1040 M150 370V655 M665 370V660 M400 1040H560V1100';
   const bridges=atlasRoads.roads.filter(r=>r.slice(4).includes(zone)).map(([x,y,a,b])=>'M'+(x-ox)+' '+(y-oy)+'L'+(a-ox)+' '+(b-oy)).join(' ');
@@ -307,6 +315,7 @@ function refreshNeighborhood(){
     liveAtlas.querySelector('small').textContent='You · '+city;
   }
   svg.setAttribute('viewBox',[x-wide/2,y-high/2,wide,high].join(' '));
+  updateGPS(svg,zone);
   const you=svg.querySelector('.map-you');
   you.dataset.x=p.x;you.dataset.y=p.y;
   const yaw=window.Squishy3D?.ready?-Squishy3D.angle*180/Math.PI:0;
@@ -336,3 +345,109 @@ function refreshNeighborhood(){
     (goals.length?' Quest targets: '+goals.map(g=>g[2]).join(', '):'');
 }
 setInterval(refreshNeighborhood,100);
+
+// Guidance is local to the player and independent of tap-to-walk and manual steering.
+let gpsRoute=null;
+function gpsBuildings(zone){
+  if(zone<0)return BLD.map(b=>({name:b.n,x:b.x+b.w/2,y:b.y+(b.soft?b.h/2:b.h+27),league:b.lg}));
+  return regionModel(zone).lots.map(([x,y,name])=>({name,x,y:y<400?182:615}));
+}
+function gpsPicker(zone){
+  const box=$('gps-picker');
+  box.innerHTML='<div class="gps-head"><strong>✦ GPS trail</strong><select aria-label="Choose city for buildings"></select></div><div class="gps-stops"></div>';
+  const select=box.querySelector('select'),list=box.lastElementChild;
+  for(const z of [-1,...parks.keys()])select.add(new Option(regionName(z),z,false,z===zone));
+  select.onchange=()=>gpsPicker(+select.value);
+  function choice(kind,label,click){
+    const button=document.createElement('button');
+    button.type='button';button.className='gps-'+kind;button.textContent=label;
+    button.onclick=click;list.append(button);
+    return button;
+  }
+  if(gpsRoute)choice('stop','× Stop · '+gpsRoute.name,()=>{stopGPS();gpsPicker(zone)});
+  if(zone===zoneNow())for(const [x,y,name] of mapGoals()){
+    const building=zone<0?gpsBuildings(zone).find(b=>b.name===name):null;
+    choice('quest','★ '+name,()=>startGPS({kind:'quest',zone,name,x,y,...building}));
+  }
+  for(const [i,u] of box.peers.entries()){
+    const name=u.label||'Friend';
+    const go=()=>startGPS({kind:'friend',id:u.id,name});
+    choice('friend','● '+name+' · '+regionName(u.zone),go);
+    const dot=document.querySelector('#modal .realmChart .gps-peer[data-peer="'+i+'"]');
+    if(dot)dot.onclick=go;
+  }
+  const buildings=gpsBuildings(zone);
+  const ordered=Array.from(buildings.entries()).sort(([,a],[,b])=>Number(a.league>league)-Number(b.league>league));
+  for(const [i,b] of ordered){
+    const go=()=>startGPS({kind:'building',zone,...b});
+    choice('building',(i+1)+' · '+b.name+(b.league>league?' 🔒':''),go);
+  }
+  // A zoomable district inset keeps individual doors tappable on narrow screens.
+  const details=document.createElement('details');
+  details.innerHTML='<summary>View '+regionName(zone)+' buildings</summary><svg viewBox="'+(zone<0?'-25 -25 1210 1150':'-25 -25 850 850')+'">'+neighborhood(zone)+'</svg>';
+  details.querySelectorAll('.map-building').forEach((node,i)=>{
+    node.insertAdjacentHTML('beforeend','<text y="16" font-size="54" fill="#39204f" stroke="#fff" stroke-width="10" paint-order="stroke" text-anchor="middle">'+(i+1)+'</text>');
+    node.onclick=()=>startGPS({kind:'building',zone,...buildings[i]});
+  });
+  if(zone===zoneNow())for(const [i,[x,y]] of mapGoals().entries()){
+    const svg=details.querySelector('svg');
+    svg.insertAdjacentHTML('beforeend','<path class="gps-star" transform="translate('+x+' '+y+')" fill="#ffd034" stroke="#784228" stroke-width="8" d="M0-54 17-17 55-14 26 12 34 50 0 30-34 50-26 12-55-14-17-17Z"/>');
+    svg.lastElementChild.onclick=()=>list.querySelectorAll('.gps-quest')[i]?.click();
+  }
+  box.append(details);
+}
+function stopGPS(message){
+  gpsRoute=null;
+  liveAtlas.querySelector('.gps-line').removeAttribute('points');
+  liveAtlas.removeAttribute('data-guiding');
+  if(message)toast(message);
+}
+function startGPS(target){
+  if(target.league>league)return toast('Reach '+LG[target.league].n+' to open this gate.');
+  if(BT.on||rideState().passenger)return toast('Dock or hop off to start a trail.');
+  stopGPS();
+  gpsRoute={...target,points:[],path:[]};
+  closeModal();
+  refreshNeighborhood();
+  if(gpsRoute)toast('Follow the glow · '+target.name);
+}
+function updateGPS(svg,zone){
+  const r=gpsRoute;
+  if(!r)return;
+  if(roadPlan)return stopGPS();
+  const p=here(),now=performance.now();
+  let goal;
+  if(r.kind==='friend'){
+    const friend=mapFriends().find(u=>u.id===r.id);
+    if(!friend)return stopGPS('Friend is no longer outdoors in this room.');
+    goal={x:friend.tx,y:friend.ty};
+  }else{
+    if(r.kind==='quest'&&r.zone===zone&&!mapGoals().some(g=>g[2]===r.name))
+      return stopGPS('Quest target updated.');
+    goal=atlasRoads.global(r.zone,r);
+  }
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  if(dist(p,goal)<(r.kind==='friend'?32:18))return stopGPS('Arrived · '+r.name);
+  if(BT.on||goal.y>1100&&goal.x<1160)return stopGPS('Use the boat for sea travel.');
+  // Trim visited steps. Replan only on a detour or if a moving target changes cells.
+  while(r.path.length&&dist(p,r.path[0])<17)r.path.shift();
+  if(!r.last||now-r.last>550&&(
+    dist(goal,r.end)>22||dist(p,r.path[0]||goal)>40)){
+    r.path=roadPath(p,goal,15);
+    if(!r.path)return stopGPS('No walking route. Try again from the street.');
+    r.last=now;r.end=goal;
+  }
+  r.points=[p,...r.path,goal];
+  const [ox,oy]=atlasRoads.origin(zone);
+  svg.querySelector('.gps-line').setAttribute('points',r.points.map(q=>(q.x-ox)+','+(q.y-oy)).join(' '));
+  liveAtlas.dataset.guiding='true';
+}
+function drawGPS(c,zone){
+  if(!gpsRoute?.points.length||room)return;
+  const [x,y]=atlasRoads.origin(zone);
+  c.save();c.translate(-x,-y);c.beginPath();
+  for(const q of gpsRoute.points)c.lineTo(q.x,q.y);
+  c.lineCap=c.lineJoin='round';c.shadowBlur=14;c.shadowColor='#00ffff';
+  c.strokeStyle='#008b9f';c.lineWidth=13;c.stroke();
+  c.strokeStyle='#eaffff';c.lineWidth=6;c.setLineDash([10,15]);c.lineDashOffset=-performance.now()/32;c.stroke();c.restore();
+}

@@ -3832,7 +3832,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           KingdomScenery.building(c, b, league < (b.lg || 0), b.ti != null && ((DONE >> b.ti) & 1));
           if (b.soft) owned.slice(0, 12).forEach((o, i) => ncube(c, b.x + 30 + (i % 6) * 32, b.y + 74 + Math.floor(i / 6) * 50, 22, S[o.s], (Math.sin(t * 0.06 + i) + 1) * .08, t));
         });
-        drawTreasure2D(c);drawRoads2D(c,-1); afkGround(c, t); wQuestGround(c, t); mkDraw(c, t); gbDraw(c, t);
+        drawTreasure2D(c);drawRoads2D(c,-1); afkGround(c, t); wQuestGround(c, t); mkDraw(c, t); gbDraw(c, t);drawGPS(c,-1);
         WS.npc.forEach((n, i) => {
           c.font = "24px sans-serif"; c.fillText(NPC[i][1], n.x, n.y + Math.sin(t * 0.1 + i) * 1.5);
           if(!roofQuest&&Math.hypot(p.x-n.x,p.y-n.y)<48){
@@ -4648,7 +4648,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.kingdom3DBridge = {
         canPlay: () => tab === 'world' && !A && !busy && !DLG && !KG.on && $('start').hidden,
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
-        read: () => ({ trails:trailInfo(),dungeon:dungeonView(),yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
+        read: () => ({ gps:room?null:gpsRoute?.points,trails:trailInfo(),dungeon:dungeonView(),yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,

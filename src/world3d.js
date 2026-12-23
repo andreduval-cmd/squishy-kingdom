@@ -1,6 +1,7 @@
 import {plaque,tagPass,distanceTag} from './signs.js';
 import {makeDungeonView} from './dungeonView.js';
-let drawDungeon;
+let drawDungeon,drawGPS;
+import {makeGPS} from './gps.js';
 import {makeYarnView} from './yarnView.js';
 let drawYarn;
 import {makeRescueView} from './rescueView.js';
@@ -608,6 +609,7 @@ function init(d) {
   environment(d);
   for(const part of [...scene.children])if(!before.has(part))outside.add(part);
   scene.add(outside);
+  drawGPS=makeGPS(scene,U);
   prepareViews();
   goalRange=distanceTag(scene);treasureRange=distanceTag(scene);
   treasureIcon=mesh(scene,new T.OctahedronGeometry(1),'#67f8ea',0,0,0,.3,.44,.3);
@@ -683,6 +685,7 @@ function render(d) {
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return true;
   if(width!==w||height!==h){width=w;height=h;renderer.setSize(w,h,false);}
   const now=performance.now()/1000,viewDt=last?Math.min(.1,now-last):1/60,dt=Math.min(.045,viewDt);last=now;
+  drawGPS(d.gps,now);
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
   const sceneId=d.room?.id??d.expedition?.zone??'world';
