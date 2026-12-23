@@ -14,12 +14,25 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 
+// Practice and every bridge use independent simulations inside the same social room.
+const games=new Map([['arena',PillowArena],['sky',SkyCourse],['yarn',YarnRally],['rescue',CloudRescue]]);
+function roundFor(ws){
+  const scene=ws.player.scene,[kind,road]=scene.split(':');
+  if(!games.has(kind))return;
+  const rounds=ws.room.rounds??=new Map();
+  if(!rounds.has(scene)){
+    const index=road===undefined?-1:Number(road);
+    rounds.set(scene,{kind,road:index,state:games.get(kind).create(Date.now(),index)});
+  }
+  return rounds.get(scene);
+}
+
 const root = new URL('../', import.meta.url);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/online.js', ['online.js', 'text/javascript']], ['/online.css', ['online.css', 'text/css']]]);
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['journeys','yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -182,8 +195,8 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
       try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
-      if(msg.type==='flight'&&ws.room&&ws.player.scene==='rescue'){
-        const s=ws.room.rescue;
+      if(msg.type==='flight'&&ws.room&&ws.player.scene.split(':')[0]==='rescue'){
+        const s=ws.room.rounds?.get(ws.player.scene)?.state;
         if(s&&now-ws.positionAt<1000)CloudRescue.input(s,ws.id,msg.action,0,now);
         return;
       }
@@ -228,9 +241,9 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const legacy=typeof msg.scene==='string'&&/^park[0-5]$/.test(msg.scene);
         const world=legacy||msg.scene==='world';
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
-        ws.player.x=Math.max(14,Math.min(world?4160:1146,point.x));
-        ws.player.y=Math.max(14,Math.min(world?2905:1546,point.y));
-        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:yarn|rescue|sky|arena|vault[0-9]|house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
+        ws.player.x=Math.max(14,Math.min(world?4190:1146,point.x));
+        ws.player.y=Math.max(14,Math.min(world?2935:1546,point.y));
+        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:(?:yarn|rescue|sky|arena)(?::(?:[0-9]|1[0-2]))?|vault[0-9]|house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;
         ws.player.pose=PlayToys.pose(msg.pose);
@@ -239,19 +252,18 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         ws.player.avatar = Object.fromEntries(Object.entries(avatarMax).map(([key, max]) => [key, integer(source[key], max)]));
         if(world)ws.room.lanterns|=KingdomRoutes.beacons(ws.player.x,ws.player.y);
         parkState(ws.room,ws.player,msg,now,integer);
-        if(ws.player.scene==='yarn'){
-          const s=ws.room.yarn??=YarnRally.create(now);
-          YarnRally.contact(s,{...ws.player,guiding:msg.guiding===true},now);
-        }
-        if(ws.player.scene==='rescue'){
-          const s=ws.room.rescue??=CloudRescue.create(now);
-          CloudRescue.join(s,ws.id);
-          CloudRescue.input(s,ws.id,'steer',msg.steer,now);
-        }else if(ws.room.rescue?.players[ws.id])CloudRescue.leave(ws.room.rescue,ws.id);
-        if(ws.player.scene==='sky'){
-          const sky=ws.room.sky??=SkyCourse.create(now);
-          const win=SkyCourse.sample(sky,ws.player,now);
-          if(win)send(ws,{type:'skyWin',...win});
+        const run=roundFor(ws);
+        if(run){
+          const player={...ws.player,scene:run.kind};
+          if(run.kind==='yarn')YarnRally.contact(run.state,{...player,guiding:msg.guiding===true},now);
+          if(run.kind==='rescue'){
+            CloudRescue.join(run.state,ws.id);
+            CloudRescue.input(run.state,ws.id,'steer',msg.steer,now);
+          }
+          if(run.kind==='sky'){
+            const win=SkyCourse.sample(run.state,player,now);
+            if(win)send(ws,{type:'skyWin',scene:ws.player.scene,...win});
+          }
         }
         const prize=roofSample(ws.room,ws.player,msg,now);
         if(prize){
@@ -288,41 +300,36 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       roster(room);
       roofClock(room,Date.now());
       const toys=toyState(room),now=Date.now();
-      if(room.yarn){
-        const s=room.yarn;
-        const present=new Map([...room.players].filter(w=>w.player.scene==='yarn'&&now-w.positionAt<3000).map(w=>[w.id,w]));
-        for(const id in s.players)if(!present.has(id))delete s.players[id];
-        if(!present.size)room.yarn=null;
-        else YarnRally.step(s,now,(id,win)=>send(present.get(id),{type:'yarnWin',...win}));
-      }
-      if(room.rescue){
-        const s=room.rescue;
-        const present=new Map([...room.players].filter(w=>w.player.scene==='rescue'&&now-w.positionAt<3000).map(w=>[w.id,w]));
-        for(const id in s.players)if(!present.has(id))CloudRescue.leave(s,id);
-        CloudRescue.step(s,now,(id,prize)=>send(present.get(id),{type:'rescuePay',...prize}));
-        for(const [id,ws] of present){
-          if(!s.players[id])continue;
-          const pos=CloudRescue.pose(s.players[id],now);
-          Object.assign(ws.player,{x:pos.x,y:pos.y,lift:pos.z,pose:pos.pose});
+      for(const [scene,run] of room.rounds||[]){
+        const present=new Map([...room.players].filter(w=>w.player.scene===scene&&now-w.positionAt<3000).map(w=>[w.id,w]));
+        if(!present.size){room.rounds.delete(scene);continue}
+        const {state:s,kind}=run;
+        for(const id in s.players)if(!present.has(id)){
+          if(kind==='rescue')CloudRescue.leave(s,id);
+          else delete s.players[id];
         }
-        if(!present.size)room.rescue=null;
-      }
-      if(room.sky){
-        const present=new Set([...room.players].filter(w=>w.player.scene==='sky').map(w=>w.id));
-        for(const id of Object.keys(room.sky.players))if(!present.has(id))delete room.sky.players[id];
-        if(!present.size)room.sky=null;
-      }
-      const fighters=[...room.players].filter(ws=>ws.player.scene==='arena'&&now-ws.positionAt<2500);
-      if(!fighters.length)room.arena=null;
-      else{
-        if(!room.arena||room.arena.end&&now-room.arena.end>=12000)room.arena=PillowArena.create(now);
-        const a=room.arena;
-        if(!a.end){
-          PillowArena.step(a,now,fighters.map(ws=>ws.player),toys.arena);
-          if(a.end)for(const peer of fighters)if(a.players[peer.id]?.hits)send(peer,{type:'arenaWin',start:a.start});
+        const pay=(id,prize)=>send(present.get(id),{type:kind==='yarn'?'yarnWin':'rescuePay',scene,...prize});
+        if(kind==='yarn')YarnRally.step(s,now,pay);
+        if(kind==='rescue'){
+          CloudRescue.step(s,now,pay);
+          for(const [id,ws] of present)if(s.players[id]){
+            const pos=CloudRescue.pose(s.players[id],now);
+            Object.assign(ws.player,{x:pos.x,y:pos.y,lift:pos.z,pose:pos.pose});
+          }
+        }
+        if(kind==='arena'){
+          if(s.end&&now-s.end>=12000)run.state=PillowArena.create(now,run.road);
+          else if(!s.end){
+            PillowArena.step(s,now,[...present.values()].map(w=>w.player),toys[scene]||[]);
+            if(s.end)for(const [id,peer] of present)if(s.players[id]?.hits)send(peer,{type:'arenaWin',scene,start:s.start});
+          }
         }
       }
-      broadcast(room, { type: 'snapshot', yarn:room.yarn||undefined,rescue:room.rescue||undefined,sky:room.sky||undefined,arena:room.arena||undefined,hatches:room.hatches, toys, roof:room.roof, lanterns:room.lanterns||0, parks:room.parks, now:Date.now(), players: [...room.players].map(ws => ws.player) });
+      const snapshot={type:'snapshot',hatches:room.hatches,toys,roof:room.roof,lanterns:room.lanterns||0,parks:room.parks,now,players:[...room.players].map(ws=>ws.player)};
+      for(const ws of room.players){
+        const scene=ws.player.scene,run=room.rounds?.get(scene);
+        send(ws,run?{...snapshot,scene,[run.kind]:run.state}:snapshot);
+      }
     }
   }, 100);
   const heartbeat = setInterval(() => {

@@ -32,6 +32,7 @@ function treasureGuide(){
   if(!exploring()||busy&&!$('ov').classList.contains('on'))return;
   busy=true;WS.k={};destination=roadPlan=null;
   modal(`<h2>Treasure trail</h2><p>${regionName(zoneNow())} · Choose a spot to walk there.</p>
+    <small>Practice activities · Cross bridges to open city routes</small>
     <div class="play-pair"><button id="arena-open" class="x-btn" onclick="arenaGuide()">Pillow Rumble</button>
     <button id="sky-open" class="x-btn" onclick="skyGuide()">Sky Stitch</button>
     <button id="rescue-open" class="x-btn" onclick="rescueGuide()">Cloud Rescue</button>

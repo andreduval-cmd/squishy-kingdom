@@ -68,6 +68,7 @@ class SquishyOnline {
       if (!current()) return;
       if(e.data instanceof ArrayBuffer)return this.voice.receive(e.data);
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
+      if(msg.scene&&['yarnWin','rescuePay','arenaWin','skyWin'].includes(msg.type)&&this.state().scene!==msg.scene)return;
       if(msg.type==='yarnWin'){this.onYarnWin?.(msg);return}
       if(msg.type==='rescuePay'){this.onRescuePay?.(msg);return}
       if(msg.type==='skyWin'){this.onSkyWin?.(msg);return}
@@ -98,6 +99,7 @@ class SquishyOnline {
       } else if (msg.type === 'snapshot') {
         if(this.lanterns!==8191&&msg.lanterns===8191)this.line('All thirteen bridge lanterns are shining!');
         this.lanterns=msg.lanterns||0;
+        if(msg.scene&&msg.scene!==this.state().scene)return;
         this.yarn=msg.yarn||null;this.rescue=msg.rescue||null;this.sky=msg.sky||null;this.arena=msg.arena||null;this.hatches=msg.hatches||{};
         this.toys=msg.toys||{};
         this.parks=msg.parks||{}; this.clockOffset=msg.now-Date.now();

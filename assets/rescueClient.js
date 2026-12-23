@@ -1,15 +1,15 @@
 function rescueGuide(){
   busy=true;WS.k={};
   modal('<h2>Cloud Rescue</h2><p>Bring three chicks back to the nest. Friends can fly alongside you from Treasure in the same room.</p>'+
-    '<p>Launch to pick up a chick. Steer left or right with the stick or A and D. Tap Flap or Space just before a high ring. You land automatically, even if you miss a ring.</p>'+
+    '<p>Launch to pick up a chick. Steer left or right with the stick or A and D. Tap Flap or Space just before a high ring. On bridges, steer against the wind and catch at least one ring to land. Practice flights always land.</p>'+
     '<p>Each delivery earns 30 coins and 3 fabric. Each ring adds 10 coins. Finish the flock for 3 crystals, or 5 if friends help.</p>'+
     (room?.rescue?'<button class="x-btn" onclick="closeModal()">Continue</button>':'<button id="rescue-join" class="x-btn" onclick="joinRescue()">Go to the island</button><button class="x-btn ghost" onclick="closeModal()">Back</button>'));
 }
 function joinRescue(){
   if(!exploring())return;
   closeModal();
-  const solo=CloudRescue.create(Date.now());CloudRescue.join(solo,'solo');
-  room={rescue:true,id:'rescue',kind:4,b:{c:'#85bbea'},frame:0,p:{x:90,y:456,ph:0},z:0,vz:0,
+  const solo=CloudRescue.create(Date.now(),crossing?.index??-1);CloudRescue.join(solo,'solo');
+  room={rescue:true,id:stageId('rescue'),kind:4,b:{c:'#85bbea'},frame:0,p:{x:90,y:456,ph:0},z:0,vz:0,
     steer:0,orderGems:[],drums:[],solo};
   destination=roadPlan=null;WS.k={};WS.vx=WS.vy=0;runControl.reset();
   $('world').classList.add('indoors','vault','rescue-course');$('app').classList.remove('play-menu');
@@ -31,6 +31,7 @@ function flightAction(action){
 }
 const rescuePaid=new Set();
 function rescuePay({key,rings,finish,team}){
+  if(finish)checkpoint('rescue');
   if(rescuePaid.has(key))return;
   if(rescuePaid.size>64)rescuePaid.clear();
   rescuePaid.add(key);
@@ -60,6 +61,7 @@ function rescueStep(r){
   const pos=CloudRescue.pose(p,now);
   Object.assign(r.p,{x:pos.x,y:pos.y});r.z=pos.z;r.frame++;WS.t++;
   WS.mv=p.phase==='fly'||p.phase==='back';
+  if(p.miss&&p.miss!==r.miss){r.miss=p.miss;toast('Missed the wind rings! Fly through one to land.')}
   if(p.flap&&r.flap!==p.flap){r.flap=p.flap;snd('boing')}
   if(p.mask!==r.mask){if(p.mask)snd('coin');r.mask=p.mask}
   const saved=s.chicks.filter(c=>c?.land).length;

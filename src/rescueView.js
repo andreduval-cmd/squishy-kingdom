@@ -34,6 +34,7 @@ export function makeRescueView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
     const token=mesh(g,star,i===1?rose:honey,0,0,0,.43,.43,.25);
     return {g,rim,token};
   });
+  const wind=Array.from({length:24},(_,i)=>ball(root,cream,0,0,0,.04,.05,.45));
   const birds=[honey,'#f98dae','#a989fa'].map(color=>{
     const g=group(root),body=group(g),wings=[];
     ball(body,color,0,.57,0,.6,.58,.56,true);
@@ -66,6 +67,13 @@ export function makeRescueView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
   return (v,actors,camera)=>{
     root.visible=!!v;if(!v)return;
     const {state:s,id,now}=v,me=s?.players[id],time=reduced?0:now/1000;
+    wind.forEach((m,i)=>{
+      m.visible=s?.road>=0;
+      if(!m.visible)return;
+      const x=6+i*.9;
+      const direction=Math.sign(Math.sin((x-3.6)/24*Math.PI*4+s.road))||1;
+      m.position.set(x,1.3+i%5*.68,20+direction*((time*5+i*17)%12-6));
+    });
     rings.forEach(({g,rim,token},i)=>{
       const hit=me?.mask&(1<<i);
       rim.material=mat(hit?mint:honey);

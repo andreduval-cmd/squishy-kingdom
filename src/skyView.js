@@ -25,6 +25,16 @@ export function makeSkyView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
     }
     return {g,p};
   });
+  const sweepers=[1,4].map(i=>{
+    const g=group(root);
+    g.position.set((SkyCourse.pads[i][0]+SkyCourse.pads[i+1][0])/50,0,20);
+    for(const side of [-1,1]){
+      mesh(g,cylinder,gold,0,1.63,3.75*side,.13,3.57,.13);
+      ball(g,'#ed3b66',0,3.4,side*3.75,.29);
+    }
+    for(let j=-5;j<=5;j++)box(g,j%2?cream:'#ed3b66',0,2.35,j*.67,.48,1.62,.68);
+    return g;
+  });
   const switches=[0,1].map(i=>{
     const g=group(root);g.position.set(452/25,0,(i?553:447)/25);
     mesh(g,cylinder,'#523570',0,.06,0,.94,.18,.94);
@@ -64,6 +74,10 @@ export function makeSkyView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
   return (v,camera)=>{
     root.visible=!!v;if(!v)return;
     const {now,state:s,id}=v;
+    sweepers.forEach((g,k)=>{
+      g.visible=s?.road>=0;
+      if(g.visible)g.position.y=3.8*(SkyCourse.barrier(k?4:1,now,s.road)-1);
+    });
     if(!reduced)balloons.forEach(({g,y},i)=>{
       g.position.y=y+.49*Math.sin(now/1200+i);
       g.rotation.x=.07*Math.cos(now/1200+i);

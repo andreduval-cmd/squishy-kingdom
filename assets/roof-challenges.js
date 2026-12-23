@@ -71,6 +71,7 @@ ONLINE.onRoof=r=>{
     if(room||A||DLG||KG.on||tab!=='world'||window.kingdomVisitActive||rideState().passenger||BT.on||expedition?.mode==='race'||!window.Squishy3D?.ready){
       raceCommand('leave');toast('Stay outdoors on foot for the race.');return;
     }
+    if(!linked(r.zone)){raceCommand('leave');toast('Open a bridge route to this city first.');return}
     if(zoneNow()!==r.zone)relocate(atlasRoads.global(r.zone,{x:400,y:505}),{ride:0});
     startRoofCourse(r.index,r.id);
     ONLINE.send({type:'state',...ONLINE.state()});

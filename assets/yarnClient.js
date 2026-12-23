@@ -1,6 +1,6 @@
 function yarnGuide(){
   busy=true;WS.k={};
-  modal('<h2>Yarn Rally</h2><p>Roll one giant yarn ball through three glowing gates. Friends in the same room can join from Treasure.</p>'+
+  modal('<h2>Yarn Rally</h2><p>Roll the ball through three glowing gates. On bridges, dodge the moving spool and clear three more gates on the way back.</p>'+
     '<p>Tap Dash to line up and charge toward the next gate. For manual play, walk or roll into the ball, or jump and slam beside it for a big bounce. Steer to cancel a guided run.</p>'+
     '<p>Everyone who hits the ball and stays for the finish earns 100 coins, 10 fabric and 3 crystals. Score together for 2 extra crystals each.</p>'+
     (room?.yarn?'<button class="x-btn" onclick="closeModal()">Continue</button>':'<button id="yarn-join" class="x-btn" onclick="joinYarn()">Enter the mill</button><button class="x-btn ghost" onclick="closeModal()">Back</button>'));
@@ -8,8 +8,8 @@ function yarnGuide(){
 function joinYarn(){
   if(!exploring())return;
   closeModal();
-  room={yarn:true,id:'yarn',kind:4,b:{c:'#74c0af'},frame:0,p:{x:76,y:500,ph:0},z:0,vz:0,
-    orderGems:[],drums:[],aim:-Math.PI/2,solo:YarnRally.create(Date.now())};
+  room={yarn:true,id:stageId('yarn'),kind:4,b:{c:'#74c0af'},frame:0,p:{x:76,y:500,ph:0},z:0,vz:0,
+    orderGems:[],drums:[],aim:-Math.PI/2,solo:YarnRally.create(Date.now(),crossing?.index??-1)};
   if(ONLINE.connected)room.p.y+=((LB.p.filter(u=>u.scene==='yarn').length%3+1)%3-1)*46;
   destination=roadPlan=null;WS.k={};WS.vx=WS.vy=0;
   $('world').classList.add('indoors','vault','sky-course');$('app').classList.remove('play-menu');
@@ -20,6 +20,7 @@ function joinYarn(){
 }
 let yarnPaid=0;
 function yarnWin({start,team}){
+  checkpoint('yarn');
   if(yarnPaid===start)return;
   yarnPaid=start;coins+=100;
   estate.cargo[1]=Math.min(999999,estate.cargo[1]+10);
@@ -60,7 +61,7 @@ function yarnStep(r){
     return setFindAction('Return outside',leaveHouse);
   }
   r.done=false;
-  if(s.gate!==r.gate){r.gate=s.gate;snd('coin')}
+  if(s.gate!==r.gate){r.gate=s.gate;snd('coin');if(s.gate===3)toast('Turn back through the next three gates!')}
   if(s.hit!==r.hit){
     r.hit=s.hit;snd('boing');
     if(s.by===id&&s.kind==='push'&&!tricks.kind)tricks.start('push',.43,Math.atan2(s.x-r.p.x,s.y-r.p.y));
@@ -68,7 +69,7 @@ function yarnStep(r){
   const dx=s.x-r.p.x,dy=s.y-r.p.y,d=Math.hypot(dx,dy);
   if(d>65)r.aim=Math.atan2(-dx,-dy);
   const hits=s.players[id]?.hits||0;
-  title('Yarn Rally · '+s.gate+'/3 · '+hits+' hit'+(hits===1?'':'s'));
+  title((s.gate>=3?'Return leg':'Yarn Rally')+' · '+s.gate+'/'+YarnRally.course(s).length+' · '+hits+' hit'+(hits===1?'':'s'));
   if(r.chase&&!airborne()&&tricks.kind!=='ram'){
     const [ax,ay]=YarnRally.aim(s);
     r.moveTo={x:Math.max(56,Math.min(744,s.x-55*ax)),y:Math.max(398,Math.min(602,s.y-55*ay))};
@@ -85,7 +86,7 @@ function yarnStep(r){
 }
 function drawYarn2D(c){
   const {state:s}=yarnView();if(!s)return;
-  YarnRally.goals.forEach(([x,y],i)=>{
+  YarnRally.course(s).forEach(([x,y],i)=>{
     c.strokeStyle=i===s.gate?'#ffd13a':'#8966ae';c.lineWidth=6;
     c.beginPath();c.arc(x,y,33,0,Math.PI*2);c.stroke();
   });

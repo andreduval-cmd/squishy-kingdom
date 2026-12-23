@@ -1957,8 +1957,10 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         for(const k of ['starterClaimed','tutorialComplete','tutorialSkipped'])if(v[k]!==undefined&&typeof v[k]!=='boolean')throw 0;
         const positions=v.positions||Array.from({length:6},(_,i)=>[(i%3-1)*7,Math.floor(i/3)*7-5]);
         if(!Array.isArray(positions)||positions.length!==6||positions.some(p=>!Array.isArray(p)||p.length!==2||p.some(n=>!Number.isInteger(n)||n< -10||n>10)))throw 0;
+        if(v.crossings!==undefined&&(!Array.isArray(v.crossings)||v.crossings.length!==13||v.crossings.some((n,i)=>!Number.isInteger(n)||n<0||n>KingdomRoutes.trails[i].length)))throw 0;
+        if(v.outposts!==undefined&&(!Array.isArray(v.outposts)||v.outposts.length!==9||v.outposts.some(n=>!Number.isInteger(n)||n<0||n>15)))throw 0;
         if(v.finds!==undefined&&(!Array.isArray(v.finds)||v.finds.length!==70||v.finds.some(n=>!Number.isSafeInteger(n)||n<0)))throw 0;
-        return {...(v.finds?{finds:v.finds}:{}),stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
+        return {...(v.crossings?{crossings:v.crossings}:{}),...(v.outposts?{outposts:v.outposts}:{}),...(v.finds?{finds:v.finds}:{}),stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
       }
       const encode = () => btoa([21, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave(),btoa(JSON.stringify(estate))].join("."));
       function showSave() {
@@ -1988,7 +1990,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           const journey=expanded||p[0]==="18"?(p[0]="17",p.pop().split("-").map(Number)):[400,505,0,0,0,0,0,0,0,0];
           if(!expanded&&journey.length===10)journey.splice(9,0,0,0,0);
           if(!indoor)journey.push(0);
-          if(journey.length!==14||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4160,2905,4,2,3,3,3,2,4,1,1,1,8191,2**36-1][i]))throw 0;
+          if(journey.length!==14||journey.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>[4190,2935,4,2,3,3,3,2,4,1,1,1,8191,2**36-1][i]))throw 0;
           const progress=p[0]==="17"?(p[0]="16",p.pop().split("-").map(Number)):Array(8).fill(0);
           if(progress.length!==8||progress.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>[999999,511,4,4,3,3,3,63][i]))throw 0;
           const stars = p[0]==="16" ? (p[0]="15",p.pop()) : "0";
@@ -3656,7 +3658,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         });
       },()=>!!onFoot(),()=>worldMoves);
       function wstep() {
-        if(raceFrozen())return;
+        if(raceFrozen()||(crossing?.won&&performance.now()-crossing.completedAt>1800))return;
         const b=activeBody();
         if(lastBody!==b){tricks.reset();lastBody=b}
         if(room?.rescue)return rescueStep(room);
@@ -3826,7 +3828,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (tab !== "world") { WS.on = false; afkTick(0); return; }
         if (!A && !busy && !DLG && !KG.on) {
           WS.acc = Math.min(100, WS.acc + (WS.last ? ts - WS.last : 16.7));
-          while (WS.acc >= 16.7) { wstep();treasureStep(); WS.acc -= 16.7; }
+          while (WS.acc >= 16.7) { wstep();treasureStep();journeyStep(); WS.acc -= 16.7; }
         }
         afkTick(WS.last ? Math.min(100, ts - WS.last) : 0);
         WS.last = ts;
@@ -4648,7 +4650,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.kingdom3DBridge = {
         canPlay: () => tab === 'world' && !A && !busy && !DLG && !KG.on && $('start').hidden,
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
-        read: () => ({ yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
+        read: () => ({ trails:trailInfo(),yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
@@ -4662,6 +4664,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/estate.js"></script>
     <script src="assets/roof-challenges.js"></script>
     <script src="assets/exploration.js"></script>
+    <script src="assets/journeys.js"></script>
     <script src="assets/yarn.js"></script>
     <script src="assets/yarnClient.js"></script>
     <script src="assets/rescue.js"></script>

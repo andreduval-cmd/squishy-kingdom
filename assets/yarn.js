@@ -1,12 +1,17 @@
 // A single ball per room. Coordinates are in map units, speeds in units/sec.
 globalThis.YarnRally={
   goals:[[303,450],[477,551],[678,491]],
-  create(now){
-    return {start:now,at:now,x:144,y:500,vx:0,vy:0,rx:0,rz:0,gate:0,
+  course(s){
+    return s.road>=0?this.longCourse:this.goals;
+  },
+  longCourse:[[303,450],[477,551],[678,491],[510,444],[323,552],[125,496]],
+  spool(s,t){return [399,500+61*Math.sin(t/520+s.road)]},
+  create(now,road=-1){
+    return {road,start:now,at:now,x:144,y:500,vx:0,vy:0,rx:0,rz:0,gate:0,
       players:{},hit:0,wall:0,scored:0,end:0};
   },
   aim(s){
-    const [x,y]=this.goals[s.gate]||this.goals[2];
+    const [x,y]=this.course(s)[s.gate]||this.goals[2];
     const d=Math.hypot(x-s.x,y-s.y)||1;
     return [(x-s.x)/d,(y-s.y)/d];
   },
@@ -30,7 +35,7 @@ globalThis.YarnRally={
   },
   step(s,now,pay){
     if(s.end){
-      if(now-s.end>=12000)Object.assign(s,this.create(now));
+      if(now-s.end>=12000)Object.assign(s,this.create(now,s.road));
       return;
     }
     // Substeps keep the gates and padded rails solid between network ticks.
@@ -47,10 +52,17 @@ globalThis.YarnRally={
           s[k]=Math.max(min,Math.min(max,s[k]));s['v'+k]*=-.67;s.wall=now;
         }
       }
-      const [gx,gy]=this.goals[s.gate];
+      if(s.road>=0&&s.blocked!==s.gate&&(s.gate===1||s.gate===4)){
+        const [x,y]=this.spool(s,s.at);
+        if(Math.hypot(x-s.x,y-s.y)<44){
+          s.blocked=s.gate;s.wall=now;
+          s.vx*=.48;s.vy=s.y>y?135:-135;
+        }
+      }
+      const [gx,gy]=this.course(s)[s.gate];
       if(Math.hypot(gx-s.x,gy-s.y)>33)continue;
       s.gate++;s.scored=now;s.vx*=.42;s.vy*=.42;
-      if(s.gate===this.goals.length){
+      if(s.gate===this.course(s).length){
         s.end=now;s.vx=s.vy=0;
         const finishers=Object.keys(s.players).filter(id=>s.players[id].hits);
         for(const id of finishers)pay(id,{start:s.start,team:finishers.length>1});

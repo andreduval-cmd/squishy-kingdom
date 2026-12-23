@@ -1,15 +1,15 @@
 function skyGuide(){
   busy=true;WS.k={};
   modal('<h2>Sky Stitch</h2><p>Cross six floating cushions. Use the action bar for guided jumps or steer and jump yourself. The gold spring sends you higher. A miss returns you to your last cushion.</p>'+
-    '<p>Step on both buttons to lower the gate. Split them with a friend for two extra crystals each. Everyone in your room can join from Treasure.</p>'+
+    '<p>Step on both buttons to lower the gate. Split them with a friend for two extra crystals each. On bridges, wait for the striped barriers to drop or queue a timed jump.</p>'+
     '<p>Finish for 90 coins, 8 fabric and 3 crystals.</p>'+
     (room?.sky?'<button class="x-btn" onclick="closeModal()">Continue</button>':'<button id="sky-join" class="x-btn" onclick="joinSky()">Start crossing</button><button class="x-btn ghost" onclick="closeModal()">Back</button>'));
 }
 function joinSky(){
   if(!exploring())return;
   closeModal();
-  room={sky:true,id:'sky',kind:4,b:{c:'#6fbbdc'},frame:0,p:{x:90,y:500,ph:0},z:0,vz:0,
-    pad:0,lastY:500,orderGems:[],drums:[],solo:SkyCourse.create(Date.now()),pressed:0};
+  room={sky:true,id:stageId('sky'),kind:4,b:{c:'#6fbbdc'},frame:0,p:{x:90,y:500,ph:0},z:0,vz:0,
+    pad:0,lastY:500,orderGems:[],drums:[],solo:SkyCourse.create(Date.now(),crossing?.index??-1),pressed:0};
   destination=roadPlan=null;WS.k={};WS.vx=WS.vy=0;
   $('world').classList.add('indoors','vault','sky-course');$('app').classList.remove('play-menu');
   $('mission').hidden=false;$('map').textContent='Exit';
@@ -26,6 +26,7 @@ function skyView(){
 }
 let paidSky=0;
 function skyWin({start,team}){
+  checkpoint('sky');
   if(paidSky===start)return;
   paidSky=start;coins+=90;
   estate.cargo[1]=Math.min(999999,estate.cargo[1]+8);
@@ -84,7 +85,12 @@ function skyStep(r){
     title('Sky Stitch · Finish!');
     return setFindAction('Return outside',leaveHouse);
   }
+  const barrier=SkyCourse.barrier(r.pad,now,s.road);
   if(r.z>0){
+    if(barrier>.7&&Math.abs(r.p.x-(SkyCourse.pads[r.pad][0]+SkyCourse.pads[r.pad+1][0])/2)<12&&r.z<80){
+      skyReset(r,u.pad,now);toast('Wait for the striped barrier to drop');return;
+    }
+    r.queued=false;
     if(!r.flying&&r.z>18){r.flying=true;skySend()}
     title(r.pad===2?'Spring launch!':'Sky Stitch · In flight');
     return setFindAction('Double jump',()=>{$('wstage').querySelector('[data-jump]').click()});
@@ -113,6 +119,13 @@ function skyStep(r){
     return setFindAction(side?'Press pink switch':'Press blue switch',()=>{
       destination=null;WS.k={};r.moveTo={x:452,y:side?553:447};
     });
+  }
+  if(s.road>=0&&[1,4].includes(r.pad)){
+    if(barrier>.15||SkyCourse.barrier(r.pad,now+740,s.road)>.15){
+      title('Striped barrier · Wait for a gap');
+      return setFindAction(r.queued?'Jump queued':'Time my jump',()=>{r.queued=true});
+    }
+    if(r.queued){r.queued=false;skyJump(r);return}
   }
   title('Sky Stitch · '+(r.pad+1)+'/6');
   setFindAction(r.pad===2?'Spring launch':r.pad===4?'Jump to finish':'Jump to cushion '+(r.pad+2),()=>skyJump(r));

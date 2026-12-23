@@ -230,3 +230,34 @@ test('party codes isolate audio across channels, travel and separate game rooms'
   b.send({type:'voice',action:'leave'});
   assert.ok((await join(b,'party',code)).error);
 });
+
+test('bridge activities isolate practice sessions and other roads in one room',async t=>{
+  const {client}=await fixture(t);
+  const group=[];
+  for(const scene of ['sky:0','sky:0','sky:2','sky']){
+    const p=await client(),joined=p.next(m=>m.type==='joined');
+    p.send({type:'join',mode:'public'});
+    const {id}=await joined;
+    p.send({type:'state',scene,x:90,y:500});
+    group.push({p,id,scene});
+  }
+  for(const {p,id,scene} of group){
+    const snap=await p.next(m=>m.scene===scene&&m.sky?.players[id]);
+    assert.equal(Object.keys(snap.sky.players).length,scene==='sky:0'?2:1);
+    assert.equal(snap.sky.road,Number(scene.split(':')[1]??-1));
+  }
+});
+
+test('all bridges have distinct stage sequences and unlock bidirectionally',()=>{
+  const {roads,trails}=KingdomRoutes;
+  assert.equal(trails.length,roads.length);
+  assert.equal(new Set(trails.map(t=>t.join())).size,roads.length);
+  for(const [i,[,,,,a,b]] of roads.entries()){
+    const flags=Array(roads.length).fill(0);
+    flags[i]=trails[i].length-1;
+    assert.ok(!KingdomRoutes.connected(a,b,flags));
+    flags[i]++;
+    assert.ok(KingdomRoutes.connected(b,a,flags));
+    assert.equal(KingdomRoutes.bridge(b,a),i);
+  }
+});

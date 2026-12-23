@@ -23,8 +23,8 @@ globalThis.PillowArena={
     }
     return yaw;
   },
-  create(now){
-    return {start:now,foes:[0,1,2].map(i=>({hp:i===2?5:2,x:[263,436,583][i],y:500,z:0,hit:0})),
+  create(now,road=-1){
+    return {road,waveNo:1,start:now,foes:[0,1,2].map(i=>({hp:i===2?5:2,x:[263,436,583][i],y:500,z:0,hit:0})),
       players:{},bossAt:0,end:0};
   },
   step(a,now,players,toys){
@@ -48,7 +48,7 @@ globalThis.PillowArena={
       const time=(now-(boss?a.bossAt:a.start))/1000;
       const cycle=time%3.8;
       [e.x,e.y]=this.position(i,time);
-      e.z=boss?this.height(cycle):0;
+      e.z=boss?this.height(cycle):a.waveNo===2?Math.max(0,40*Math.sin(time*3+i)):0;
       if(boss&&cycle>=2.9&&cycle<3.05&&(!a.wave||now-a.wave.at>3000))a.wave={x:e.x,y:e.y,at:now};
       const radius=boss?59:43;
       for(const p of players){
@@ -74,7 +74,12 @@ globalThis.PillowArena={
       if(a.wave&&now-a.wave.at<880&&p.lift<18&&now-u.bonk>1300&&now-u.bounce>500&&
         Math.abs(Math.hypot(p.x-a.wave.x,p.y-a.wave.y)-(now-a.wave.at)*.21)<19)u.bonk=now;
     }
-    if(!a.bossAt&&!a.foes[0].hp&&!a.foes[1].hp)a.bossAt=now;
+    if(!a.bossAt&&!a.foes[0].hp&&!a.foes[1].hp){
+      if(a.road>=0&&a.waveNo===1){
+        a.waveNo=2;
+        for(const e of a.foes.slice(0,2)){e.hp=2;e.hit=now}
+      }else a.bossAt=now;
+    }
     if(!a.foes[2].hp)a.end=now;
   }
 };

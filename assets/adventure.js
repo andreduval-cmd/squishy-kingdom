@@ -148,6 +148,7 @@ function enterHouse(b){
   roomHint(kind===0?'Walk to each gold star':kind===1?'Step on bells '+room.notes.map(n=>n+1).join(' · '):'Push the moon into the gold goal',true);
 }
 function leaveHouse(){
+  trailHud.hidden=true;crossing=null;
   $('world').classList.remove('indoors','sky-course','rescue-course');
   $('mission').hidden=false;
   $('app').classList.remove('play-menu');

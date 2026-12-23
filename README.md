@@ -234,3 +234,18 @@ Open **Treasure → Yarn Rally → Enter the mill** from Crown Plaza or a city. 
 Clear three gates in order. Each contributor still in the mill at the finish gets 100 coins, 10 fabric and three crystals. If at least two players helped and stayed, each earns five crystals instead. A new round begins after 12 seconds.
 
 Run `npm run test:yarn` for two-browser and solo touchscreen coverage.
+
+## Bridge trails
+
+Open **World** to choose a destination, or walk up to a bridge. Each of the 13 crossings has two to four stages. Cross the first bridge from Crown Plaza through Sky Stitch and Yarn Rally to reach New Squish City. The trail HUD shows the destination and current stage. Press **Continue** after a win. **Retreat** leaves you on the approach and preserves completed stages. On the chart, purple means unstarted, gold means in progress and green means open.
+
+An open bridge works both ways. Travel from the city passport is instant when there is a complete chain of open bridges. The world chart still offers walking routes and replay. Players in one multiplayer room share the same bridge stage, with separate progress for each traveler. Friends who already cleared the stage can replay it to help. The shorter Treasure activities are practice sessions with their own simulations.
+
+* Sky Stitch has timed barriers. Queue a guided jump or jump through the gap.
+* Yarn Rally has a moving spool and three new gates on the return leg.
+* Pillow Rumble adds jumping puffs before King Tuft.
+* Cloud Rescue adds crosswinds and requires one ring per successful flight.
+
+Each of the nine cities has four outer promenade stars. Collecting all four in a city grants four crystals. Old saves retain their location, city stamps and kingdom. The new bridge and promenade records start empty.
+
+The ordered routes are in `assets/routes.js`. Run `npm run test:journeys` for the multiplayer crossing, solo route, replay, checkpoints and both approach directions on every bridge.

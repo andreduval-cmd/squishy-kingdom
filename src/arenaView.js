@@ -67,7 +67,7 @@ export function makeArenaView(scene,{box,mesh,ball,cylinder,star,reduced}){
       const hit=Math.max(0,now-e.hit)/1000,impact=Math.exp(-7*hit)*Math.cos(16*hit);
       const prep=boss&&cycle>1.56&&cycle<2.1?(cycle-1.56)/.54:0;
       const land=boss&&cycle>2.9?Math.exp(-8*(cycle-2.9))*Math.cos(16*(cycle-2.9)):0;
-      const hop=boss?PillowArena.height(cycle)/25:reduced?0:.32*Math.abs(Math.sin(t*4+i));
+      const hop=boss?PillowArena.height(cycle)/25:a.waveNo===2?Math.max(0,1.6*Math.sin(t*3+i)):reduced?0:.32*Math.abs(Math.sin(t*4+i));
       const squash=reduced?0:.52*impact+.38*prep+.37*land-.12*hop+.055*Math.cos(8*t);
       const h=Math.max(.31,1-squash),w=1/Math.sqrt(h);
       const fade=e.hp?1:Math.max(0,1-hit*2);

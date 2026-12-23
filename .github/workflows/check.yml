@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:kingdom
       - run: npm run test:social
       - run: npm run test:moves
+      - run: npm run test:journeys
       - run: npm run test:yarn
       - run: npm run test:rescue
       - run: npm run test:sky

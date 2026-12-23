@@ -22,7 +22,10 @@ export function makeYarnView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
       mesh(spool,cylinder,cream,0,h+.16,0,.34,.24,.34);
     }
   }
-  const targets=YarnRally.goals.map(([x,y],i)=>{
+  const spool=group(root);
+  mesh(spool,cylinder,'#774893',0,.96,0,.61,1.72,.61,true);
+  for(const y of [.17,1.82])mesh(spool,cylinder,gold,0,y,0,.77,.28,.77);
+  const targets=YarnRally.longCourse.map(([x,y],i)=>{
     const g=group(root);g.position.set(x/25,0,y/25);
     const rim=mesh(g,hoop,gold,0,.07,0,1.34,1.34,1.34);rim.rotation.x=Math.PI/2;
     const arch=group(g);
@@ -65,7 +68,16 @@ export function makeYarnView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
     shadow.position.set(squash.position.x,.035,squash.position.z);
     spin.rotation.x+=(s.rx-spin.rotation.x)*alpha;
     spin.rotation.z+=(s.rz-spin.rotation.z)*alpha;
-    targets.forEach(({arch,rim,badge},i)=>{
+    const long=s.road>=0;
+    spool.visible=long&&(s.gate===1||s.gate===4)&&s.blocked!==s.gate;
+    if(spool.visible){
+      const [x,y]=YarnRally.spool(s,now);
+      spool.position.set(x/25,0,y/25);
+      spool.rotation.x=reduced?0:.16*Math.sin(now/220);
+    }
+    targets.forEach(({g,arch,rim,badge},i)=>{
+      g.visible=i<3?s.gate<3||!long:long&&s.gate>=3;
+      if(!g.visible)return;
       const active=i===s.gate,cleared=i<s.gate;
       const progress=cleared&&i===s.gate-1&&!reduced?Math.max(0,1-(now-s.scored)/460):0;
       arch.scale.y=cleared?.05+.95*progress:1;
@@ -78,7 +90,7 @@ export function makeYarnView(scene,{box,mesh,ball,cylinder,star,reduced,mat}){
     burst.forEach((m,k)=>{
       m.visible=!reduced&&!!s.gate&&t<1;
       if(!m.visible)return;
-      const [x,y]=YarnRally.goals[s.gate-1];
+      const [x,y]=YarnRally.course(s)[s.gate-1];
       m.position.set(x/25+Math.cos(k*2.4)*t*3,1+Math.sin(t*3.14)*(1.6+k%4),y/25+Math.sin(k*2.4)*t*3);
       m.scale.setScalar(.21*(1-t));m.quaternion.copy(camera.quaternion);m.rotateZ(t*7);
     });

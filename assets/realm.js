@@ -64,7 +64,7 @@ function relocate(point,options={}){
 function crossBoundary(){
   const point=here();
   if(atlasRoads.region(point.x,point.y)===zoneNow())return false;
-  relocate(point,{continuous:true});return true;
+  if(!bridgeEntry(point))relocate(point,{continuous:true});return true;
 }
 function followDriver(){
   const s=rideState();
@@ -72,7 +72,10 @@ function followDriver(){
   const u=LB.p.find(p=>p.id===s.passenger&&p.share&&p.scene==='world');
   if(!u){s.passenger=null;toast('Ride ended');return false}
   const point={x:u.tx+10,y:u.ty};
-  if(atlasRoads.region(point.x,point.y)!==zoneNow())relocate(point,{continuous:true});
+  if(atlasRoads.region(point.x,point.y)!==zoneNow()){
+    if(bridgeEntry(point))return true;
+    relocate(point,{continuous:true});
+  }
   const t=expedition||WS;
   Object.assign(t.p,atlasRoads.local(zoneNow(),point));t.vx=t.vy=0;WS.mv=u.moving;
   if(expedition)expedition.z=u.lift||0;
@@ -81,7 +84,7 @@ function followDriver(){
   return true;
 }
 function parkOpen(zone,x,y,margin=0){
-  if(x>=55+margin&&x<=745-margin&&y>=55+margin&&y<=745-margin){
+  if(x>=-30+margin&&x<=830-margin&&y>=-30+margin&&y<=830-margin){
     return !([185,615].some(u=>Math.abs(x-u)<76+margin)&&[98,699].some(v=>Math.abs(y-v)<59+margin));
   }
   const [a,b]=atlasRoads.origin(zone);
@@ -106,8 +109,8 @@ function worldChart(){
   ${atlasRoads.origins.map(([x,y],i)=>`<rect x="${x}" y="${y}" width="800" height="800" rx="110" fill="${parks[i][3]}"/>`).join('')}
   <g stroke="#fff3b7" stroke-width="85" stroke-linecap="round"><path d="M400 505H990"/>
     ${atlasRoads.roads.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join('')}</g>
-  ${atlasRoads.roads.map(([a,b,c,d],i)=>`<circle cx="${(a+c)/2}" cy="${(b+d)/2}" r="58" fill="${lights()>>i&1?'#ffb411':'#736293'}" stroke="#fff" stroke-width="18"/>`).join('')}
-  <text x="560" y="310">Kingdom</text><text x="350" y="1640">Shell Island</text>
+  ${atlasRoads.roads.map(([a,b,c,d],i)=>`<circle cx="${(a+c)/2}" cy="${(b+d)/2}" r="58" fill="${routeOpen(i)?'#12866e':routeCount(i)?'#fbb73e':'#733ba3'}" stroke="#fff" stroke-width="18"/>`).join('')}
+  <text x="560" y="193">Kingdom</text><text x="350" y="1640">Shell Island</text>
   ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest','Clock','Cloud','Oasis'][i]}</text>`).join('')}
   ${LB.p.filter(u=>u.scene==='world').map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
   <g class="map-you" data-x="${p.x}" data-y="${p.y}" transform="translate(${p.x} ${p.y})" aria-label="Your current position">
@@ -115,7 +118,7 @@ function worldChart(){
     <circle r="125" fill="white" stroke="#16366d" stroke-width="12"/>
     <circle r="88" fill="#1458e0"/>
     <path d="M0 -57 L43 43 L0 23 L-43 43 Z" fill="white"/>
-    <text class="map-you-label" x="${p.x>3800?-160:160}" y="-150" text-anchor="${p.x>3800?'end':'start'}" fill="#123e94" stroke="#fff" stroke-width="55" paint-order="stroke" font-weight="700">YOU</text>
+    <text class="map-you-label" x="${p.x>3800?-160:160}" y="260" text-anchor="${p.x>3800?'end':'start'}" fill="#123e94" stroke="#fff" stroke-width="55" paint-order="stroke" font-weight="700">YOU</text>
   </g></svg>`;
 }
 function worldGuide(){
@@ -124,12 +127,13 @@ function worldGuide(){
   const xp=kingdomXP(),s=rideState(),p=here();
   const friends=ONLINE.code?LB.p.filter(u=>u.share&&u.scene==='world'&&nearby(p,[u.tx,u.ty],80)):[];
   modal(`<h2>${regionName(zoneNow())}</h2>
+    <div class="journey-overview">${worldChart()}${routePanel()}</div>
     <p class="tripLevel">Level ${parkLevel()} · ${xp} XP · ${starsWon}/6 stars · ${passport[1].toString(2).replace(/0/g,'').length}/${parks.length} stamps</p>
-    ${exploring()?'<button class="x-btn" onclick="treasureGuide()">Treasure trail</button>':''}
+    ${exploring()?'<button class="x-btn" onclick="treasureGuide()">Treasure and practice</button>':''}
     <p class="routeCaption">Indoor adventures · ${indoorWins.toString(2).replace(/0/g,'').length} / 36</p>
     <progress max="100" value="${xp%100}" aria-label="Progress to next level"></progress>
-    ${worldChart()}
-    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Choose a route to follow the roads. Steer or tap the ground to take over.</p>
+
+    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Purple bridges need a challenge. Gold marks a checkpoint and green means open. Choose a destination to walk there. Steer or tap the ground to take over.</p>
     <div class="parkActions">${[-1,...parks.keys()].map(i=>`<button onclick="guideTo(${i})">${i===zoneNow()?'◆ ':''}${regionName(i)}</button>`).join('')}
     <button onclick="closeModal()">Continue</button></div>
     <div class="parkActions">${rides.map((r,i)=>`<button aria-pressed="${s.ride===i}" onclick="worldRide(${i})">${r}</button>`).join('')}
@@ -211,7 +215,7 @@ function drawRoads2D(c,zone){
   c.save();c.translate(-x,-y);
   for(const [i,[a,b]] of atlasRoads.origins.entries()){
     if(i===zone)continue;
-    c.fillStyle=parks[i][3];c.fillRect(a,b,800,800);
+    c.fillStyle=parks[i][3];c.fillRect(a-40,b-40,880,880);
     c.strokeStyle='#7766ae';c.lineWidth=92;c.strokeRect(a+185,b+185,430,430);
   }
   if(zone!==-1){c.fillStyle='#b7dda1';c.fillRect(0,280,1160,820)}

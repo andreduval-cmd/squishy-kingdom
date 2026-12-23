@@ -60,3 +60,28 @@ KingdomRoutes.finds=zone=>{
   const locations=[[323,570],[116,291],[683,482],[378,256],[465,565],[630,300]];
   return locations.map(([x,y])=>[zone%2?800-x:x,zone%3===2?800-y:y]);
 };
+
+// One ordered route per bridge, shared in both directions.
+KingdomRoutes.trails=[
+  ['sky','yarn'],['arena','rescue'],['rescue','sky','arena'],
+  ['sky','arena','yarn'],['yarn','rescue','sky'],
+  ['yarn','arena'],['sky','rescue','yarn'],['arena','sky','rescue'],
+  ['rescue','arena','yarn','sky'],['sky','yarn','arena','rescue'],
+  ['arena','yarn','sky'],['yarn','sky','rescue','arena'],['rescue','sky','yarn','arena']
+];
+KingdomRoutes.events={arena:'Pillow Rumble',sky:'Sky Stitch',rescue:'Cloud Rescue',yarn:'Yarn Rally'};
+KingdomRoutes.outposts=[[6,6],[794,6],[794,794],[6,794]];
+KingdomRoutes.bridge=function(from,to){
+  return this.roads.findIndex(([,,,,a,b])=>a===from&&b===to||a===to&&b===from);
+};
+KingdomRoutes.connected=function(from,to,progress=[]){
+  const seen=new Set([from]);
+  for(const z of seen){
+    this.roads.forEach(([,,,,a,b],i)=>{
+      if(progress[i]!==this.trails[i].length)return;
+      if(a===z)seen.add(b);
+      if(b===z)seen.add(a);
+    });
+  }
+  return seen.has(to);
+};

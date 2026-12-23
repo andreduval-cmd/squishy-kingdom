@@ -83,7 +83,8 @@ try {
   await b.evaluate(() => showSrv()); await b.locator('#online-code').fill(code); await b.getByRole('button', { name: 'Join room code', exact: true }).click();
   await b.waitForFunction(() => ONLINE.connected && LB.p.length === 1);
   await a.waitForFunction(() => LB.p.length === 1);
-  // Player identities and outdoor coordinates survive the bridge mid-point.
+  // Test continuous traversal on an already cleared road. journeys.js covers first entry.
+  for(const p of [a,b])await p.evaluate(()=>estate.crossings=KingdomRoutes.trails.map(t=>t.length));
   await a.evaluate(()=>relocate({x:1240,y:505},{ride:1}));
   await b.evaluate(()=>relocate({x:1280,y:505},{ride:0}));
   await a.waitForFunction(()=>ONLINE.lanterns===1);
@@ -191,7 +192,7 @@ try {
     return [won,starsWon];
   }),[6,0]);
   console.log('PASS: mouse travel, camera rotation, all six star challenges, v16 saves and v15 migration.');
-  await restoredPage.evaluate(()=>{leaveHouse();closeModal()});
+  await restoredPage.evaluate(()=>{leaveHouse();closeModal();estate.crossings=KingdomRoutes.trails.map(t=>t.length)});
   await restoredPage.locator('#city').click();
   await restoredPage.getByText('New Squish City',{exact:true}).first().click();
   const crossings=await restoredPage.evaluate(()=>{

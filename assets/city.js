@@ -93,13 +93,13 @@ function cityMenu(){
     <button onclick="joinLap()">${ONLINE.connected?'Join race':'Time trial'}</button>
     <button onclick="fortQuest()">Pillow fort</button>
     <button onclick="homeKit()">My cottage</button>
-    <button onclick="startTrip(${i},true)">Restart trail</button>
+    <button onclick="travelCity(${i},true)">Restart trail</button>
     <button onclick="tagRun()">Bubble chase</button><button onclick="rescue()">Factory rescue</button>
-    <button onclick="endTrip();closeModal()">Return to plaza</button>
+    <button onclick="travelCity(-1)">Return to plaza</button>
     ${ONLINE.code&&t.ride?`<button onclick="expedition.share=!expedition.share;cityMenu()">Ride sharing · ${t.share?'On':'Off'}</button>`:''}
     ${allies.map(p=>`<button onclick="boardRide('${p.id}')">Ride with friend</button>`).join('')}
-    </div>${trailMap(t)}`: `<button class="x-btn" onclick="startTrip(0)">Visit New Squish City →</button>`}
-  <h3>Fast travel · passport</h3><div class="parkActions">${parks.map(([name,,,,color],j)=>`<button style="border-color:${color}" onclick="startTrip(${j})">${passport[1]>>j&1?'★ ':''}${name}</button>`).join('')}</div>
+    </div>${trailMap(t)}`: `<button class="x-btn" onclick="travelCity(0)">Visit New Squish City →</button>`}
+  ${routePanel()}<h3>${regionName(zoneNow())} · Travel</h3><div class="parkActions">${parks.map(([name,,,,color],j)=>`<button style="border-color:${color}" onclick="travelCity(${j})">${linked(j)?'✓ ':'↗ '}${name}</button>`).join('')}</div>
   <p>Follow the gold arrow. Tap the ground or steer with WASD. Use H for your horn. Invite friends in Settings to share a ride.</p>
   <button class="x-btn ghost" onclick="closeModal()">Close</button>`);
 }
@@ -171,7 +171,7 @@ function tripWin(title,xp){
   const t=expedition;t.mode='tour';t.goal=null;t.wait='';t.build=false;t.tail=null;
   estateReward(t.zone);parkReward(xp,title);busy=true;WS.k={};destination=null;
   modal(`<h2>★ ${title}</h2><p>+${xp} XP · Level ${parkLevel()} · +${Math.floor(xp/2)} coins</p>
-    <button class="x-btn" onclick="startTrip(${(t.zone+1)%parks.length})">Explore ${parks[(t.zone+1)%parks.length][0]} →</button>
+    <button class="x-btn" onclick="travelCity(${(t.zone+1)%parks.length})">Explore ${parks[(t.zone+1)%parks.length][0]} →</button>
     <button class="x-btn ghost" onclick="cityMenu()">More adventures</button>
     <button class="x-btn ghost" onclick="closeModal()">Keep exploring</button>`);
 }
@@ -262,6 +262,7 @@ function driveStep(dx,dy){
     WS.mv=Math.hypot(p.x-x,p.y-y)>.2;
     if(t.zone===3&&Math.abs(p.y-615)<18&&Math.floor(p.x/32)!==Math.floor(x/32))snd('pop');
     if(WS.mv){t.angle=Math.atan2(t.vx,t.vy);p.ph+=.25}
+    outskirts(t);
     if(t.cd>0)t.cd--;
     if(t.roofRun?.active){
       t.roofRun.step(p.x/25,p.y/25,1/60);

@@ -41,7 +41,20 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   const hoop=new T.TorusGeometry(1.35,.14,8,28),tire=new T.CylinderGeometry(.34,.34,.38,12);
   const group=(parent,x,y,z)=>{const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
   const sign=(parent,text,x,y,z)=>{const l=label(text);parent.add(l);l.position.set(x,y,z);return l};
-  const ground=box(land,mint,16,-.65,16,32,1.25,32,.55);
+  const ground=box(land,mint,16,-.65,16,36,1.25,36,.55);
+  // A walkable outer promenade with four district stars.
+  for(const edge of [.25,31.75]){
+    box(land,trim,edge,.015,16,3.15,.06,34);
+    box(land,trim,16,.015,edge,34,.06,3.15);
+    box(land,road,edge,.052,16,2.77,.04,34);
+    box(land,road,16,.052,edge,34,.04,2.77);
+  }
+  const outposts=KingdomRoutes.outposts.map(([x,y])=>{
+    const g=group(land,x/25,0,y/25);
+    mesh(g,cylinder,trim,0,.15,0,1.32,.19,1.32);
+    mesh(g,cylinder,cream,0,.26,0,1.1,.09,1.1);
+    return mesh(g,star,gold,0,1.6,0,.76,.76,.52);
+  });
 
   for(const edge of [7.4,24.6]){
     box(land,cream,edge,0,16,5.6,.13,22,.1);
@@ -186,7 +199,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   ball(pieces[4],blue,-5,.02,0,1.3,.15,1.6);
   mesh(pieces[5],star,gold,0,4.8,0,.67,.67,.67);
   for(let i=0;i<28;i++){
-    const x=i<14?i%2?1:31:2+(i%14)*2.1,z=i<14?2+i*2.1:i%2?1:31;
+    const x=i<14?i%2?-1.85:33.85:2+(i%14)*2.1,z=i<14?2+i*2.1:i%2?-1.85:33.85;
     if(KingdomRoutes.roads.some(([a,b,c,d])=>ox+x*25>a-70&&ox+x*25<c+70&&oy+z*25>b-70&&oy+z*25<d+70))continue;
     const g=group(land,x,0,z),h=2.2+(i*17%9)*.45;
     const tower=group(g,0,0,0);
@@ -282,7 +295,8 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   for(let i=0;i<12;i++)trail.push(ball(land,palette[i%5],0,0,0,.18));
   for(let i=0;i<36;i++)weather.push(ball(land,i%2?cream:gold,0,0,0,.08));
   let current=-1;
-  return {land,lots,draw(t,now,moving){
+  return {land,lots,draw(t,now,moving,mask){
+    outposts.forEach((o,i)=>{o.visible=!(mask>>i&1);if(!reduced){o.position.y=1.54+.22*Math.sin(i+now*3);o.rotation.y=now*1.7}});
     if(current!==t.zone){
       current=t.zone;
       propsByZone.forEach((g,i)=>g.visible=i===current);
@@ -382,7 +396,7 @@ export function makePark(api){
 
   const sea=box(land,'#79c8e4',80,-1.72,40,260,1.19,180,.1);
   const sky=new T.Color('#5754a6');
-  function bridge([a,b,c,e,l,r],names){
+  function bridge([a,b,c,e,l,r],names,index){
     const g=group(land,(a+c)/50,0,(b+e)/50),n=Math.hypot(c-a,e-b)/25;
     if(a===c)g.rotation.y=-Math.PI/2;
     box(g,'#986190',0,-.14,0,n,.4,4.06);
@@ -402,18 +416,64 @@ export function makePark(api){
       banner.position.set(sign*n*.28,2.05,sign*1.87);g.add(banner);
     }
     batchScenery(g);
+    const gate=group(g,0,0,0);
+    for(const s of [-1,1]){
+      mesh(gate,cylinder,gold,0,1.9,s*1.77,.16,3.6,.16);
+      ball(gate,cream,0,3.78,s*1.77,.28);
+    }
+    box(gate,pink,0,3.5,0,.35,.48,3.65);
+    g.userData.badges=KingdomRoutes.trails[index].map((kind,k)=>{
+      const banner=label((k+1)+' · '+KingdomRoutes.events[kind]);
+      banner.position.set(0,3.54,0);gate.add(banner);return banner;
+    });
+    g.userData.gate=gate;
     g.userData.lamps=[-1,1].map(side=>ball(g,'#8f76b8',0,1.6,side*1.88,.32,.43,.32));
     return g;
   }
+  // Preview the actual destination beyond the course, using the city's own
+  // street furniture and skyline palette. Reuse each backdrop on return visits.
+  const vistas=new Map();
+  function skyline(zone){
+    const g=group(scene,40,-1.7,20);
+    const [street,wall,trim]=KingdomRoutes.styles[zone]||['#8d5ca1','#ee798d','#ffd36a'];
+    box(g,street,0,-1,0,16,2,32,.6);
+    box(g,gold,-7.6,.03,0,2,.2,29);
+    for(let side of [-1,1]){
+      for(let i=0;i<5;i++){
+        const h=2.8+(i*7+zone+2)%5,x=i%2?2:-2,z=side*(4.7+i*2.44);
+        box(g,i%2?wall:trim,x,h*.5,z,3,h,2.28,.36);
+        box(g,street,x,h,z,3.23,.6,2.46,.24);
+        for(let j=1;j<h-1;j+=1.4)box(g,cream,x-1.5,j,z,.11,.68,1.25);
+      }
+      const emblem=group(g,-5,.2,side*3.8);
+      emblem.rotation.y=-Math.PI/2;emblem.scale.setScalar(1.65);
+      landmark(emblem,Math.max(0,zone),api,wall);
+    }
+    batchScenery(g);
+    return g;
+  }
   function draw(d,actors,first,now){
+    const dest=d.room?d.trails.to:undefined;
+    if(dest!==undefined&&!vistas.has(dest))vistas.set(dest,skyline(dest));
+    for(const [zone,g] of vistas){
+      g.visible=zone===dest;
+      if(g.visible){
+        const reverse=d.room.yarn&&d.yarn?.state?.gate>=3;
+        g.position.x=reverse?-8:40;g.rotation.y=reverse?Math.PI:0;
+      }
+    }
     land.visible=!d.room;
     const t=d.expedition,player=d.player;
     KingdomRoutes.roads.forEach((road,i)=>{
       const [a,b,c,e]=road;
       const visible=Math.hypot((a+c)/2-player.x,(b+e)/2-player.y)<(first?2450:1100);
-      if(visible&&!bridges[i])bridges[i]=bridge(road,d.regions);
+      if(visible&&!bridges[i])bridges[i]=bridge(road,d.regions,i);
       if(bridges[i]){
         bridges[i].visible=visible;
+        const n=d.trails.progress[i]||0;
+        const {gate,badges}=bridges[i].userData;
+        gate.visible=n<badges.length;
+        badges.forEach((b,k)=>b.visible=k===n);
         for(const lamp of bridges[i].userData.lamps){
           lamp.material=api.mat(d.lights>>i&1?'#fff38d':'#8f76b8');
           lamp.scale.y=d.lights>>i&1?.54:.35;
@@ -427,7 +487,7 @@ export function makePark(api){
       region.land.visible=true;
       const model=t?.zone===i?t:region.idle;
       if(model!==t){model.house=d.home[0];model.furniture=d.home[1];model.fort=d.shared[model.id]?.fort||0}
-      region.draw(model,now,model===t&&d.moving);
+      region.draw(model,now,model===t&&d.moving,d.trails.outposts[i]||0);
     }
     if(d.room)return;
     if(t){

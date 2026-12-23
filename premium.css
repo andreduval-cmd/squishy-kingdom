@@ -618,3 +618,17 @@ button:active:not(:disabled) { transform: translateY(2px); }
  .find-grid span{font-size:18px}
 }
 @media(orientation:portrait){#treasure-trail{top:148px}}
+
+#trail-hud{position:absolute;z-index:4;top:53px;left:50%;transform:translateX(-50%);font:700 13px Fredoka,sans-serif;background:#352357ed;color:#ffeb9b;padding:7px 13px;border:1px solid #ffda85;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:55%}
+.route-list{display:grid;gap:6px;margin:12px auto}
+.route-list button{padding:9px 12px;background:#f2edff;color:#3f2860;border:1px solid #cbb8ed;border-radius:14px;font:600 15px Fredoka,sans-serif;text-align:left}
+.route-list button:hover,.route-list button:focus-visible{background:#fff0bd}
+.route-list small{display:block;font-size:12px;font-weight:500;margin-top:3px}
+@media(max-height:500px){#trail-hud{top:45px;font-size:11px;padding:4px 10px}}
+
+#modal:has(.journey-overview){max-width:min(760px,94vw)}
+.journey-overview{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;align-items:center}
+.journey-overview .route-list{width:100%;max-height:49vh;overflow:auto;padding:3px}
+.route-list .replay{background:#fff3cf;color:#6b4518;font-size:13px;padding:5px 10px;text-align:center}
+#modal .map-you-label{font-size:157px}
+@media(max-width:565px){.journey-overview{display:block}.journey-overview .realmChart{max-height:180px}.journey-overview .route-list{max-height:none}}

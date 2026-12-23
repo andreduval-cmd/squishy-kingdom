@@ -6,7 +6,12 @@ globalThis.SkyCourse={
     const [x,w,d]=this.pads[i];
     return Math.abs(p.x-x)<=w&&Math.abs(p.y-this.y(i,ms))<=d+margin;
   },
-  create(now){return {start:now,players:{},pressed:[null,null],hits:Array(6).fill(0),open:0}},
+  barrier(pad,now,road){
+    if(!(road>=0)||![1,4].includes(pad))return 0;
+    const phase=(now+road*360+pad*840)%3600;
+    return Math.max(0,Math.min(1,(1800-phase)/390,phase/390));
+  },
+  create(now,road=-1){return {road,start:now,players:{},pressed:[null,null],hits:Array(6).fill(0),open:0}},
   // Only actual landings advance a runner. Everyone in the room shares the latches.
   sample(s,p,now){
     if(p.scene!=='sky'||p.ride||p.passenger)return;

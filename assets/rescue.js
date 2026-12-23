@@ -1,12 +1,12 @@
 // Room-clock flight model. Only the host assigns chicks, scores gates and pays out.
 globalThis.CloudRescue={
   gates:[[230,500,65],[390,443,109],[550,553,65]],
-  create(now){return {start:now,players:{},chicks:[null,null,null],end:0}},
+  create(now,road=-1){return {road,start:now,players:{},chicks:[null,null,null],end:0}},
   join(s,id){
     if(s.players[id])return s.players[id];
     const slots=Object.values(s.players).map(p=>p.slot);
     let slot=0;while(slots.includes(slot))slot++;
-    return s.players[id]={slot,phase:'idle',saved:0};
+    return s.players[id]={slot,road:s.road,phase:'idle',saved:0};
   },
   leave(s,id){
     const p=s.players[id];
@@ -42,9 +42,11 @@ globalThis.CloudRescue={
       const beat=p.flap?clamp((now-p.flap)/900):1;
       const offset=Math.max(-94,Math.min(94,this.shift(p,now)));
       x+=600*f;
-      y+=air*(offset-lane);
+      const gust=p.road>=0?Math.sin(f*Math.PI*4+p.road)*38:0;
+      y+=air*(offset+gust-lane);
+      if(p.road>=0)bank=gust/50;
       z=air*(46+46*Math.sin(Math.PI*beat)+4*Math.sin(f*17));
-      bank=p.dir*air;
+      bank=(bank+p.dir)*air;
       kind=age<600?'cuddle':beat<1?'flap':'glide';
       t=kind==='cuddle'?clamp(age/600):kind==='flap'?beat:f;
     }else if(p.phase==='home'){
@@ -69,7 +71,7 @@ globalThis.CloudRescue={
     if(s.end){
       if(now-s.end>=12000){
         const ids=Object.keys(s.players);
-        Object.assign(s,this.create(now));
+        Object.assign(s,this.create(now,s.road));
         for(const id of ids)this.join(s,id);
       }
       return;
@@ -79,6 +81,9 @@ globalThis.CloudRescue={
       if(p.phase!=='fly')continue;
       this.score(p,now);
       if(now-p.start<7200)continue;
+      if(s.road>=0&&!p.mask){
+        s.chicks[p.chick]=null;p.phase='back';p.back=now;p.miss=now;continue;
+      }
       p.phase='home';p.land=now;p.saved++;
       s.chicks[p.chick].land=now;
       pay(id,{key:s.start+'-'+p.chick,rings:[1,2,4].filter(bit=>p.mask&bit).length});
