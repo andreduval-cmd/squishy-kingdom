@@ -1,3 +1,4 @@
+import {plaque,tagPass,distanceTag} from './signs.js';
 import {makeDungeonView} from './dungeonView.js';
 let drawDungeon;
 import {makeYarnView} from './yarnView.js';
@@ -59,12 +60,15 @@ function box(p,color,x,y,z,w,h,d,r=.15){
   const key=[w,h,d,r].join(':');if(!geometry.has(key))geometry.set(key,new RoundedBoxGeometry(w,h,d,software?1:2,Math.min(r,w/3,h/3,d/3)));
   return mesh(p,geometry.get(key),color,x,y,z);
 }
-function label(text,w=384) {
+function labelTexture(text,w=384) {
   const cv=document.createElement('canvas');cv.width=w;cv.height=80;const c=cv.getContext('2d');
   c.fillStyle='#fffaf0f0';c.beginPath();c.roundRect(2,7,w-4,60,23);c.fill();
   c.font='600 29px Geist, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#59435c';c.fillText(text,w/2,39,w-27);
   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;
-  const sprite=new T.Sprite(new T.SpriteMaterial({map:tx,depthWrite:false,transparent:true}));sprite.scale.set(3.9,.81,1);return sprite;
+  return tx;
+}
+function label(text,w=384){
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:labelTexture(text,w),depthWrite:false,transparent:true}));sprite.scale.set(3.9,.81,1);return sprite;
 }
 function starGeometry() {
   const shape=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.57:1.05;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y);}shape.closePath();
@@ -129,7 +133,7 @@ function actor(id,appearance,name,color) {
   const signature=JSON.stringify(['p','c','f','h','b','g','s','e','m','n','a','t'].map(k=>appearance[k]||0))+color;
   let a=actors.get(id);
   if(a&&a.userData.signature!==signature){removeActor(id);a=null;}
-  if(!a){a=plush(appearance,color);a.userData.signature=signature;a.userData.name=name;const tag=label(name);tag.position.set(0,2.65,0);tag.scale.set(2.4,.5,1);a.add(tag);a.userData.tag=tag;scene.add(a);actors.set(id,a);}
+  if(!a){a=plush(appearance,color);a.userData.signature=signature;a.userData.name=name;const tag=label(name,Math.max(112,name.length*20+42));tag.material.opacity=0;tag.position.set(0,2.65,0);tag.scale.set(2.4,.5,1);a.add(tag);a.userData.tag=tag;scene.add(a);actors.set(id,a);}
   return a;
 }
 function removeActor(id){const a=actors.get(id);if(!a)return;scene.remove(a);a.userData.tag.material.map.dispose();a.userData.tag.material.dispose();if(a.userData.chat){a.userData.chat.material.map.dispose();a.userData.chat.material.dispose();}a.traverse(o=>{if(o.isMesh&&!geometryHas(o.geometry)&&o.geometry!==sphere&&o.geometry!==cylinder&&o.geometry!==cone&&o.geometry!==star)o.geometry.dispose();});actors.delete(id);}
@@ -160,7 +164,7 @@ function building(b,i) {
   if(b.soft){
     box(g,'#9bb78c',0,.14,0,w,.28,d,.25);
     for(let ix=0;ix<5;ix++)for(let iz=0;iz<3;iz++){box(g,'#b4a18a',(ix-2)*1.45,.3,(iz-1)*1.7,1.2,.25,1.1,.13);ball(g,['#e9bad0','#ced9ac','#c8bce0'][ix%3],(ix-2)*1.45,.65,(iz-1)*1.7,.35,.4,.35,true);}
-    const sign=label('Squishy Garden');sign.position.set(0,2.5,-d/2);g.add(sign);return;
+    plaque(g,'Squishy Garden',0,1.28,d/2,3,0,true);return;
   }
   const h=b.ti!=null?3.4:2.6;
   box(g,'#ded0b7',0,.14,0,w+.36,.28,d+.36,.25);
@@ -207,7 +211,8 @@ function building(b,i) {
   // Felt applique hearts on side panels, with padded button centres.
   for(const side of [-1,1]){ball(g,roofColor,side*(w/2+.02),1.55,0,.065,.42,.42,true);ball(g,'#fff0d3',side*(w/2+.09),1.55,0,.04,.12,.12,true);}
   g.traverse(o=>{if(o.isMesh)o.material=mat('#'+o.material.color.getHexString(),true);});
-  const sign=label(b.n);sign.position.set(0,h+2,d/2+.2);sign.scale.set(Math.min(w+.3,5.6),.85,1);g.add(sign);
+  const sign=plaque(g,b.n,0,h+.35,d/2+.39,Math.min(w-.42,4.15));
+  for(const s of [-1,1])box(g,'#884557',s*1.2,h+.35,d/2+.15,.16,.37,.55);
   // Cloth pennant and a little rounded canopy make each doorway easy to spot.
   box(g,'#a58b79',-w*.5+.4,h+1,0,.055,1.7,.055,.01);
   const flag=box(g,i%2?'#ba89ac':'#ac9bc4',-w*.5+.78,h+1.5,0,.7,.4,.06,.05);flag.rotation.z=-.08;
@@ -257,21 +262,23 @@ function environment(d) {
     for(const x of [-.8,.8])box(g,'#b49378',x,1.2,0,.1,2.4,.1,.03);
     box(g,'#efdcc0',0,.75,.22,1.9,.35,.9,.09);
     for(let k=0;k<6;k++)box(g,k%2?'#fff0d7':['#bda2d4','#dfafc7','#b4b5a4'][i],-.84+k*.335,2.35,.08,.34,.18,1.4,.06);
-    const title=label(s.n);title.position.set(0,3.1,0);title.scale.set(3.4,.7,1);g.add(title);
+    plaque(g,s.n,0,2.35,.8,2.4);
   });
   // Crystal portal, with its doorway at the original quest interaction location.
   const portalX=(d.portal.x+d.portal.w/2)/U,portalZ=(d.portal.y+55)/U;
-  for(const s of [-1,1])crystalsAt(portalX+s*.95,portalZ,3);
-  box(root,'#a593c3',portalX,1.25,portalZ,1.2,2.5,.5,.5);
-  box(root,'#d7bcec',portalX,1.2,portalZ+.3,.9,2.1,.12,.4);
-  const portalSign=label('Crystal Kingdom');portalSign.position.set(portalX,3.3,portalZ);root.add(portalSign);
+  portalFrame=new T.Group();portalFrame.userData.dynamic=true;root.add(portalFrame);
+  for(const s of [-1,1])portalFrame.add(crystalsAt(portalX+s*.95,portalZ,3));
+  box(portalFrame,'#a593c3',portalX,1.25,portalZ,1.2,2.5,.5,.5);
+  box(portalFrame,'#d7bcec',portalX,1.2,portalZ+.3,.9,2.1,.12,.4);
+  plaque(root,'Crystal Kingdom',portalX+2.72,1.38,portalZ,2.55,-.22,true);
+  portalFrame.userData.bounds=new T.Box3(new T.Vector3(portalX-1.6,0,portalZ-.48),new T.Vector3(portalX+1.6,2.6,portalZ+.48));
   // Cozy pad, foam cushions, cloud pavilion and tactile slime bowl.
   const cozy=d.cozy,cx=(cozy.x+cozy.w/2)/U,cz=(cozy.y+cozy.h/2)/U;
   box(root,'#d6c9e1',cx,.1,cz,cozy.w/U,.25,cozy.h/U,.4);
   for(let i=0;i<3;i++)ball(root,['#e7c6d7','#c5d5be','#e6d7b6'][i],cx+(i-1)*1.4,.4,cz+2,.67,.3,.72,true);
   box(root,'#eadcc8',cx,1.6,cz-2.5,4.3,.35,2,.25);
   for(const s of [-1,1])box(root,'#c5b4a6',cx+s*1.8,.8,cz-2.5,.16,1.6,.16,.04);
-  const cozyLabel=label('Cozy Corner');cozyLabel.position.set(cx,2.6,cz-2.5);root.add(cozyLabel);
+  plaque(root,'Cozy Corner',cx,1.52,cz-2.5,2.6,0,true);
   // Gate walls match collision geometry exactly; the centre barrier updates with league.
   d.gates.forEach(g=>{
     for(const [x,w] of [[185,370],[615,370]])box(root,'#c9afbd',x/U,.43,(g.y+8)/U,w/U,.85,.64,.14);
@@ -384,12 +391,14 @@ function prepareViews(){
   const bells=[[316,485],[400,427],[484,485],[400,536]].map(([x,z],i)=>{
     const g=new T.Group();inside.add(g);g.position.set(x/U,0,z/U);
     const disk=mesh(g,cylinder,['#ff779d','#58dcdc','#ab97ff','#93d972'][i],0,.22,0,.93,.18,.93);
-    const number=label(String(i+1),76);number.position.y=1;number.scale.set(.86,.86,1);g.add(number);
+    // Preserve the original tap target independently of the printed artwork.
+    const number=new T.Sprite();number.material.visible=false;g.add(number);
+    const badge=padBadge(g,String(i+1),.33);
     const prize=mesh(g,star,'#ffac00',0,1,0,.55,.55,.55);
     const token=new T.Group();g.add(token);
     ball(token,'#ffd041',0,.54,0,.41);
     for(const dx of [-.13,.13])ball(token,'#45234c',dx,.61,.38,.05,.08,.05);
-    return {g,disk,number,prize,token};
+    return {g,disk,number,badge,prize,token};
   });
   const enclosure=new T.Group();inside.add(enclosure);
   const sides=[],rear=new T.Group();inside.add(rear);
@@ -411,8 +420,7 @@ function prepareViews(){
     box(inside,left?'#b6e9d9':'#f1c2d6',x,.11,20,8.1,.06,9.1);
     for(const edge of [-1,1])for(let i=0;i<12;i++)
       box(inside,'#fff5da',x+edge*3.9,.15,16+i*.72,.055,.04,.35);
-    const title=label(left?'Crystal hunt':'Spring steps',255);
-    title.position.set(x,2.6,15.45);title.scale.set(4.2,1.25,1);enclosure.add(title);
+    plaque(enclosure,left?'Crystal hunt':'Spring steps',x,2.6,15.45,4);
     for(const side of [-1,1]){
       const potX=x+side*3.46;
       mesh(inside,cylinder,'#ed9478',potX,.45,15.78,.39,.7,.39);
@@ -432,7 +440,9 @@ function prepareViews(){
     mesh(g,cylinder,'#754e8f',0,.26,0,1.26,.34,1.26,true);
     const pad=mesh(g,cylinder,'#ffbf43',0,.51,0,1.22,.23,1.22,true);
     for(let j=0;j<8;j++)ball(g,'#fff1aa',Math.sin(j*.785)*1.16,.42,Math.cos(j*.785)*1.16,.09);
-    const number=label(String(i+1),70);number.position.y=.91;number.scale.set(.92,.94,1);g.add(number);
+    padBadge(g,String(i+1),.64);
+    const target=new T.Sprite();target.material.visible=false;
+    target.position.y=.91;target.scale.set(.92,.94,1);g.add(target);
     drums.push({g,pad});
   }
   inside.userData={sides,rear,backdrop,floor,moon,goal,bells,rug,wall,enclosure,gems,drums};
@@ -443,6 +453,7 @@ function furnish(r){
   if(data.venueId===r.id)return;
   data.venueId=r.id;
   if(data.exhibit){
+    data.sign?.userData.release();
     inside.remove(data.exhibit);
     data.exhibit.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}});
     data.exhibit=null;data.sign=null;
@@ -451,8 +462,7 @@ function furnish(r){
   const group=data.exhibit=new T.Group();inside.add(group);
   const [street,wall,trim]=KingdomRoutes.styles[r.zone];
   data.floor.material=mat(new T.Color(r.b.c).lerp(new T.Color('#fff8e7'),.58).getHex());
-  const name=label(r.b.n,310);
-  name.scale.set(3.65,.89,1);name.position.set(16,2.12,15.77);group.add(name);data.sign=name;
+  data.sign=plaque(group,r.b.n,16,2.12,15.77,3.85);
   // Inlaid paths, a medallion and a different trim pattern on each floor.
   mesh(group,cylinder,street,16,.144,20,1.11,.015,1.11);
   mesh(group,cylinder,wall,16,.156,20,.89,.015,.89);
@@ -492,25 +502,33 @@ function furnish(r){
     }
   }
 }
+// Print instructions directly onto each pad, including numbered spring drums.
+const badgePlane=new T.PlaneGeometry(1,1);
+function padBadge(parent,text,y){
+  const map=labelTexture(text,Math.max(80,text.length*21+36));
+  const badge=new T.Mesh(badgePlane,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));
+  badge.scale.set(Math.min(2.4,Math.max(.92,text.length*.29+.52)),.94,1);
+  badge.rotation.x=-Math.PI/2;badge.position.y=y;parent.add(badge);
+  return badge;
+}
 function padText(b,text){
   if(b.text===text)return;
   b.text=text;
-  const prior=b.number;
+  const prior=b.badge;
   b.g.remove(prior);prior.material.map.dispose();prior.material.dispose();
-  const sprite=b.number=label(text,Math.max(80,text.length*21+36));
-  sprite.scale.set(Math.max(.92,text.length*.34+.58),.94,1);
-  sprite.position.y=1.18;b.g.add(sprite);
+  b.badge=padBadge(b.g,text,.33);
+  b.number.scale.set(Math.max(.92,text.length*.34+.58),.94,1);
 }
 function decorate(d,now,px,pz){
   const r=d.room;
   outside.visible=!r;inside.visible=!!r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn&&!r.dungeon;
   scene.background.set(r?.dungeon?'#16142e':r?.yarn?'#f8c991':r?.rescue?'#8fcdf4':r?.sky?'#a2d9fc':r?.arena?'#f6bbbb':r?.vault?'#251e45':r?'#cea7d9':'#aedff7');
   sky.visible=first&&!d.expedition&&!r;
-  beacon.visible=!r&&!!d.objective;
+  beacon.visible=!r&&!d.expedition&&!d.roofQuest&&!!d.objective;
   if(d.objective){
     const b=d.objective;
-    beacon.position.set((b.x+b.w/2)/U,3.25+(reduced?0:Math.sin(now*2)*.24),(b.y+b.h+21)/U);
-    beacon.quaternion.copy(camera.quaternion);
+    beacon.position.set((b.x+b.w/2)/U,1.49+(reduced?0:Math.sin(now*2)*.12),(b.y+b.h+21)/U);
+    beacon.quaternion.copy(camera.quaternion);beacon.scale.setScalar(.38+(reduced?0:.03*Math.sin(now*3)));
   }
   if(r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn&&!r.dungeon){
     inside.userData.enclosure.visible=first;
@@ -548,6 +566,8 @@ function decorate(d,now,px,pz){
       bell.token.position.y=reduced?0:.11*Math.sin(now*4);
       if(bell.token.visible)bell.token.children[0].material=mat(r.stop?'#e33541':r.type==='sneak'?'#49c980':'#ffd041');
       number.position.y=r.venue?1.48:1;
+      bell.badge.visible=!!r.kind;bell.badge.position.z=bell.token.visible?.57:0;
+      bell.badge.position.y=r.lastPad===i?.25:.33;
       g.visible=r.kind===3||r.kind===1||(r.kind===0&&r.lights[r.score]===i);
       prize.visible=!r.kind;number.visible=!!r.kind;
       prize.position.y=reduced?1:1+Math.sin(now*4)*.19;
@@ -589,6 +609,8 @@ function init(d) {
   for(const part of [...scene.children])if(!before.has(part))outside.add(part);
   scene.add(outside);
   prepareViews();
+  goalRange=distanceTag(scene);treasureRange=distanceTag(scene);
+  treasureIcon=mesh(scene,new T.OctahedronGeometry(1),'#67f8ea',0,0,0,.3,.44,.3);
   boat=new T.Group();ball(boat,'#b39678',0,.15,0,.9,.25,1.2);box(boat,'#e2c9a6',0,.35,0,1.4,.16,1.8,.2);mesh(boat,cylinder,'#a48972',-.4,1.4,-.3,.04,2.6,.04);box(boat,'#ecd6df',.1,1.85,-.3,1,.95,.04,.12);scene.add(boat);
   stage.prepend(canvas);stage.classList.add('world-is-3d');
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;stage.classList.remove('world-is-3d');canvas.hidden=true;document.getElementById('world3d-controls').hidden=true;});
@@ -614,6 +636,44 @@ function addControls() {
     if(!first&&ray.intersectObject(local.userData.body,true).length){set(true);stage.setPointerCapture(e.pointerId);}
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stage.addEventListener(ev,e=>{if(e.target===stage)set(false);}));
+}
+const labels=tagPass(),tagPoint=new T.Vector3();
+let goalRange,treasureRange,treasureIcon,portalFrame;
+function updateLabels(d,me,dt,now){
+  const quiet=!!(d.roofQuest||d.room&&(d.room.sky||d.room.arena||d.room.dungeon||d.room.rescue||d.room.vault||d.room.yarn)
+    ||['race','chase'].includes(d.expedition?.mode));
+  for(const [id,actor] of actors){
+    if(id==='local')continue;
+    const {tag,chat}=actor.userData;
+    const dist=me.position.distanceTo(actor.position),speaking=!!chat?.visible;
+    const name=actor.userData.name;
+    if(chat)labels.add(camera,chat,chat.getWorldPosition(tagPoint),dist,6,4,.74,!quiet&&speaking);
+    labels.add(camera,tag,tag.getWorldPosition(tagPoint),dist,id.startsWith('peer:')?4:2.25,
+      Math.min(2.25,.15*name.length+.38),.44,!quiet&&!speaking&&actor.visible);
+  }
+  goalRange.visible=treasureRange.visible=treasureIcon.visible=false;
+  function range(tag,pos){
+    const dist=Math.hypot(pos.x-me.position.x,pos.z-me.position.z);
+    if(dist<8||dist>=28)return;
+    tag.position.copy(pos);tag.position.y-=.78;
+    tag.userData.set(dist);
+    labels.add(camera,tag,tag.position,dist,28,2.1,.78);
+  }
+  if(!quiet&&!d.room){
+    const [x,z]=KingdomRoutes.origin(d.expedition?.zone);
+    const goal=d.expedition?.goal;
+    if(goal)range(goalRange,tagPoint.set((x+goal[0])/U,goal[3]?2.68:1.6,(z+goal[1])/U));
+    else if(beacon.visible)range(goalRange,beacon.position);
+    if(d.treasure&&!d.treasure.spent[0]){
+      const [a,b]=d.treasure.points[0];
+      const pos=treasureIcon.position.set((x+a)/U,2.75+(reduced?0:.12*Math.sin(now*2.6)),(z+b)/U);
+      const dist=me.position.distanceTo(pos);
+      treasureIcon.visible=dist<28;
+      treasureIcon.rotation.y=reduced?0:now*1.5;
+      range(treasureRange,pos);
+    }
+  }
+  labels.finish(dt);
 }
 function render(d) {
   if(window.kingdomVisitActive)return true;
@@ -675,7 +735,7 @@ function render(d) {
   decorate(d,now,px,pz);
   outside.visible=!d.room&&d.player.x<(first?3100:2020);
   if(!d.room){
-    if(!drawPark)drawPark=makePark({scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software});
+    if(!drawPark)drawPark=makePark({scene,mesh,box,ball,mat,star,cylinder,cone,reduced,software});
   }
   drawPark?.(d,actors,first,now);
   drawToys??=toyRenderer(scene,ball,mesh,box,reduced);
@@ -726,6 +786,9 @@ function render(d) {
   if(d.arena)drawArena??=makeArenaView(scene,{box,mesh,ball,cylinder,star,reduced});
   drawArena?.(d.arena,camera);
   const focus=vec.set(px,.9+me.position.y,pz),distance=camera.position.distanceTo(focus);ray.ray.set(camera.position,new T.Vector3().subVectors(focus,camera.position).normalize());
+  labels.begin(camera);
+  const portalHit=ray.ray.intersectBox(portalFrame.userData.bounds,new T.Vector3());
+  portalFrame.visible=camera!==chase||!portalHit||portalHit.distanceTo(camera.position)>=distance-.16;
   for(const t of softBuildings){
     const b=t.building,left=b.x/U,right=(b.x+b.w)/U,top=b.y/U,bottom=(b.y+b.h)/U;
     const qx=Math.max(left,Math.min(right,px)),qz=Math.max(top,Math.min(bottom,pz)),nx=qx-px,nz=qz-pz,dist=Math.hypot(nx,nz);
@@ -736,11 +799,13 @@ function render(d) {
     const c=reduced?0:t.compression+(d.roofRun?.squash(b.k)||0);t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
     // Cut away only structures between the lens and the avatar.
     const bounds=t.bounds??=new T.Box3(new T.Vector3(left-.42,0,top-.42),new T.Vector3(right+.42,6,bottom+.42));
+    if(!d.room)labels.walls.push(bounds);
     const hit=ray.ray.intersectBox(bounds,new T.Vector3());
     t.group.visible=(d.roofRun?.active&&me.position.y>=3)||camera!==chase||(!bounds.containsPoint(camera.position)&&(!hit||hit.distanceTo(camera.position)>=distance-.18));
     t.group.updateMatrixWorld(true);
   }
-  drawPark?.clearView?.(camera.position,focus,camera===chase);
+  drawPark?.clearView?.(camera.position,focus,camera===chase,labels.walls);
+  updateLabels(d,me,viewDt,now);
   for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=!d.roofRun?.active&&hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
   sunlight.position.set(follow.x-9,27,follow.z+13);shadowTarget.position.set(follow.x,0,follow.z);shadowTarget.updateMatrixWorld();
   // Ground rings give a soft, tactile response without changing the coin economy.
@@ -764,7 +829,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

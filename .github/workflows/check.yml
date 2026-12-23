@@ -35,6 +35,7 @@ jobs:
       - run: npm run test:voice
       - run: npm run test:interiors
       - run: npm run test:gui
+      - run: node test/signs.js
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()

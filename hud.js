@@ -93,9 +93,29 @@
   }
   action('Squish','squish',()=>($('plush-squeeze')||$('sqz')).click());
  }
+ const arrival=document.createElement('div');
+ arrival.id='districtArrival';arrival.hidden=true;arrival.setAttribute('role','status');
+ stage.append(arrival);
+ let district,arrivalTimer;
+ function announceDistrict(){
+   const zone=zoneNow();
+   if(room||roofQuest){arrival.hidden=true;return}
+   if(district===zone)return;
+   district=zone;
+   clearTimeout(arrivalTimer);
+   arrival.textContent='✦ '+regionName(zone)+' ✦';
+   arrival.hidden=false;
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     arrival.getAnimations().forEach(a=>a.cancel());
+     arrival.animate([{opacity:0,transform:'translateX(-36px)'},{opacity:1,transform:'none',offset:.1},
+       {opacity:1,transform:'none',offset:.9},{opacity:0,transform:'translateX(24px)'}],{duration:2500,easing:'linear',fill:'forwards'});
+   }
+   arrivalTimer=setTimeout(()=>arrival.hidden=true,2500);
+ }
  function update(){
   if(!ONLINE.connected||world.hidden)world.classList.remove('chatting');
   if(world.hidden||!$('start').hidden)return;
+  announceDistrict();
   const course=!!(roofQuest||room&&(room.sky||room.arena||room.dungeon||room.yarn||room.vault||room.rescue));
   world.classList.toggle('focused',course);world.classList.toggle('interior',!!room);
   if(!$('balance').dataset.ticking)set($('balance'),$('coins').textContent);set($('income'),$('cps').textContent.split(' ')[0]);if(!$('gems').dataset.ticking)set($('gems'),fmt(estate.cargo[2]));
@@ -109,7 +129,7 @@
   if(last!==quest){
     last=quest;clearTimeout(timer);const q=$('questTip');q.hidden=!quest;
     q.innerHTML=icon('star')+'<span></span>';q.lastChild.textContent=quest;
-    q.onclick=()=>$(cottage?'my-kingdom':'mission').click();timer=setTimeout(()=>q.hidden=true,4000);
+    q.onclick=()=>$(cottage?'my-kingdom':'mission').click();timer=setTimeout(()=>q.hidden=true,arrival.hidden?4000:6500);
   }
   interact();
  }

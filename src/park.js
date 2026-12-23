@@ -1,3 +1,4 @@
+import {plaque} from './signs.js';
 import {landmark} from './localArt.js';
 import * as T from 'three';
 
@@ -9,7 +10,7 @@ function batchScenery(root,skip=[]){
   root.updateWorldMatrix(true,true);
   const inverse=root.matrixWorld.clone().invert();
   function visit(obj){
-    if(!obj.visible||omit.has(obj))return;
+    if(!obj.visible||omit.has(obj)||obj.userData.dynamic)return;
     if(obj.isMesh){
       if(!batches.has(obj.geometry))batches.set(obj.geometry,[]);
       batches.get(obj.geometry).push(obj);
@@ -29,7 +30,7 @@ function batchScenery(root,skip=[]){
     mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);
   }
 }
-function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced,software}){
+function district(zone,{scene,mesh,box,ball,mat,star,cylinder,cone,reduced,software}){
   const land=new T.Group(),cars=new Map(),lots=[],trees=[],props=[],foam=[],weather=[],trail=[],pieces=[];
   scene.add(land);
   const [ox,oy]=KingdomRoutes.origin(zone);
@@ -40,7 +41,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   const palette=[pink,blue,gold,violet,mint];
   const hoop=new T.TorusGeometry(1.35,.14,8,28),tire=new T.CylinderGeometry(.34,.34,.38,12);
   const group=(parent,x,y,z)=>{const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
-  const sign=(parent,text,x,y,z)=>{const l=label(text);parent.add(l);l.position.set(x,y,z);return l};
+
   const ground=box(land,mint,16,-.65,16,36,1.25,36,.55);
   // A walkable outer promenade with four district stars.
   for(const edge of [.25,31.75]){
@@ -82,9 +83,9 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   for(const dz of [-2.5,2.5]){
     box(gate,violet,0,1.85,dz,.4,3.7,.4);ball(gate,gold,0,3.8,dz,.34);
   }
-  for(let i=0;i<10;i++)box(gate,i%2?pink:cream,0,3.55,-2.25+i*.5,.24,.52,.5);
-  sign(gate,['Rainbow Rally','Taffy Twist','Glacier Run','Tidal Dash','Orbit Circuit','Woodland Rush','Gear Sprint','Sky Race','Dune Rally'][zone],0,4.54,0);
-  sign(land,'World map',16,1.8,7.4);
+  for(let i=0;i<10;i++)box(gate,i%2?pink:cream,0,3.55,-2.25+i*.5,.1,.52,.5);
+  plaque(gate,['Rainbow Rally','Taffy Twist','Glacier Run','Tidal Dash','Orbit Circuit','Woodland Rush','Gear Sprint','Sky Race','Dune Rally'][zone],0,3.59,0,4.3,Math.PI/2,false,true);
+  plaque(land,'World map',16,1.32,7.4,2.5,0,true);
   const animated=[];
   function balloon(parent,x,y,z,color){
     const g=group(parent,x,y,z);
@@ -279,7 +280,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
   }
   const fort=group(land,16,0,16);
   mesh(fort,cylinder,cream,0,.05,0,3.7,.24,3.7);
-  sign(fort,'Pillow fort',0,3.3,0);
+  plaque(fort,'Pillow fort',-2.6,1.36,2.7,2.35,0,true);
   for(let i=0;i<4;i++){
     const x=i===0||i===3?-1:1,z=i<2?1:-1;
     const pillow=box(fort,palette[i],x*1.13,.65,z*1.12,2.2,1.1,2.2,.53);
@@ -307,8 +308,8 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
         top.material=mat(current===5?'#37b574':palette[(i+current)%5]);
       });
       lots.forEach(({g,wall},i)=>{
-        const l=g.userData.sign;if(l){g.remove(l);l.material.map.dispose();l.material.dispose()}
-        g.userData.sign=sign(g,t.lots[i][2],0,3.14,i<2?2.4:-2.4);
+        g.userData.sign?.userData.release();
+        g.userData.sign=plaque(g,t.lots[i][2],0,2.98,i<2?1.92:-1.92,3.68,i<2?0:Math.PI);
         wall.material=mat(i%2?trim:facade);
       });
       batchScenery(land,[...lots.map(l=>l.g),...animated.map(a=>a.g),lots[3].wall,...pieces,...props,...foam.flatMap(m=>[m.pillow,m.cube]),roof,target,bubble,...trail,...weather,propsByZone[3]]);
@@ -341,7 +342,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
     target.visible=!!t.goal;
     if(t.goal){
       target.position.set(t.goal[0]/25,0,t.goal[1]/25);
-      prize.position.y=t.goal[3]?2.68:1.6;prize.rotation.y=reduced?0:Math.sin(now*2)*.76;
+      prize.position.y=(t.goal[3]?2.68:1.6)+(reduced?0:.13*Math.sin(now*2.5));prize.rotation.y=reduced?0:Math.sin(now*2)*.76;
     }
     bubble.visible=t.mode==='chase'&&!!t.bubble;
     if(bubble.visible)bubble.position.set(t.bubble[0]/25,1,t.bubble[1]/25);
@@ -356,7 +357,7 @@ function district(zone,{scene,mesh,box,ball,label,mat,star,cylinder,cone,reduced
 }
 
 export function makePark(api){
-  const {scene,mesh,box,ball,label,cylinder,reduced}=api;
+  const {scene,mesh,box,ball,cylinder,reduced}=api;
   const land=new T.Group(),cars=new Map(),districts=[],bridges=[];
   scene.add(land);
   const gold='#ffbc24',cream='#fff6dd',pink='#ff6299';
@@ -412,8 +413,7 @@ export function makePark(api){
     }
     for(const sign of [-1,1]){
       box(g,cream,0,.84,sign*1.88,n*.49,.13,.14);
-      const banner=label(sign>0?names[r][0]:l<0?'Crown Plaza':names[l][0]);
-      banner.position.set(sign*n*.28,2.05,sign*1.87);g.add(banner);
+      plaque(g,sign>0?names[r][0]:l<0?'Crown Plaza':names[l][0],sign*n*.28,1.55,sign*1.87,3.3,sign>0?Math.PI:0,true);
     }
     batchScenery(g);
     const gate=group(g,0,0,0);
@@ -421,10 +421,9 @@ export function makePark(api){
       mesh(gate,cylinder,gold,0,1.9,s*1.77,.16,3.6,.16);
       ball(gate,cream,0,3.78,s*1.77,.28);
     }
-    box(gate,pink,0,3.5,0,.35,.48,3.65);
+    box(gate,pink,0,3.5,0,.1,.48,3.65);
     g.userData.badges=KingdomRoutes.trails[index].map((kind,k)=>{
-      const banner=label((k+1)+' · '+KingdomRoutes.events[kind]);
-      banner.position.set(0,3.54,0);gate.add(banner);return banner;
+      return plaque(gate,(k+1)+' · '+KingdomRoutes.events[kind],0,3.54,0,3.65,Math.PI/2,false,true);
     });
     g.userData.gate=gate;
     g.userData.lamps=[-1,1].map(side=>ball(g,'#8f76b8',0,1.6,side*1.88,.32,.43,.32));
@@ -506,13 +505,14 @@ export function makePark(api){
     for(const [id,v] of cars)if(!actors.has(id)){land.remove(v.g);cars.delete(id)}
   };
 
-  draw.clearView=(eye,focus,chasing)=>{
+  draw.clearView=(eye,focus,chasing,walls)=>{
     const direction=focus.clone().sub(eye),distance=direction.length();
     const ray=new T.Ray(eye,direction.normalize());
     for(const district of districts){
       if(!district?.land.visible)continue;
       for(const lot of district.lots){
         const bounds=lot.bounds??=new T.Box3().setFromCenterAndSize(lot.g.getWorldPosition(new T.Vector3()).setY(2.5),new T.Vector3(5.7,5,4.3));
+        walls.push(bounds);
         const hit=ray.intersectBox(bounds,new T.Vector3());
         lot.g.visible=lot.g.userData.onTop||!chasing||(!bounds.containsPoint(eye)&&(!hit||hit.distanceTo(eye)>=distance-.18));
       }

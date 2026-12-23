@@ -3834,7 +3834,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         drawTreasure2D(c);drawRoads2D(c,-1); afkGround(c, t); wQuestGround(c, t); mkDraw(c, t); gbDraw(c, t);
         WS.npc.forEach((n, i) => {
           c.font = "24px sans-serif"; c.fillText(NPC[i][1], n.x, n.y + Math.sin(t * 0.1 + i) * 1.5);
-          c.font = "10px Geist, sans-serif"; c.fillStyle = "#5a1a3a"; c.fillText(NPC[i][0].split(" ")[0], n.x, n.y + 20);
+          if(!roofQuest&&Math.hypot(p.x-n.x,p.y-n.y)<48){
+            c.font = "10px Geist, sans-serif"; c.fillStyle = "#5a1a3a"; c.fillText(NPC[i][0].split(" ")[0], n.x, n.y + 20);
+          }
         });
         mfDraw(c, t);
         if (BT.on) drawBoat(c, p.x, p.y, BT.f, t, 1);
@@ -4521,11 +4523,15 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         const sc = cw / (cw / (devicePixelRatio || 1) > 700 ? 640 : 380), vw = cw / sc, vh = ch / sc, p = WS.p;
         const cx = Math.max(0, p.x - vw / 2), cy = vh >= WMH ? (WMH - vh) / 2 : Math.max(0, Math.min(WMH - vh, p.y - vh / 2));
         c.setTransform(sc, 0, 0, sc, -cx * sc, -cy * sc); c.textAlign = 'center'; c.textBaseline = 'middle';
+        const nearest=new Set(LB.p.filter(n=>n.scene==='world'&&Math.hypot(n.x-p.x,n.y-p.y)<90)
+          .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))
+          .slice(0,Math.max(0,3-WS.npc.filter(n=>Math.hypot(p.x-n.x,p.y-n.y)<48).length)));
         LB.p.forEach(n => {
           n.x += (n.tx - n.x) * (1 - Math.exp(-dt / 60)); n.y += (n.ty - n.y) * (1 - Math.exp(-dt / 60));
           if (n.scene !== 'world') return;
           if (n.moving) n.ph += dt / 80;
           drawAv(c, n.x, n.y + 12, 12, n, n.ph, n.moving);
+          if(roofQuest||!nearest.has(n))return;
           c.font = '10px Geist, sans-serif'; c.fillStyle = '#5a1a3a'; c.fillText(n.label, n.x, n.y + 21);
           if (n.until > performance.now()) {
             const text = n.say.length > 36 ? n.say.slice(0, 35) + '…' : n.say;
