@@ -85,7 +85,7 @@ button:focus-visible{outline:3px solid #1968c7!important;outline-offset:2px}
 #app #main .x-card small,#app #main .x-sub{color:#65516b}
 #app #main .x-tabs button span{height:auto}
 
-#app #vista{background-image:linear-gradient(90deg,#441765df,#54226393 39%,transparent 71%),url(assets/kingdom-dawn.png);background-position:center,center 20%;background-size:cover,cover}
+#app #vista{background-image:linear-gradient(90deg,#441765df,#54226393 39%,transparent 71%),url(assets/kingdom-dawn.webp);background-position:center,center 20%;background-size:cover,cover}
 .jumper{position:absolute;right:8%;top:6%;width:min(40vw,54vh);filter:drop-shadow(0 20px 15px #5022525c);animation:floatBunny 4s ease-in-out infinite}
 @keyframes floatBunny{50%{translate:0 -2%;rotate:-2deg}}
 #vista .ribbon{letter-spacing:.15em;font-size:var(--small);text-transform:uppercase}
@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #1968c7!important;outline-offset:2px}
 #coach button:last-child{background:var(--berry);color:white;margin-left:6px}
 body:has(dialog[open],#ov.on,#dlg:not([hidden])) #app #coach,#app:has(#coach:not([hidden])) #world #wstage #questTip,#modal .dismiss{display:none!important}
 @media(max-width:740px){
- #app #vista{padding:36svh 12px 55px;align-items:flex-end;background-image:linear-gradient(0deg,#421b68 0%,#663077 47%,transparent 69%),url(assets/kingdom-dawn.png);background-position:center,48% top;background-size:cover,auto 55%;background-repeat:no-repeat}
+ #app #vista{padding:36svh 12px 55px;align-items:flex-end;background-image:linear-gradient(0deg,#421b68 0%,#663077 47%,transparent 69%),url(assets/kingdom-dawn.webp);background-position:center,48% top;background-size:cover,auto 55%;background-repeat:no-repeat}
  #app .jumper{width:min(55vw,26svh);top:8svh;right:9%}
  #app #vista p{margin:24px auto 16px;font-size:18px}
  #app #vista .hero-copy{width:100%}
@@ -234,3 +234,36 @@ html body #app #world.chatting .online-panel:not([hidden]){display:flex!importan
 .camera-center:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
 #app #world.chatting #recenter,body:has(#ov.on,dialog[open],#voice-panel:not([hidden])) #app #recenter,
 #app #world #recenter[hidden],.estate-world .camera-center[hidden]{display:none!important}
+
+/* Phone landscape. Keep action buttons clear of the minimap and build drawer. */
+.estate-world .build-toggle{display:none}
+@media (orientation:landscape) and (max-height:600px){
+ #wstage,.estate-world{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #wstage :is(input,textarea),.estate-world input{-webkit-user-select:text;user-select:text}
+ #hudSheet{width:min(740px,96vw);margin:auto;max-height:96dvh;padding:0 12px 8px}
+ #hudSheet header{position:sticky;padding:5px 0;font-size:20px}
+ #hudSheet .menuGrid{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}
+ #hudSheet .menuGrid button{min-height:54px;font-size:13px}
+ #hudSheet .ui-icon{width:21px;height:21px}
+ #hudSheet footer{padding:7px 0}
+ #gps-picker :is(select,summary),#gps-picker .gps-stops button{min-height:44px}
+ #gps-picker summary{line-height:32px}
+ #gps-picker .gps-stops{max-height:112px}
+ #app #world #tripArrow{top:calc(var(--safe) + 120px)}
+ .estate-world header{gap:5px}
+ .estate-world header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .estate-world:not(:has(.estate-build-guide:not([hidden]))) .build-toggle:not([hidden]){display:block}
+ .estate-world:not(.build-open) aside:has(.estate-build-guide[hidden]){display:none}
+ .estate-world.build-open aside{max-height:calc(100dvh - 68px);width:min(245px,44vw);z-index:10;overscroll-behavior:contain}
+ .estate-world.build-open :is(.run-actions,.plush-actions){display:none}
+ .estate-world:not(.build-open):has(.estate-build-guide[hidden]) .estate-world-status{right:110px}
+}
+@media (orientation:landscape) and (max-height:365px){
+ #app #world #wstage [data-jump]{width:70px;height:70px;font-size:15px}
+ #app #world #wstage #context{bottom:calc(var(--base) + 78px);min-height:46px}
+ #app #world #wstage #wpad{width:84px;height:84px}
+ #app #world #tripArrow{top:calc(var(--safe) + 106px);right:calc(var(--edge) + 106px)}
+ #app #world #wstage #live-atlas{--mapWidth:118px}
+ #app #world #wstage #live-atlas small{font-size:10px}
+ .estate-world button.camera-center{left:120px;bottom:83px}
+}

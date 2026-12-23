@@ -10,7 +10,11 @@ import {roofLobby,roofSample,roofClock,leaveRoof} from './roof-race.js';
 import {kingdomVisits} from './kingdom.js';
 import { parkState, signUp } from './park.js';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile,stat } from 'node:fs/promises';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
+const compress=promisify(gzip);
+const compressed=new Map();
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -32,6 +36,7 @@ const root = new URL('../', import.meta.url);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/online.js', ['online.js', 'text/javascript']], ['/online.css', ['online.css', 'text/css']]]);
 for(let i=0;i<=6;i++)assets.set('/assets/plaza'+i+'.webp',['assets/plaza'+i+'.webp','image/webp']);
 for (const [path, type] of [['hud.css','text/css'],['hud.js','text/javascript'],['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
+assets.set('/assets/kingdom-dawn.webp',['assets/kingdom-dawn.webp','image/webp']);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
 for(const name of ['dungeon','dungeonClient','journeys','yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
@@ -68,11 +73,32 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       return reply(400,{});
     }
     if (path === '/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true })); return; }
-    const asset = assets.get(path);
+    const page=path==='/'||path==='/index.html';
+    // A same-origin viewport lets the browser map touches into a sideways game.
+    const mobile=page&&(req.headers['sec-ch-ua-mobile']==='?1'||
+      /Android|iPhone|iPod|iPad|Mobile/i.test(req.headers['user-agent']||''));
+    const shell=mobile&&!new URL(req.url,'http://localhost').searchParams.has('_game');
+    res.setHeader('Vary',page?'User-Agent, Sec-CH-UA-Mobile, Accept-Encoding':'Accept-Encoding');
+    const asset = shell?['assets/mobile.html','text/html']:assets.get(path);
     if (!asset || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end('Not found'); return; }
     try {
-      const data = await readFile(new URL(asset[0], root));
-      res.writeHead(200, { 'Content-Type': `${asset[1]}; charset=utf-8`, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+      const file=new URL(asset[0],root),info=await stat(file);
+      const zip=asset[1].startsWith('text/')&&info.size>1024&&
+        (req.headers['accept-encoding']||'').split(',').some(v=>v.trim()==='gzip');
+      const tag='W/"'+info.size+'-'+info.mtimeMs+'-'+Number(zip)+'"';
+      res.setHeader('ETag',tag);
+      res.setHeader('Cache-Control',page?'private, no-cache':'no-cache');
+      if(req.headers['if-none-match']===tag){res.writeHead(304);res.end();return}
+      let data;
+      if(zip){
+        res.setHeader('Content-Encoding','gzip');
+        if(compressed.get(asset[0])?.tag!==tag){
+          const bytes=readFile(file).then(raw=>compress(raw)).catch(error=>{compressed.delete(asset[0]);throw error});
+          compressed.set(asset[0],{tag,bytes});
+        }
+        data=await compressed.get(asset[0]).bytes;
+      }else data=await readFile(file);
+      res.writeHead(200, { 'Content-Length':data.length, 'Content-Type': `${asset[1]}; charset=utf-8`, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
       res.end(req.method === 'HEAD' ? undefined : data);
     } catch { res.writeHead(500); res.end('Unable to load game'); }
   });

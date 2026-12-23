@@ -1,3 +1,4 @@
+import {mobile,lowPower,adaptiveResolution} from './mobileRender.js';
 import {fadeBuilding} from './visibility.js';
 import {plaque,tagPass,distanceTag} from './signs.js';
 import {makeDungeonView} from './dungeonView.js';
@@ -29,7 +30,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Map x/y remain authoritative for gameplay; Three uses x/z, at 25 map units per metre.
 const U = 25, stage = document.getElementById('wstage');
 const materials = new Map(), geometry = new Map();
-let sphere, software=false;
+let sphere, software=false,adapt;
 const cylinder = new T.CylinderGeometry(1, 1, 1, 16);
 const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
@@ -50,7 +51,7 @@ const fabric=grain.clone();fabric.colorSpace=T.SRGBColorSpace;fabric.needsUpdate
 const canvas=document.createElement('canvas'); canvas.id='world3d'; canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Three-dimensional Squishy Kingdom with plush characters, rounded toy buildings and gardens');
 function mat(color, plush=false) {
   const key=color+':'+plush;
-  if(software && !materials.has(key)) materials.set(key,new T.MeshLambertMaterial({color,map:plush?fabric:null}));
+  if((software||lowPower) && !materials.has(key)) materials.set(key,new T.MeshLambertMaterial({color,map:plush?fabric:null}));
   if(!materials.has(key)) materials.set(key,new T.MeshPhysicalMaterial({color,roughness:plush?.97:.62,metalness:0,sheen:plush?1:0,sheenRoughness:.85,sheenColor:new T.Color(color).lerp(new T.Color('#fff3e8'),.5),clearcoat:plush?0:.12,clearcoatRoughness:.55,map:plush?fabric:null,bumpMap:plush?grain:null,bumpScale:plush?.045:0}));
   return materials.get(key);
 }
@@ -59,7 +60,7 @@ function mesh(parent,geo,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,plush=false) {
 }
 function ball(p,color,x,y,z,sx,sy=sx,sz=sx,plush=false){return mesh(p,sphere,color,x,y,z,sx,sy,sz,plush);}
 function box(p,color,x,y,z,w,h,d,r=.15){
-  const key=[w,h,d,r].join(':');if(!geometry.has(key))geometry.set(key,new RoundedBoxGeometry(w,h,d,software?1:2,Math.min(r,w/3,h/3,d/3)));
+  const key=[w,h,d,r].join(':');if(!geometry.has(key))geometry.set(key,new RoundedBoxGeometry(w,h,d,software||mobile?1:2,Math.min(r,w/3,h/3,d/3)));
   return mesh(p,geometry.get(key),color,x,y,z);
 }
 function labelTexture(text,w=384) {
@@ -598,19 +599,22 @@ function decorate(d,now,px,pz){
 
 function init(d) {
   data=d;
-  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer=new T.WebGLRenderer({canvas,antialias:!lowPower,alpha:false,powerPreference:mobile?'default':'high-performance'});
   // Software WebGL has a much smaller frame budget, especially with two rooms open.
   const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
   software=!!debug && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
-  sphere=new T.SphereGeometry(1, software?10:20, software?8:14);
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,software?.7:1.5));renderer.outputColorSpace=T.SRGBColorSpace;
+  sphere=new T.SphereGeometry(1, software||lowPower?10:mobile?16:20, software||lowPower?8:mobile?10:14);
+  const ceiling=Math.min(devicePixelRatio||1,software?.7:lowPower?1:mobile?1.25:1.5);
+  renderer.setPixelRatio(ceiling);
+  if(mobile&&!software)adapt=adaptiveResolution(renderer,ceiling);
+  renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
-  renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=!software&&!lowPower;renderer.shadowMap.type=T.PCFSoftShadowMap;
   scene=new T.Scene();scene.background=new T.Color('#dfd9e7');scene.fog=new T.Fog('#dfd9e7',50,105);
   camera=chase;
   scene.add(new T.HemisphereLight('#fff3df','#a4b99a',1.65));
   sunlight=new T.DirectionalLight('#fff0d2',2.6);sunlight.position.set(8,30,18);sunlight.castShadow=true;
-  sunlight.shadow.mapSize.set(1536,1536);sunlight.shadow.camera.left=-18;sunlight.shadow.camera.right=18;sunlight.shadow.camera.top=18;sunlight.shadow.camera.bottom=-18;sunlight.shadow.camera.near=1;sunlight.shadow.camera.far=65;sunlight.shadow.normalBias=.035;sunlight.shadow.bias=-.00015;scene.add(sunlight);
+  sunlight.shadow.mapSize.setScalar(mobile?768:1536);sunlight.shadow.camera.left=-18;sunlight.shadow.camera.right=18;sunlight.shadow.camera.top=18;sunlight.shadow.camera.bottom=-18;sunlight.shadow.camera.near=1;sunlight.shadow.camera.far=65;sunlight.shadow.normalBias=.035;sunlight.shadow.bias=-.00015;scene.add(sunlight);
   shadowTarget=new T.Object3D();scene.add(shadowTarget);sunlight.target=shadowTarget;
   const fill=new T.DirectionalLight('#e3d9ff',.8);fill.position.set(-15,10,-12);scene.add(fill);
   const before=new Set(scene.children);
@@ -624,6 +628,10 @@ function init(d) {
   boat=new T.Group();ball(boat,'#b39678',0,.15,0,.9,.25,1.2);box(boat,'#e2c9a6',0,.35,0,1.4,.16,1.8,.2);mesh(boat,cylinder,'#a48972',-.4,1.4,-.3,.04,2.6,.04);box(boat,'#ecd6df',.1,1.85,-.3,1,.95,.04,.12);scene.add(boat);
   stage.prepend(canvas);stage.classList.add('world-is-3d');
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;stage.classList.remove('world-is-3d');canvas.hidden=true;document.getElementById('world3d-controls').hidden=true;});
+  canvas.addEventListener('webglcontextrestored',()=>{
+    failed=false;canvas.hidden=false;last=0;
+    stage.classList.add('world-is-3d');document.getElementById('world3d-controls').hidden=false;
+  });
   addControls();
 }
 function addControls() {
@@ -693,6 +701,7 @@ function render(d) {
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return true;
   if(width!==w||height!==h){width=w;height=h;renderer.setSize(w,h,false);}
   const now=performance.now()/1000,viewDt=last?Math.min(.1,now-last):1/60,dt=Math.min(.045,viewDt);last=now;
+  adapt?.(now,w,h);
   drawGPS(d.gps,now);
   const isHeld=held&&d.canPlay;const present=new Set();
   const me=actor('local',d.avatar,d.playerName||'You',colors(d.avatar));present.add('local');
@@ -844,7 +853,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
 window.Squishy3D={RoofRun,orbit,recenter,resetLook,cameraSpeed,movementYaw:(m,forward)=>look.movementYaw(m,first||reduced,forward),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{buildingOpacity:softBuildings.map(t=>t.opacity),pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
-  const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;
+  const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;
   const world=new T.Scene();world.background=new T.Color('#e5e8d7');world.add(new T.HemisphereLight('#fff6eb','#adbc9c',2.3));const light=new T.DirectionalLight('#fff4e6',3);light.position.set(-5,10,8);world.add(light);
   const cam=new T.OrthographicCamera(-8,8,5,-5,.1,60);cam.position.set(9,12,15);cam.lookAt(0,0,0);
   box(world,'#d4c2a5',0,-.45,0,12,.8,8,.5);box(world,'#b9cfa0',0,-.02,0,12,.25,8,.3);

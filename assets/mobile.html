@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squishy Kingdom</title>
+<style>
+  html,body{margin:0;background:#302344;overflow:hidden;overscroll-behavior:none}
+  main{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);container-type:size;overflow:hidden}
+  iframe{display:block;border:0;width:100%;height:100%;transform-origin:top left}
+  /* The frame gives WebGL, CSS media queries and touch coordinates the same
+     landscape viewport even when native orientation lock isn't available. */
+  @media (orientation:portrait){
+    main.playing iframe{width:100vh;height:100vw;width:100cqh;height:100cqw;transform:rotate(90deg) translateY(-100%)}
+  }
+</style>
+</head>
+<body>
+<main><iframe id="kingdom-game" title="Squishy Kingdom" allow="microphone 'self'; fullscreen 'self'" allowfullscreen></iframe></main>
+<script>
+  const game=document.querySelector('iframe');
+  const url=new URL(location.href);
+  url.searchParams.set('_game','1');
+  game.src=url.href;
+</script>
+</body>
+</html>

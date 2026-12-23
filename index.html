@@ -1084,7 +1084,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     </style>
       <link rel="stylesheet" href="online.css" />
       <link rel="stylesheet" href="premium.css" />
-      <link rel="preload" as="image" href="assets/kingdom-dawn.png" />
+      <link rel="preload" as="image" href="assets/kingdom-dawn.webp" />
     <link rel="stylesheet" href="hud.css">
   </head>
   <body>
@@ -1980,6 +1980,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function loadCode() {
         try {
           applyCode($("load").value);
+          if(!$("start").hidden)startGameDisplay();
           ONLINE.disconnect(); setSrv("solo"); closeModal(); $("start").hidden = true; setTab("world"); resumeWorld(); toast("Save loaded! Welcome back 💕"); saveNow();
         } catch (e) { $("lerr").textContent = "That code doesn't work. Check you copied all of it."; }
       }
@@ -3551,10 +3552,12 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         hop.onpointermove=e=>{
           if(held&&hop.hasPointerCapture(e.pointerId)&&e.clientY-touchY>=27){cancel();trigger('dodge')}
         };
-        hop.onpointerup=release;hop.onpointercancel=cancel;
+        hop.onpointerup=release;hop.onpointercancel=hop.onlostpointercapture=cancel;
         hop.onclick=e=>{if(e.detail===0&&enabled()&&!held&&e.pointerType!=='touch')jump()};
         hop.oncontextmenu=e=>e.preventDefault();
-        window.addEventListener('blur',cancel,{signal:events.signal});
+        function interrupt(){cancel();reset()}
+        window.addEventListener('blur',interrupt,{signal:events.signal});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()},{signal:events.signal});
         function key(e){
           if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.closest('dialog'))return;
           if(e.code==='ShiftLeft'||e.code==='ShiftRight'){
@@ -4437,17 +4440,35 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       // pend: 1 = show the server chooser, or a server id picked on the home screen
       const next = () => (pend === "solo" ? enter("solo") : showSrv());
       function goSrv(m) { pend = m === "priv" ? 1 : m; looked ? next() : showHelp(); }
-      for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
-        if(full&&!document.fullscreenElement&&!document.webkitFullscreenElement)setFull(false);
+      const mobileFrame=window.frameElement?.id==='kingdom-game'?window.frameElement:null;
+      const displayDocument=mobileFrame?.ownerDocument||document;
+      function startGameDisplay(){
+        mobileFrame?.parentElement.classList.add('playing');
+        if(!full)setFull(true);
+      }
+      async function lockLandscape(){
+        if(!mobileFrame||!full)return;
+        try{await displayDocument.defaultView.screen.orientation.lock('landscape')}catch{}
+      }
+      for(const event of ['fullscreenchange','webkitfullscreenchange'])displayDocument.addEventListener(event,()=>{
+        if(full&&!displayDocument.fullscreenElement&&!displayDocument.webkitFullscreenElement)setFull(false);
       });
-      function setFull(on,auto=false) {
+      function setFull(on) {
         $("wideView").setAttribute("aria-pressed",String(on));
         $("wideView").ariaLabel=$("wideView").title=on?"Exit full screen":"Full screen";
         $("wideView").querySelector("path").setAttribute("d", on ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
-        if(!on && full)try{screen.orientation?.unlock?.();}catch{}
+        if(!on && full)try{displayDocument.defaultView.screen.orientation?.unlock?.();}catch{}
         full = on; document.documentElement.classList.toggle("x-full", !!on);
-        const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen, fe = d.fullscreenElement || d.webkitFullscreenElement;
-        try { if (on && rq && !fe) { const pr = rq.call(el); Promise.resolve(pr).catch(()=>{if(auto && full)setFull(false);}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
+        const d = displayDocument, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen, fe = d.fullscreenElement || d.webkitFullscreenElement;
+        if(on){
+          const failed=()=>{if(full)setFull(false)};
+          if(rq&&!fe){
+            try{Promise.resolve(rq.call(el)).then(lockLandscape,failed)}catch{failed()}
+          }else if(fe)lockLandscape();
+          else failed();
+        }else if(fe){
+          try{Promise.resolve((d.exitFullscreen||d.webkitExitFullscreen).call(d)).catch(()=>{})}catch{}
+        }
         if ($("fsb")) $("fsb").textContent = on ? "⛶ Exit full screen" : "⛶ Full screen";
         setTimeout(() => A && size(), 250);
       }
@@ -4499,6 +4520,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if ($('online-name')) playerName = $('online-name').value.trim().slice(0, 20) || 'Mochi';
         try { localStorage.setItem('sqPlayerName', playerName); } catch {}
         const firstEntry=!$("start").hidden;
+        if(firstEntry)startGameDisplay();
         if(room)leaveHouse();
         pend = 0; setSrv(m); closeModal(); $('start').hidden = true; setTab('world');
         if(firstEntry)resumeWorld();

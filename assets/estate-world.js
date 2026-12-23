@@ -5,6 +5,7 @@ function estateLayout(){
 }
 function enterEstateWorld(code=null){
  if(estateWorldSession)return;
+ if(!$("start").hidden)startGameDisplay();
  if(!code)estateStarter();
  closeModal();estatePreview?.destroy();estatePreview=null;ONLINE.voice.leave();window.kingdomVisitActive=true;busy=true;WS.k={};roadPlan=destination=null;
  const owner=!code,keys={},overlay=document.createElement('section');overlay.className='estate-world';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',owner?'Your walkable kingdom':'Visiting a friend’s kingdom');
@@ -25,7 +26,18 @@ function enterEstateWorld(code=null){
  const tell=text=>status.textContent=text;
  let guideStage=owner&&!estate.tutorialComplete&&!estate.tutorialSkipped?2:0;
  const guide=document.createElement('div');guide.className='estate-build-guide';overlay.querySelector('aside').prepend(guide);
+ const buildToggle=document.createElement('button');
+ buildToggle.textContent='Build';buildToggle.className='build-toggle';
+ buildToggle.hidden=!owner;
+ overlay.querySelector('header b').after(buildToggle);
+ function drawer(open){
+   overlay.classList.toggle('build-open',open);
+   buildToggle.textContent=open?'Close':'Build';
+   buildToggle.setAttribute('aria-expanded',String(open));
+ }
+ buildToggle.onclick=()=>drawer(!overlay.classList.contains('build-open'));
  function guideUI(){
+  drawer(false);
   guide.hidden=!guideStage;
   if(!guideStage)return;
   if(guideStage===4){guide.innerHTML='<strong>Your first cottage is ready!</strong><p>Walk around your new home. Complete adventures for more materials, or invite a friend to visit.</p><button data-guide-finish>Keep exploring</button>';guide.querySelector('button').onclick=()=>{guideStage=0;guideUI();};return;}
@@ -57,7 +69,7 @@ function enterEstateWorld(code=null){
  overlay.append(center);
  window.addEventListener('resize',stick.reset);
  overlay.querySelector('[data-exit]').onclick=close;
- overlay.querySelector('[data-place]').onclick=()=>{placing=!placing;tell(placing?'Tap clear ground to place the selected building. Escape cancels.':'Placement cancelled.');};
+ overlay.querySelector('[data-place]').onclick=()=>{placing=!placing;if(placing)drawer(false);tell(placing?'Tap clear ground to place the selected building. Escape cancels.':'Placement cancelled.');};
  overlay.querySelector('[data-upgrade]').onclick=()=>{const i=+slotSelect.value,k=estate.plots[i],lv=estate.levels[i];if(!k||lv>=3)return tell('Select a building below level 3.');const cost=estateKinds[k].cost.map(n=>n*(lv+1));if(cost.some((n,j)=>estate.stock[j]<n))return tell('Not enough supplies for that upgrade.');cost.forEach((n,j)=>estate.stock[j]-=n);estate.levels[i]++;save();slotSelect.value=i;tell('Building upgraded.');};
  overlay.querySelector('[data-bank]').onclick=()=>{estate.cargo.forEach((n,i)=>{estate.stock[i]=Math.min(999999,estate.stock[i]+n);estate.cargo[i]=0;});save();tell('Backpack unloaded into your storehouse.');};
  function connect(visit){if(socket)return;socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/kingdom-visits');tell('Connecting to the kingdom…');socket.onopen=()=>send({type:visit?'visit':'host',code:visit,layout,name:playerName,avatar:av,color:/^#[0-9a-f]{6}$/i.test(COL[av.c])?COL[av.c]:'#e4b4cf',shape:av.p});socket.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}

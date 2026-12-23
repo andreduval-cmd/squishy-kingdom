@@ -26,7 +26,7 @@
     "test:estate-world": "node test/estate-world.js",
     "test:roof-race": "node test/roof-race.js",
     "test:roofs": "node test/roofs.js",
-    "test:landscape": "node test/landscape.js",
+    "test:landscape": "node test/landscape.js && node test/mobile-landscape.js",
     "test:starter": "node test/starter.js"
   },
   "engines": {

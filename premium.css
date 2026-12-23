@@ -39,7 +39,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .x-main { padding: 18px 28px 70px; }
 .x-h { font-size: 24px; letter-spacing: -.7px; margin: 4px 0 5px; }
 .x-sub { font-size: 13px; line-height: 1.65; }
-.collection-banner { padding: 27px; margin: 0 0 24px; border-radius: 22px; background: linear-gradient(90deg,#f4e8ddf5,#f4e8dd00),url('assets/kingdom-dawn.png') center 57% / cover; color: #503a50; min-height: 150px; }
+.collection-banner { padding: 27px; margin: 0 0 24px; border-radius: 22px; background: linear-gradient(90deg,#f4e8ddf5,#f4e8dd00),url('assets/kingdom-dawn.webp') center 57% / cover; color: #503a50; min-height: 150px; }
 .collection-banner small { font-size: 10px; letter-spacing: 1.8px; font-weight: 600; }
 .collection-banner h2 { margin: 10px 0 7px; font-size: 27px; letter-spacing: -.9px; }
 .collection-banner p { font-size: 12px; max-width: 260px; line-height: 1.6; }
@@ -82,7 +82,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .x-modal .x-row { gap: 10px; }
 .online-fields label { color: var(--text-secondary); font-size: 12px; line-height: 1.8; }
 .online-fields input { margin-top: 5px; }
-.x-start { align-items: flex-start; justify-content: center; padding: clamp(30px,6vw,80px); text-align: left; gap: 0; isolation: isolate; background: #e8d7da url('assets/kingdom-dawn.png') center / cover; }
+.x-start { align-items: flex-start; justify-content: center; padding: clamp(30px,6vw,80px); text-align: left; gap: 0; isolation: isolate; background: #e8d7da url('assets/kingdom-dawn.webp') center / cover; }
 .x-start::before { content:''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#fcf3e9f5 0%,#fcf3e9de 25%,#fcf3e950 47%,transparent 72%); }
 .start-brand { position: absolute; left: clamp(30px,6vw,80px); top: 30px; }
 .start-eyebrow { color: #815f75; font-size: 10px; font-weight: 600; letter-spacing: 2.4px; text-transform: uppercase; margin-bottom: 15px; }
@@ -190,7 +190,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 22px}
 .pair{font-size:32px;background:var(--x-soft);min-height:64px}
 .pair:disabled{background:#aff2dd}
-#app .meadow {background:linear-gradient(90deg,#fff6e388,#ffeee555),url('assets/kingdom-dawn.png') center 54% /cover}
+#app .meadow {background:linear-gradient(90deg,#fff6e388,#ffeee555),url('assets/kingdom-dawn.webp') center 54% /cover}
 #app .meadow h2{display:inline-block;background:#fffaf1ed;padding:6px 16px;border-radius:20px;font-size:20px}
 #app .buddy{border:none}
 #app .activity,#app .pair{cursor:pointer;touch-action:manipulation;font-weight:700}
@@ -211,7 +211,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 #app:has(#start:not([hidden])){inset:0;max-width:none;border:0;border-radius:0}
 #app #start{display:block;padding:0;overflow:auto;scroll-behavior:smooth;overscroll-behavior:contain;background:#452b70;text-align:center;scrollbar-width:thin}
 #app #start[hidden],#start:before{display:none}
-#vista{min-height:100%;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:54px 6vw 78px;background:linear-gradient(0deg,#3e235bab,transparent 23%),linear-gradient(90deg,#56246b80,transparent 64%),url(assets/kingdom-dawn.png) 62% center/cover}
+#vista{min-height:100%;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:54px 6vw 78px;background:linear-gradient(0deg,#3e235bab,transparent 23%),linear-gradient(90deg,#56246b80,transparent 64%),url(assets/kingdom-dawn.webp) 62% center/cover}
 .hero-copy{width:min(42vw,550px);color:white;display:grid;justify-items:center;position:relative}
 .hero-copy:before{content:'';position:absolute;z-index:-1;inset:-20%;background:radial-gradient(ellipse,#723b80aa,transparent 69%)}
 #vista h1,#vista h1 span{font:700 clamp(70px,7.9vw,112px)/.83 Fredoka,sans-serif;letter-spacing:-.04em;display:block;color:#fff8e5;paint-order:stroke fill;-webkit-text-stroke:.102em #6a3162;text-shadow:0 .07em #c45b85,0 .115em #6a3162,0 .15em .2em #54245c77;transform:rotate(-4deg)}
@@ -248,7 +248,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 .atlas+small{display:block;color:#3856aa;margin:12px 0}
 @media(max-width:1000px){#mission{top:56px;max-width:66%;width:max-content;padding:7px 10px;font-size:13px}#world #viewMode,#world #map{padding:0 9px;font-size:12px}#world #wgo{font-size:13px}}
 @media(max-width:740px){
-  #vista{align-items:flex-end;justify-content:center;padding:42vh 16px 62px;background:linear-gradient(0deg,#421b68 0%,#643073 43%,transparent 64%),url(assets/kingdom-dawn.png) 85% top/auto 57% no-repeat}
+  #vista{align-items:flex-end;justify-content:center;padding:42vh 16px 62px;background:linear-gradient(0deg,#421b68 0%,#643073 43%,transparent 64%),url(assets/kingdom-dawn.webp) 85% top/auto 57% no-repeat}
   .hero-copy{width:min(100%,370px)}
   #vista h1{font-size:clamp(56px,16vw,78px)}
   #vista p{font-size:17px;margin:24px auto 16px}
@@ -287,7 +287,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
   #tripTools button{font-size:12px;padding:8px}
   #wstage #mission{max-width:52%}
 }
-@media(max-width:740px){#vista{padding-top:36vh;background-size:auto,auto 49%;background-image:linear-gradient(0deg,#421b68 0%,#643073 51%,transparent 70%),url(assets/kingdom-dawn.png)}}
+@media(max-width:740px){#vista{padding-top:36vh;background-size:auto,auto 49%;background-image:linear-gradient(0deg,#421b68 0%,#643073 51%,transparent 70%),url(assets/kingdom-dawn.webp)}}
 .parkMap{display:block;width:min(230px,100%);margin:auto;text-anchor:middle;font:600 43px Fredoka;fill:#462151;border-radius:22px;border:4px solid white}
 .pipeBoard{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(80%,280px);margin:18px auto;background:#452869;border-radius:18px;padding:5px}
 .pipeBoard:before,.pipeBoard:after{position:absolute;font-size:28px;transform:translateY(-50%)}

@@ -267,3 +267,5 @@ wcv.addEventListener('pointerup',e=>{
 });
 wcv.onlostpointercapture=wcv.onpointercancel=e=>{if(dragStart?.id===e.pointerId)dragStart=null;};
 addEventListener('blur',()=>{destination=dragStart=null});
+addEventListener('resize',()=>{dragStart=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){dragStart=null;WS.k={}}});

@@ -1,3 +1,4 @@
+import {mobile,lowPower,adaptiveResolution} from './mobileRender.js';
 import {fadeBuilding,releaseFades} from './visibility.js';
 import {plaque,tagPass} from './signs.js';
 import {toyRenderer} from './toyView.js';
@@ -6,9 +7,12 @@ import {RoofRun} from './roofRun.js';
 import {animatePlush,networkPose} from './plushMotion.js';
 export function createEstateWorld(T,canvas,helpers,options){
  const {box,ball,mesh,plush,label,star,cylinder}=helpers;
- const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const ceiling=Math.min(devicePixelRatio,lowPower?1:mobile?1.25:1.5);
+ const renderer=new T.WebGLRenderer({canvas,antialias:!lowPower});
+ const adapt=mobile?adaptiveResolution(renderer,ceiling):null;
+ renderer.setPixelRatio(ceiling);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=!lowPower;renderer.shadowMap.type=T.PCFSoftShadowMap;
  const scene=new T.Scene();scene.background=new T.Color('#d6e6df');scene.add(new T.HemisphereLight('#fff4e9','#a2b68f',2.3));
- const sun=new T.DirectionalLight('#fff4dc',3);sun.position.set(-10,22,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:60});sun.shadow.normalBias=.03;scene.add(sun);
+ const sun=new T.DirectionalLight('#fff4dc',3);sun.position.set(-10,22,12);sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?768:1024);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:60});sun.shadow.normalBias=.03;scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,80),ground=new T.Group(),buildings=new T.Group();scene.add(ground,buildings);
  box(ground,'#c1ac8c',0,-.6,0,25,1.2,25,.5);box(ground,'#bad09d',0,-.04,0,25,.2,25,.3);
  for(let i=0;i<12;i++)box(ground,'#f1e0bf',0,.1,i*1.9-11,1.7,.13,1.5,.2);
@@ -72,6 +76,7 @@ export function createEstateWorld(T,canvas,helpers,options){
  canvas.onlostpointercapture=()=>drag=null;
  function render(ts){if(dead)return;frame=requestAnimationFrame(render);const viewDt=previous?Math.min(.1,(ts-previous)/1000):.016,dt=Math.min(.04,viewDt);previous=ts;elapsed+=dt;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
+  adapt?.(ts/1000,w,h);
   const building=options.placing();
   const input=options.input();
   const steering=look.movementYaw(input.x||input.z,building||reduced,!!target||input.z<-.25*Math.hypot(input.x,input.z));
