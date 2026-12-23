@@ -69,7 +69,9 @@ KingdomRoutes.trails=[
   ['rescue','arena','yarn','sky'],['sky','yarn','arena','rescue'],
   ['arena','yarn','sky'],['yarn','sky','rescue','arena'],['rescue','sky','yarn','arena']
 ];
-KingdomRoutes.events={arena:'Pillow Rumble',sky:'Sky Stitch',rescue:'Cloud Rescue',yarn:'Yarn Rally'};
+KingdomRoutes.dungeonRoads=[2,5,7,10,12];
+for(const i of KingdomRoutes.dungeonRoads)KingdomRoutes.trails[i].push('dungeon');
+KingdomRoutes.events={dungeon:'Moonstone Hollow',arena:'Pillow Rumble',sky:'Sky Stitch',rescue:'Cloud Rescue',yarn:'Yarn Rally'};
 KingdomRoutes.outposts=[[6,6],[794,6],[794,794],[6,794]];
 KingdomRoutes.bridge=function(from,to){
   return this.roads.findIndex(([,,,,a,b])=>a===from&&b===to||a===to&&b===from);

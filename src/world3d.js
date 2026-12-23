@@ -1,3 +1,5 @@
+import {makeDungeonView} from './dungeonView.js';
+let drawDungeon;
 import {makeYarnView} from './yarnView.js';
 let drawYarn;
 import {makeRescueView} from './rescueView.js';
@@ -501,8 +503,8 @@ function padText(b,text){
 }
 function decorate(d,now,px,pz){
   const r=d.room;
-  outside.visible=!r;inside.visible=!!r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn;
-  scene.background.set(r?.yarn?'#f8c991':r?.rescue?'#8fcdf4':r?.sky?'#a2d9fc':r?.arena?'#f6bbbb':r?.vault?'#251e45':r?'#cea7d9':'#aedff7');
+  outside.visible=!r;inside.visible=!!r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn&&!r.dungeon;
+  scene.background.set(r?.dungeon?'#16142e':r?.yarn?'#f8c991':r?.rescue?'#8fcdf4':r?.sky?'#a2d9fc':r?.arena?'#f6bbbb':r?.vault?'#251e45':r?'#cea7d9':'#aedff7');
   sky.visible=first&&!d.expedition&&!r;
   beacon.visible=!r&&!!d.objective;
   if(d.objective){
@@ -510,7 +512,7 @@ function decorate(d,now,px,pz){
     beacon.position.set((b.x+b.w/2)/U,3.25+(reduced?0:Math.sin(now*2)*.24),(b.y+b.h+21)/U);
     beacon.quaternion.copy(camera.quaternion);
   }
-  if(r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn){
+  if(r&&!r.vault&&!r.arena&&!r.sky&&!r.rescue&&!r.yarn&&!r.dungeon){
     inside.userData.enclosure.visible=first;
     const {moon,goal,bells,rug,wall}=inside.userData;
     furnish(r);
@@ -635,7 +637,8 @@ function render(d) {
   d.peers.forEach(p=>{
     const id='peer:'+p.id;present.add(id);const a=actor(id,p,p.label,colors(p));a.visible=true;a.userData.interpolate=true;
     const flight=d.rescue?.state?.players[p.id];
-    const pos=flight&&CloudRescue.pose(flight,d.rescue.now);
+    const rider=d.dungeon?.state?.players[p.id];
+    const pos=rider?.stage===2?Hollow.cart(rider,d.dungeon.now):flight&&CloudRescue.pose(flight,d.rescue.now);
     if(pos)p={...p,tx:pos.x,ty:pos.y,lift:pos.z,pose:pos.pose};
     a.userData.pose=networkPose(a,p.pose,dt);
     updateActor(a,(p.tx??p.x)/U,(p.ty??p.y)/U,p.moving,p.squish,dt,now,(p.lift||0)/25,p.ride);
@@ -680,7 +683,7 @@ function render(d) {
   camera=first?eyes:chase;
   const body=me.userData.body;
   const auto=!first&&!entering&&d.canPlay?
-    (d.room?.yarn?d.room.aim:d.room?.sky||d.room?.rescue?-Math.PI/2:d.room?.arena?d.room.aim:d.moving?body.rotation.y+Math.PI:null):null;
+    (d.room?.dungeon?-Math.PI/2:d.room?.yarn?d.room.aim:d.room?.sky||d.room?.rescue?-Math.PI/2:d.room?.arena?d.room.aim:d.moving?body.rotation.y+Math.PI:null):null;
   look.update(viewDt,d.canPlay?d.turn:0,auto,reduced);
   const {yaw,pitch}=look;
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -691,7 +694,7 @@ function render(d) {
   }else{
     // Keep the plush just below centre while leaving the route ahead visible.
     const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-    const range=(d.roofQuest?11:d.room?.yarn?10.7:d.room?.rescue?8.8:d.room?.sky?10.9:d.room?.arena?10.65:d.room?8.65:8.55)+1.65*rise;
+    const range=(d.roofQuest?11:d.room?.dungeon?9.8:d.room?.yarn?10.7:d.room?.rescue?8.8:d.room?.sky?10.9:d.room?.arena?10.65:d.room?8.65:8.55)+1.65*rise;
     const radius=range/zoom,tilt=pitch+(d.rescue?-.20:d.room?.09:0);
     const elevation=1.05+me.position.y*(d.rescue?.86:.45+.55*rise);
     const x=px+(follow.x-px)*.14,z=pz+(follow.z-pz)*.14;
@@ -712,6 +715,8 @@ function render(d) {
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   drawTreasure??=makeTreasureView(scene,{box,mesh,ball,cylinder,star,reduced});
   drawTreasure(d.treasure,now,me,camera);
+  if(d.dungeon)drawDungeon??=makeDungeonView(scene,{box,mesh,ball,cylinder,star,reduced,mat});
+  drawDungeon?.(d.dungeon,actors,camera);
   if(d.yarn)drawYarn??=makeYarnView(scene,{box,mesh,ball,cylinder,star,reduced,mat});
   drawYarn?.(d.yarn,camera);
   if(d.rescue)drawRescue??=makeRescueView(scene,{box,mesh,ball,cylinder,star,reduced,mat});
@@ -750,7 +755,7 @@ function render(d) {
   return true;
 }
 function project(x,y,elevation=0){if(!camera)return null;const p=new T.Vector3(x/U,elevation,y/U).project(camera);const r=stage.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
-function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(data.room&&!data.room.vault&&!data.room.arena&&!data.room.sky&&!data.room.rescue&&!data.room.yarn){
+function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);if(data.room&&!data.room.vault&&!data.room.arena&&!data.room.sky&&!data.room.rescue&&!data.room.yarn&&!data.room.dungeon){
     for(const {g} of [...inside.userData.gems,...inside.userData.drums]){
       if(g.visible&&ray.intersectObject(g,true).length)return{x:g.position.x*U,y:g.position.z*U};
     }

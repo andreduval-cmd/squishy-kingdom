@@ -235,9 +235,15 @@ Clear three gates in order. Each contributor still in the mill at the finish get
 
 Run `npm run test:yarn` for two-browser and solo touchscreen coverage.
 
+## Moonstone Hollow
+
+Choose **Treasure → Moonstone Hollow → Enter the mine** or finish one of the five extended bridge routes. Players in the same room and stage share the gate and guardian. Existing bridge unlocks carry over.
+
+Slam both gold stars using the action bar or jump and slam manually. Walk under the rollers and board a cart. Tap Jump once per barrier when prompted. A missed jump sends only that rider back to the station. Jump over the guardian’s shockwaves and slam all three seals. Each rider opens the chest for 160 coins, 8 timber, 5 fabric and 6 crystals. If multiple players activated stars, everyone who claims a chest earns 2 extra crystals.
+
 ## Bridge trails
 
-Open **World** to choose a destination, or walk up to a bridge. Each of the 13 crossings has two to four stages. Cross the first bridge from Crown Plaza through Sky Stitch and Yarn Rally to reach New Squish City. The trail HUD shows the destination and current stage. Press **Continue** after a win. **Retreat** leaves you on the approach and preserves completed stages. On the chart, purple means unstarted, gold means in progress and green means open.
+Open **World** to choose a destination, or walk up to a bridge. Each of the 13 crossings has two to five stages. Cross the first bridge from Crown Plaza through Sky Stitch and Yarn Rally to reach New Squish City. The trail HUD shows the destination and current stage. Press **Continue** after a win. **Retreat** leaves you on the approach and preserves completed stages. On the chart, purple means unstarted, gold means in progress and green means open.
 
 An open bridge works both ways. Travel from the city passport is instant when there is a complete chain of open bridges. The world chart still offers walking routes and replay. Players in one multiplayer room share the same bridge stage, with separate progress for each traveler. Friends who already cleared the stage can replay it to help. The shorter Treasure activities are practice sessions with their own simulations.
 

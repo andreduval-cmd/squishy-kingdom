@@ -599,6 +599,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 @media(max-width:520px){#modal .play-pair{display:grid;grid-template-columns:1fr 1fr}}
 .play-pair{display:flex;justify-content:center;gap:8px;margin:6px 0}
 .play-pair button{flex:1}
+#modal #dungeon-open{background:#583692;color:#fff3bc;box-shadow:0 3px #32205c}
 #modal #sky-open{background:#127570;color:#fff;box-shadow:0 3px #054d55}
 .find-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .find-grid button{background:#f7f1ff;border:1px solid #ceb7ec;border-radius:17px;padding:10px 5px;color:#472365;font:inherit;font-weight:700;box-shadow:0 2px #ceb7ec}

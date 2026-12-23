@@ -2,6 +2,7 @@ import '../assets/arena.js';
 import '../assets/sky.js';
 import '../assets/rescue.js';
 import '../assets/yarn.js';
+import '../assets/dungeon.js';
 import {toyState,toyAction} from './toys.js';
 import {social} from './social.js';
 import {standings,racer} from './standings.js';
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 
 // Practice and every bridge use independent simulations inside the same social room.
-const games=new Map([['arena',PillowArena],['sky',SkyCourse],['yarn',YarnRally],['rescue',CloudRescue]]);
+const games=new Map([['dungeon',Hollow],['arena',PillowArena],['sky',SkyCourse],['yarn',YarnRally],['rescue',CloudRescue]]);
 function roundFor(ws){
   const scene=ws.player.scene,[kind,road]=scene.split(':');
   if(!games.has(kind))return;
@@ -32,7 +33,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['in
 for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
-for(const name of ['journeys','yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
+for(const name of ['dungeon','dungeonClient','journeys','yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);
 assets.set('/scene3d.js', ['scene3d.js', 'text/javascript']);
 assets.set('/assets/geist-latin.woff2', ['assets/geist-latin.woff2', 'font/woff2']);
 assets.set('/assets/estate-world.js',['assets/estate-world.js','text/javascript']);
@@ -195,6 +196,15 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
       if (++ws.messages > 40) { ws.close(1008, 'Too many messages'); return; }
       let msg;
       try { msg = JSON.parse(raw.toString()); if (!msg || typeof msg !== 'object') throw Error(); } catch { send(ws, { type: 'error', message: 'Invalid message' }); return; }
+      if(msg.type==='cart'&&ws.room&&ws.player.scene.split(':')[0]==='dungeon'){
+        const scene=ws.player.scene,s=ws.room.rounds?.get(scene)?.state;
+        if(s){
+          Hollow.step(s,now);
+          const prize=Hollow.action(s,ws.id,msg.action,now);
+          if(prize)send(ws,{type:'dungeonWin',scene,...prize});
+        }
+        return;
+      }
       if(msg.type==='flight'&&ws.room&&ws.player.scene.split(':')[0]==='rescue'){
         const s=ws.room.rounds?.get(ws.player.scene)?.state;
         if(s&&now-ws.positionAt<1000)CloudRescue.input(s,ws.id,msg.action,0,now);
@@ -243,7 +253,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const point=legacy?KingdomRoutes.global(+msg.scene.at(-1),msg):msg;
         ws.player.x=Math.max(14,Math.min(world?4190:1146,point.x));
         ws.player.y=Math.max(14,Math.min(world?2935:1546,point.y));
-        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:(?:yarn|rescue|sky|arena)(?::(?:[0-9]|1[0-2]))?|vault[0-9]|house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
+        ws.player.scene=world?'world':typeof msg.scene==='string'&&/^(?:(?:dungeon|yarn|rescue|sky|arena)(?::(?:[0-9]|1[0-2]))?|vault[0-9]|house(?:[0-9]|10)|venue[0-8]-[0-3])$/.test(msg.scene)?msg.scene:'inside';
         ws.player.zone=world?KingdomRoutes.region(ws.player.x,ws.player.y):-1;
         ws.player.moving = msg.moving === true;
         ws.player.pose=PlayToys.pose(msg.pose);
@@ -255,6 +265,7 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
         const run=roundFor(ws);
         if(run){
           const player={...ws.player,scene:run.kind};
+          if(run.kind==='dungeon')Hollow.sample(run.state,player,now);
           if(run.kind==='yarn')YarnRally.contact(run.state,{...player,guiding:msg.guiding===true},now);
           if(run.kind==='rescue'){
             CloudRescue.join(run.state,ws.id);
@@ -309,6 +320,16 @@ export function createGameServer({ maxPlayers = 24, roomTTL = 600000 } = {}) {
           else delete s.players[id];
         }
         const pay=(id,prize)=>send(present.get(id),{type:kind==='yarn'?'yarnWin':'rescuePay',scene,...prize});
+        if(kind==='dungeon'){
+          Hollow.step(s,now);
+          for(const [id,ws] of present){
+            const u=s.players[id];
+            if(u?.stage===2){
+              const pos=Hollow.cart(u,now);
+              Object.assign(ws.player,{x:pos.x,y:pos.y,lift:pos.z,pose:pos.pose});
+            }
+          }
+        }
         if(kind==='yarn')YarnRally.step(s,now,pay);
         if(kind==='rescue'){
           CloudRescue.step(s,now,pay);

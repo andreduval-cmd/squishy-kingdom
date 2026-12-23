@@ -59,17 +59,17 @@ function beginStage(){
   const i=crossing.index,steps=atlasRoads.trails[i],n=crossing.n,kind=steps[n];
   crossing.kind=kind;crossing.won=false;crossing.n=n;
   ONLINE[kind]=null;
-  ({sky:joinSky,arena:joinArena,rescue:joinRescue,yarn:joinYarn})[kind]();
+  ({dungeon:joinDungeon,sky:joinSky,arena:joinArena,rescue:joinRescue,yarn:joinYarn})[kind]();
   trailHud.hidden=false;
   trailHud.textContent=regionName(crossing.to)+' · '+(n+1)+'/'+steps.length+' · '+atlasRoads.events[kind];
   $('map').textContent='Retreat';
-  toast(({arena:'Bounce on the puffs and dodge the shockwaves',sky:'Ride the cushions. Time your jump past the sweeper.',rescue:'Crosswinds! Catch at least one ring per flight',yarn:'Aim for the stars and avoid the bouncing spool'})[kind],2700);
+  toast(({dungeon:'Slam both runes, then squeeze into the mine.',arena:'Bounce on the puffs and dodge the shockwaves',sky:'Ride the cushions. Time your jump past the sweeper.',rescue:'Crosswinds! Catch at least one ring per flight',yarn:'Aim for the stars and avoid the bouncing spool'})[kind],2700);
 }
 function checkpoint(kind){
   if(!crossing||crossing.kind!==kind||!room?.[kind]||crossing.won)return;
   crossing.won=true;crossing.completedAt=performance.now();
   const i=crossing.index;
-  estate.crossings??=Array(13).fill(0);
+  estate.hollowRoutes=true;estate.crossings??=Array(13).fill(0);
   estate.crossings[i]=Math.max(routeCount(i),crossing.n+1);
   saveNow();
 }

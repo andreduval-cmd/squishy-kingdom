@@ -126,6 +126,19 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     const hop=Math.abs(Math.sin(t*3*Math.PI));
     squash=.22*Math.cos(t*6*Math.PI)*pulse;b.position.y+=amp*.44*hop;
   }
+  if(kind==='squeeze'){
+    squash=.54*Math.min(1,t*4);b.rotation.x+=amp*.21;
+  }
+  if(kind==='trolley'){
+    squash=.14+.075*Math.sin(t*64);b.rotation.z+=amp*.12*Math.sin(t*35);
+  }
+  if(kind==='vaultHop'){
+    squash=.3*Math.cos(t*2*Math.PI);b.rotation.x+=amp*.35*Math.sin(t*2*Math.PI);
+  }
+  if(kind==='unfold')squash=.51*Math.exp(-4*t)*Math.cos(13*t);
+  if(kind==='stumble'){
+    squash=.39*Math.cos(14*t)*Math.exp(-3*t);b.rotation.z+=amp*.52*pulse*Math.sin(10*t);
+  }
   if(kind==='slam'){squash=-.16;b.rotation.x+=amp*.25}
   if(kind==='impact')squash=.42*Math.exp(-4*t)*Math.cos(10*t);
   if(kind==='climb'){squash=.13*Math.sin(6*Math.PI*t);b.rotation.x+=amp*.28*pulse}
@@ -150,6 +163,11 @@ export function animatePlush(actor,dt,time,speed,lift,squeeze,reduced){
     if(d.carry||kind==='pickup'||kind==='throw'){
       joint.rotation.x=-2.52+(kind==='throw'?1.25*t:kind==='pickup'?1.35*(1-t):0);
       joint.rotation.z=-side*.22;
+    }else if(kind==='trolley'||kind==='squeeze'){
+      joint.rotation.x=-1.25+amp*.13*Math.sin(t*64);joint.rotation.z=side*.28;
+    }else if(kind==='vaultHop'||kind==='stumble'||kind==='unfold'){
+      joint.rotation.z=side*(.4+amp*pulse*(1.68+.35*Math.sin(13*t+side)));
+      joint.rotation.x=-.45*pulse;
     }else if(kind==='glide'||kind==='flap'||kind==='swoop'){
       joint.rotation.z=side*(1.47+amp*(kind==='flap'?.76*Math.sin(2*Math.PI*t):.12*pulse));
       joint.rotation.x=-.26;

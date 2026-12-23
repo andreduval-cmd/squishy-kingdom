@@ -21,7 +21,7 @@ function toggleGuide(){
 $('mute').addEventListener('click',()=>window.speechSynthesis?.cancel());
 function mission(){
   $('city').hidden=!!room;
-  if(room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn)return;
+  if(room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn||room?.dungeon)return;
   if(room?.venue){$("mission").textContent=room.hint;return}
   if(expedition)return tripHint();
   $('mission').textContent=room ? room.b.n+' · '+room.hint :
@@ -153,8 +153,8 @@ function leaveHouse(){
   $('mission').hidden=false;
   $('app').classList.remove('play-menu');
   $('playMenu').setAttribute('aria-expanded','false');
-  const wasVenue=room?.venue||room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn;
-  if(room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn)$('world').classList.remove('vault');
+  const wasVenue=room?.venue||room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn||room?.dungeon;
+  if(room?.vault||room?.arena||room?.sky||room?.rescue||room?.yarn||room?.dungeon)$('world').classList.remove('vault');
   room=null;destination=null;WS.k={};WS.vx=WS.vy=0;WS.near=null;
   $('map').textContent='🗺️ Map';$('wgo').disabled=true;$('wgo').textContent='Find a door';
   window.speechSynthesis?.cancel();
@@ -182,10 +182,10 @@ function finishHouse(){
 function stepHouse(){
   const r=room,p=r.p;
   const x=p.x,y=p.y;
-  p.x=Math.max(50,Math.min(750,x+WS.vx));p.y=Math.max(394,Math.min(606,y+WS.vy));
+  p.x=Math.max(50,Math.min(r.dungeon?1090:750,x+WS.vx));p.y=Math.max(394,Math.min(606,y+WS.vy));
   WS.mv=Math.hypot(x-p.x,y-p.y)>.05; WS.t++; r.frame++;
   if(WS.mv){p.ph+=.25;if(WS.t%16===0)snd('step')}
-  if(r.vault||r.arena||r.sky||r.rescue||r.yarn)return;
+  if(r.vault||r.arena||r.sky||r.rescue||r.yarn||r.dungeon)return;
   if(stepHalls(r)||r.done)return;
   if(r.venue&&r.kind!==2)return stepVenue(r);
   const pad=pads.findIndex(([a,b])=>Math.hypot(p.x-a,p.y-b)<24);
@@ -224,11 +224,12 @@ function stepHouse(){
 // A top-down playfield for devices without WebGL.
 function drawHouse(){
   const w=wcv.width=wcv.clientWidth,h=wcv.height=wcv.clientHeight;
-  const sc=Math.min(w/275,h/305),c=wg,cx=Math.max(158,Math.min(642,room.p.x));
+  const sc=Math.min(w/275,h/305),c=wg,cx=Math.max(158,Math.min(room.dungeon?975:642,room.p.x));
   WS.cam=[cx-w/2/sc,500-h/2/sc,sc];
   c.translate(w/2,h/2);c.scale(sc,sc);c.translate(-cx,-500);
   c.fillStyle=room.b.c;c.fillRect(25,365,750,270);
   c.textAlign='center';c.font='bold 24px sans-serif';c.fillStyle='#53285f';
+  if(room.dungeon)drawDungeon2D(c);
   if(room.yarn)drawYarn2D(c);
   if(room.rescue)drawRescue2D(c);
   if(room.sky)drawSky2D(c);
@@ -238,7 +239,7 @@ function drawHouse(){
   room.drums.forEach(([x,y],i)=>{c.fillStyle=i===room.drumCount?'#ffae00':'#9479bc';c.beginPath();c.arc(x,y,30,0,7);c.fill();c.fillStyle='white';c.fillText(i+1,x,y+8)});
   if(room.venue)drawVenue(c,room);
   if(room.kind===2){c.fillStyle='#ffb214';c.fillRect(room.goal-40,380,80,22);c.fillText('🌕',room.ball.x,room.ball.y+9)}
-  else if(!room.venue&&!room.vault&&!room.arena&&!room.sky&&!room.rescue&&!room.yarn)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
+  else if(!room.venue&&!room.vault&&!room.arena&&!room.sky&&!room.rescue&&!room.yarn&&!room.dungeon)pads.forEach(([x,y],i)=>c.fillText(room.kind?i+1:i===room.lights[room.score]?'⭐':'',x,y+8));
   for(const u of LB.p)if(u.scene===room.id)drawAv(c,u.tx,u.ty,17,u,u.ph);
   drawAv(c,room.p.x,room.p.y,17,av,room.p.ph);
 }

@@ -453,7 +453,7 @@ export function makePark(api){
     return g;
   }
   function draw(d,actors,first,now){
-    const dest=d.room?d.trails.to:undefined;
+    const dest=d.room&&!d.room.dungeon?d.trails.to:undefined;
     if(dest!==undefined&&!vistas.has(dest))vistas.set(dest,skyline(dest));
     for(const [zone,g] of vistas){
       g.visible=zone===dest;

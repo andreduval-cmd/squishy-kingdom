@@ -32,6 +32,7 @@ function treasureGuide(){
   if(!exploring()||busy&&!$('ov').classList.contains('on'))return;
   busy=true;WS.k={};destination=roadPlan=null;
   modal(`<h2>Treasure trail</h2><p>${regionName(zoneNow())} · Choose a spot to walk there.</p>
+    <button id="dungeon-open" class="x-btn" onclick="dungeonGuide()">Moonstone Hollow · Descend</button>
     <small>Practice activities · Cross bridges to open city routes</small>
     <div class="play-pair"><button id="arena-open" class="x-btn" onclick="arenaGuide()">Pillow Rumble</button>
     <button id="sky-open" class="x-btn" onclick="skyGuide()">Sky Stitch</button>
@@ -85,6 +86,7 @@ function setFindAction(n,go){
   if($('wgo').textContent!==n)$('wgo').textContent=n;
 }
 function treasureStep(){
+  if(room?.dungeon)return dungeonStep(room);
   if(room?.yarn)return yarnStep(room);
   if(room?.sky)return skyStep(room);
   if(room?.arena)return arenaStep(room);

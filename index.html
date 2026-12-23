@@ -1112,7 +1112,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <section class="x-world" id="world" aria-label="World map" hidden>
           <div class="x-stage" id="wstage">
             <button id="city" onclick="if(roadPlan){roadPlan=null;WS.k={}}else worldGuide()">World map</button>
-            <button id="mission" onclick="room?.yarn?yarnGuide():room?.rescue?rescueGuide():room?.sky?skyGuide():room?.arena?arenaGuide():room?.vault?vaultGuide():room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
+            <button id="mission" onclick="room?.dungeon?dungeonGuide():room?.yarn?yarnGuide():room?.rescue?rescueGuide():room?.sky?skyGuide():room?.arena?arenaGuide():room?.vault?vaultGuide():room?.venue?venueGuide():expedition?cityMenu():journal()"></button>
             <p class="x-whint">⬆️⬇️⬅️➡️ Walk · 🚪 Go in</p>
             <canvas id="wcv" role="img" aria-label="Squishy World controls: click to walk, drag to look, V to change camera, move with arrow keys or WASD, Space to jump, Shift to sprint, hold Q to squish, and use E at a door"></canvas>
             <canvas id="lcv" aria-hidden="true"></canvas>
@@ -1958,9 +1958,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         const positions=v.positions||Array.from({length:6},(_,i)=>[(i%3-1)*7,Math.floor(i/3)*7-5]);
         if(!Array.isArray(positions)||positions.length!==6||positions.some(p=>!Array.isArray(p)||p.length!==2||p.some(n=>!Number.isInteger(n)||n< -10||n>10)))throw 0;
         if(v.crossings!==undefined&&(!Array.isArray(v.crossings)||v.crossings.length!==13||v.crossings.some((n,i)=>!Number.isInteger(n)||n<0||n>KingdomRoutes.trails[i].length)))throw 0;
+        // Existing owners keep bridges cleared before the dungeon extension.
+        if(v.crossings&&!v.hollowRoutes)for(const i of KingdomRoutes.dungeonRoads){
+          if(v.crossings[i]===KingdomRoutes.trails[i].length-1)v.crossings[i]++;
+        }
         if(v.outposts!==undefined&&(!Array.isArray(v.outposts)||v.outposts.length!==9||v.outposts.some(n=>!Number.isInteger(n)||n<0||n>15)))throw 0;
         if(v.finds!==undefined&&(!Array.isArray(v.finds)||v.finds.length!==70||v.finds.some(n=>!Number.isSafeInteger(n)||n<0)))throw 0;
-        return {...(v.crossings?{crossings:v.crossings}:{}),...(v.outposts?{outposts:v.outposts}:{}),...(v.finds?{finds:v.finds}:{}),stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
+        return {...(v.crossings?{crossings:v.crossings,hollowRoutes:true}:{}),...(v.outposts?{outposts:v.outposts}:{}),...(v.finds?{finds:v.finds}:{}),stock:v.stock,cargo:v.cargo,plots:v.plots,levels:v.levels,contract:v.contract,deliveries:v.deliveries,...(v.positions?{positions}:{}),...Object.fromEntries(['starterClaimed','tutorialComplete','tutorialSkipped'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]))};
       }
       const encode = () => btoa([21, Math.floor(coins), league, av.f, av.h, av.c, fl, ck, TK[0], owned.map((o) => SQA[o.s]).join(""), look, priv, encodeURIComponent(sname).replace(/\./g, "%2E"), TK.slice(1).join("-"), DONE, ld, st, sb, hg, av.b, av.g, av.s, av.p, av.e, av.m, av.n, av.a, av.t, QS, QM, QK, QR, wins, SC, GR.join("-"), BD, SWO, SWE + 1, INV.join("-"), squeezes, puzzles, starsWon, passport.join("-"),journeySave(),btoa(JSON.stringify(estate))].join("."));
       function showSave() {
@@ -3625,7 +3629,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         air:airborne,pose:()=>tricks.pose,
         carry(){const v=toyView();return v.items.some(t=>t.owner===v.id)},
         action(action){
-          if(room?.rescue)return;
+          if(room?.rescue||room?.dungeon&&(room.riding||room.tight))return;
           const b=activeBody(),facing=(window.Squishy3D?.angle||0)+Math.PI;
           const motor=expedition&&!room?expedition:WS;
           const yaw=action==='dodge'&&Math.hypot(motor.vx,motor.vy)>.5?Math.atan2(motor.vx,motor.vy):facing;
@@ -3633,7 +3637,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(tricks.climb||b.roofRun?.pause||tricks.kind==='slam')return;
           if(action==='charge')tricks.charge(airborne());
           if(action==='dodge')tricks.dodge(airborne(),runControl.running,yaw,()=>{
-            if(room?.yarn&&ONLINE.connected)ONLINE.send({type:'state',...ONLINE.state()});
+            if((room?.yarn||room?.dungeon)&&ONLINE.connected)ONLINE.send({type:'state',...ONLINE.state()});
             if(b.roofRun?.active)b.roofRun.speed=-24;else b.vz=-15;
           });
           if(action==='climb'){
@@ -3645,6 +3649,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       };
       const runControl=movementButtons($('wstage'),()=>{
         const b=activeBody();
+        if(room?.dungeon&&room.riding)return dungeonAction('hop');
+        if(room?.dungeon&&room.tight)return;
         if(room?.rescue)return flightAction('flap');
         if(b.roofRun?.pause)return;
         tricks.jump(airborne(),(kind,power)=>{
@@ -3661,6 +3667,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(raceFrozen()||(crossing?.won&&performance.now()-crossing.completedAt>1800))return;
         const b=activeBody();
         if(lastBody!==b){tricks.reset();lastBody=b}
+        if(room?.dungeon&&room.riding)return;
         if(room?.rescue)return rescueStep(room);
         const jumper=room||WS;
         if(!room&&!expedition&&WS.roofRun?.active){
@@ -3680,6 +3687,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         }
         visitBeacon();
         if(followDriver())return;
+
+        if(room?.dungeon&&(m||destination))room.guided=null;
         if(room?.sky&&(m||destination))room.flight=null;
         if(room?.yarn&&(m||destination)){room.chase=false;room.moveTo=null}
         if(m||destination)roadPlan=null;
@@ -3710,6 +3719,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         WS.vy = (WS.vy || 0) + ((sq ? 0 : dy * sp) - (WS.vy || 0)) * .28;
         if (Math.abs(WS.vx) < .015) WS.vx = 0;
         if (Math.abs(WS.vy) < .015) WS.vy = 0;
+        if(room?.dungeon)dungeonMotion(room);
         if(room?.yarn)yarnMotion(room);
         if(room?.sky)skyMotion(room);
         if(room?.arena&&room.recoil>0){
@@ -4650,7 +4660,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.kingdom3DBridge = {
         canPlay: () => tab === 'world' && !A && !busy && !DLG && !KG.on && $('start').hidden,
         squishSound: () => { unlock(); if (!muted) sqSnd(S[owned[0]?.s || 0]); },
-        read: () => ({ trails:trailInfo(),yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
+        read: () => ({ trails:trailInfo(),dungeon:dungeonView(),yarn:yarnView(),rescue:rescueView(),sky:skyView(),arena:arenaView(),treasure:treasureView(),pose:tricks.pose,toys:toyView(), buildings: BLD, trees: TREES, hedges: HEDGE, gates: GATE, markets: MK, portal: KDR,
           cozy: CZ, dock: DOCK, island: ISL, chest: CHEST, shards: SHD, colors: COL, hues: HU,
           expedition:room?null:expedition, lights:lights(), paint:passport[3], room, destination, starsWon, objective: BLD[trail[starsWon]], player: room?room.p:here(), regions:parks, regionModel, ride:room||BT.on?0:rideState().ride, pet:passport[5], home:passport.slice(6), shared:ONLINE.parks||{}, intent: {x: WS.vx || 0, z: WS.vy || 0}, avatar: av, playerName, moving: !!WS.mv, peers: allPeers(), npcs: WS.npc, prism: WS.pz,
           follower: mfOn() ? MF : null, blobs: GB.b, guards: GDS, quest: QS, shardMask: QM, league,
@@ -4665,6 +4675,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="assets/roof-challenges.js"></script>
     <script src="assets/exploration.js"></script>
     <script src="assets/journeys.js"></script>
+    <script src="assets/dungeon.js"></script>
+    <script src="assets/dungeonClient.js"></script>
     <script src="assets/yarn.js"></script>
     <script src="assets/yarnClient.js"></script>
     <script src="assets/rescue.js"></script>
