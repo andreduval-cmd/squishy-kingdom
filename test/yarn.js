@@ -31,7 +31,7 @@ try{
 
   for(const p of [a,b])await p.waitForFunction(()=>Squishy3D.ready&&allPeers().length===1);
   const enter=async p=>{
-    await p.click('#treasure-trail');await p.click('#yarn-open');await p.click('#yarn-join');
+    await p.click('#playMenu');await p.click('[data-tool=treasure-trail]');await p.click('#yarn-open');await p.click('#yarn-join');
     await p.waitForFunction(()=>ONLINE.yarn?.players[ONLINE.id]&&room.yarn);
   };
   await enter(a);await enter(b);
@@ -41,7 +41,7 @@ try{
   await a.screenshot({path:'test-results/yarn.png'});
   const goal=async(p,n)=>{
     await p.waitForFunction(()=>$('wgo').textContent.startsWith('Dash'));
-    await p.click('#wgo');
+    await p.click('#context');
     try{await p.waitForFunction(n=>ONLINE.yarn.gate>=n,n,{timeout:9500})}
     catch(e){console.log(await p.evaluate(()=>[room.p,room.chase,tricks.pose,ONLINE.yarn,$('wgo').textContent]),errors);throw e}
   };
@@ -53,8 +53,8 @@ try{
     assert.deepEqual(await p.evaluate(()=>estate.cargo),[before[0],before[1]+10,before[2]+5]);
   }
   assert.ok(await b.evaluate(()=>seen.has('ram')));
-  await a.click('#map');await a.waitForFunction(()=>!room);
-  await b.click('#map');
+  await a.click('#retreat');await a.waitForFunction(()=>!room);
+  await b.click('#retreat');
   await b.waitForFunction(()=>!ONLINE.yarn);
   await enter(a);await enter(b);
   await a.keyboard.press('Space');

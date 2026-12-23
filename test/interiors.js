@@ -58,7 +58,7 @@ for(let i=0;i<3;i++){
 assert.ok(await p.evaluate(()=>coins)>=initial[0]+50);
 assert.deepEqual(await p.evaluate(()=>[...estate.cargo]),initial.slice(1).map((n,i)=>n+[6,4,2][i]));
 await hall(1);
-await p.click('#map');
+await p.click('#retreat');
 assert.equal(await p.isVisible('#hall-nav'),false);
 await p.setViewportSize({width:1280,height:800});
 await p.evaluate(()=>{startTrip(0,true);visitVenue(0)});
@@ -66,7 +66,7 @@ await screenshot('venue-hall');
 await p.setViewportSize({width:390,height:844});
 await hall(0);
 await screenshot('portrait-hall');
-await p.click('#map');
+await p.click('#retreat');
 assert.equal(await p.evaluate(()=>!room&&!!expedition),true);
 assert.deepEqual(errors,[]);
 console.log('Full viewport, both bonus challenges, loot and exits passed');

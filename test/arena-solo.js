@@ -5,10 +5,10 @@ const errors=[];let p;try{const c=await browser.newContext({hasTouch:true,viewpo
 await p.waitForFunction(()=>window.Squishy3D?.ready);
 
 
-for(const sel of ['#treasure-trail','#arena-open','#arena-join'])await p.tap(sel);
+for(const sel of ['#playMenu','[data-tool=treasure-trail]','#arena-open','#arena-join'])await p.tap(sel);
 for(let i=0;i<40;i++){
   if(await p.evaluate(()=>room.solo.end))break;
-  await p.tap('#wgo');await p.waitForTimeout(480);
+  await p.tap('#context');await p.waitForTimeout(480);
 }
 assert.ok(await p.evaluate(()=>room.solo.end&&arenaPaid===room.solo.start));
 assert.deepEqual(errors,[]);

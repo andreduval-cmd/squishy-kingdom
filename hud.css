@@ -1,0 +1,170 @@
+/* The stage always owns the viewport. Menus float above the canvas. */
+:root{--ink:#422552;--paper:#fff9ef;--berry:#7441b3;--rim:0 3px 0 #4b285d70,0 6px 16px #35203d33;--edge:max(12px,env(safe-area-inset-right));--safe:max(12px,env(safe-area-inset-top));--base:max(18px,env(safe-area-inset-bottom))}
+#app:has(#world:not([hidden])) :is(.x-top,.x-tabs,#qbar),#app #world :is(.x-wbar,.x-whint,.x-me,#mission,#city,#roof-runs,#rotatePlay,#treasure-trail,#world3d-controls,.plush-actions,[data-sprint],#sqz,#tripTools,#friends-open,#voice-open,#trail-hud),#app #world:not(.chatting) .online-panel{display:none!important}
+#app #world:not([hidden]),#app #world #wstage{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
+#app #world #wstage{overflow:hidden}
+#app #world #wstage :is(#purse,#playMenu,#context,#questTip,#retreat,#courseTitle,#live-atlas){position:absolute;z-index:9;display:flex;align-items:center;justify-content:center;gap:5px;border:2px solid #fff6e9;background:#fff9eff5;color:var(--ink);border-radius:24px;box-shadow:var(--rim);font:600 14px/1.06 Fredoka,sans-serif;min-height:46px;top:var(--safe);bottom:auto;left:auto;right:var(--edge);padding:5px 11px;transform:none;translate:none;max-width:none;touch-action:manipulation}
+#app #world #wstage #purse{left:var(--edge);right:auto;font-variant-numeric:tabular-nums;gap:4px}
+#purse small{display:block;font-size:11px;color:#865284}
+#purse .ui-icon{width:20px;height:20px}
+#purse svg:nth-of-type(2){margin-left:4px}
+#app #world #wstage #playMenu{width:46px;padding:0;background:#633c93;color:white}
+#playMenu.loot:after,#playMenu.quest:before{content:'';position:absolute;width:10px;height:10px;right:-2px;top:-2px;background:#ffc948;border:2px solid white;border-radius:50%;animation:beacon 2s infinite}
+#playMenu.quest:before{right:auto;left:-2px;top:auto;bottom:-2px;width:7px;height:7px;background:#ee4887;animation:none}
+@keyframes beacon{50%{box-shadow:0 0 0 6px #ffe37e65}}
+#app #world #wstage #live-atlas{right:calc(var(--edge) + 54px);width:148px;padding:4px 8px;gap:6px;overflow:hidden}
+#live-atlas>span{display:none}
+#live-atlas .live-atlas-chart{width:51px;flex:none}
+#app #world #live-atlas .realmChart{height:34px;margin:0;width:100%}
+#app #world #live-atlas small{font:600 12px/1 Fredoka;color:var(--ink);margin:0}
+#app #world #wstage :is(#questTip,#courseTitle){left:50%;translate:-50% 0;right:auto;max-width:calc(100% - 180px);width:max-content;background:#482753ec;color:#fff1bd}
+#app #world #wstage #questTip{top:calc(var(--safe) + 58px);animation:drop .26s ease-out;max-width:82%}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}}
+#app #world #wstage :is(#questTip[hidden],#live-atlas[hidden]),#app #world:not(.focused,.interior) #wstage :is(#retreat,#courseTitle),#app #world:is(.focused,.interior) #wstage :is(#purse,#live-atlas,#questTip),#app #world.focused #wstage #playMenu,#app #world.indoors:not(.focused) #wstage #courseTitle,#app #world:has(dialog[open]) #wstage :is(#context,#playMenu,#purse,#live-atlas,.run-actions,#wpad),body:has(#ov.on,dialog[open]) #app #world #wstage :is(#purse,#live-atlas,#wpad,#context,#playMenu,.run-actions,#questTip,#retreat,#courseTitle){display:none!important}
+#app #world #wstage #wpad{bottom:var(--base);left:max(18px,env(safe-area-inset-left));width:108px;height:108px;translate:none;border:3px solid #fff7edcc;background-color:#40234f59;box-shadow:var(--rim)}
+#app #world #wstage .run-actions{bottom:var(--base);right:var(--edge);translate:none;z-index:8}
+#app #world #wstage [data-jump]{background:linear-gradient(#9862da,#693bb1);box-shadow:inset 0 -5px #4c2685,var(--rim);width:86px;height:86px;touch-action:none;border:3px solid var(--paper);font:600 17px Fredoka}
+#app #world #wstage [data-jump].charging{background:conic-gradient(#147a70 var(--charge),#7840bf 0)}
+#app #world #wstage #context{top:auto;bottom:calc(var(--base) + 98px);min-width:90px;max-width:48%;min-height:51px;background:#ffdc85;box-shadow:inset 0 -3px #efa752,var(--rim);padding-inline:10px}
+#context .ui-icon,#questTip .ui-icon,#playMenu .ui-icon{width:23px;height:23px;flex:none}
+#hudSheet{margin:auto max(10px,env(safe-area-inset-right)) auto auto;width:min(394px,calc(100% - 20px));border:3px solid white;background:#fff6ef;color:var(--ink);border-radius:28px;max-height:92dvh;overflow:auto;padding:0 14px;box-shadow:0 18px 50px #30204255;overscroll-behavior:contain}
+#hudSheet::backdrop{background:#29153463}
+#hudSheet header,#hudSheet footer{position:sticky;background:#fff6ef;display:flex;align-items:center;justify-content:space-between;padding:12px 0;font:600 23px Fredoka;top:0;z-index:2}
+#hudSheet footer{bottom:0;gap:3px}
+#hudSheet button{font:600 14px Fredoka;color:var(--ink);background:#f3e5fc;border-radius:16px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px;border:0;box-shadow:0 2px #cbb2de;cursor:pointer}
+#hudSheet footer button{flex:1;min-width:0;font-size:12px;padding:3px}
+#hudSheet footer [aria-selected=true],#hudSheet #hudClose{background:#7140a9;color:white}
+#hudSheet #hudClose{width:44px;min-height:44px;font-size:25px;border-radius:50%}
+.menuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#hudSheet .ui-icon{width:24px;height:24px}
+#hudSheet .menuGrid button:nth-child(3n+2){background:#ffe2eb;box-shadow:0 2px #eab5c7}
+#hudSheet .menuGrid button:nth-child(3n){background:#d6f4ef;box-shadow:0 2px #addbd2}
+button:focus-visible{outline:3px solid #1968c7!important;outline-offset:2px}
+@media(max-height:500px){#app #world #wstage #questTip{top:var(--safe);max-width:38%}#app #world #wstage #wpad{width:95px;height:95px}}
+@media(max-width:365px){#app #world #wstage #live-atlas{width:80px}#live-atlas .live-atlas-chart{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+#dialogBack,#tabBack{width:44px;height:44px;font:600 25px Fredoka;background:#7545a6;border:0;border-radius:50%;color:white;cursor:pointer;z-index:5}
+#dialogBack{position:sticky;top:0;float:right;margin:0 0 4px 6px}
+#modal{overscroll-behavior:contain}
+#app #world.indoors #hall-nav{max-width:calc(100% - 96px)}
+#app #world.indoors #hall-nav button{min-height:44px;white-space:normal}
+#app #world.indoors:not(.focused) #wstage #mission:not([hidden]){display:block!important;top:76px}
+#app #world #tripArrow{top:135px}
+#app #world #wstage #context:active{scale:.94}
+
+:root{--caption:12px;--small:14px;--body:16px;--lead:20px;--heading:26px;--pop:cubic-bezier(.2,.85,.3,1.35)}
+#app .symbol{display:inline-flex;line-height:1;font-size:inherit;vertical-align:-.18em;pointer-events:none;position:static;margin:0;padding:0;width:1.17em;height:1.17em;flex:none;background:none;transform:none}
+#app .symbol>span{display:none!important}
+#app .symbol .ui-icon{width:100%;height:100%;color:#563661;fill:#ffda8a}
+.ui-icon{pointer-events:none;filter:drop-shadow(0 1px 0 #42255230)}
+#app :is(.x-tabs,#main,#modal,.x-top),#app :is(#main,#modal) p{font-family:Geist,sans-serif;font-size:var(--body)}
+#app :is(#main,#modal,.x-top) :is(small,.x-sub,.x-tag){font-family:Geist,sans-serif;font-size:var(--caption);line-height:1.45}
+#app :is(#main,#modal) :is(h2,h3,.x-h){font:600 var(--heading)/1.15 Fredoka,sans-serif;letter-spacing:-.02em}
+#app :is(#main,#modal,.x-top,.x-tabs) button{font-family:Fredoka,sans-serif;font-size:var(--small);font-weight:600;min-height:44px;min-width:44px;overflow-wrap:anywhere}
+#app button,#hudSheet button{transition:scale .2s var(--pop),background-color .2s;touch-action:manipulation}
+#app button:not(:disabled):active,#hudSheet button:active{scale:.94;transition-duration:65ms}
+#app #world [data-jump],#app .estate-world [data-jump]{touch-action:none}
+#app .x-tabs button,#hudSheet footer button{min-height:60px;border-radius:18px;font:600 var(--small) Fredoka}
+#app .x-tabs button[aria-selected=true],#hudSheet footer button[aria-selected=true],.bookTabs button[aria-pressed=true]{background:#6c3ba5;color:#fff;box-shadow:0 3px #4a267d;animation:selectTab .23s var(--pop)}
+@keyframes selectTab{from{scale:.92 .8}}
+:is(.x-tabs,#hudSheet) button .ui-icon{fill:#ffc3db;color:var(--ink);width:25px;height:25px}
+:is(.x-tabs,#hudSheet) button:nth-child(2n) .ui-icon{fill:#ffdb82}
+:is(.x-tabs,#hudSheet) button:nth-child(3n) .ui-icon{fill:#97e3da}
+#app .x-top{position:relative;padding:12px 68px 12px 16px;min-height:72px}
+#app .x-top :is(.kingdom-brand,.x-prog,#badge,#streak,#saved,#hol,#mochi){display:none!important}
+#app .x-top>.x-row{padding:0;justify-content:flex-start;gap:8px}
+#app .x-top #tabBack{position:absolute;top:12px;right:12px;font-size:var(--heading)}
+#app #main{overscroll-behavior:contain;max-width:100%;overflow-x:hidden;background:#fff6ee}
+#app #main .x-card:has(table){overflow:auto}
+.bookTabs{display:flex;gap:8px;margin-bottom:16px}
+.bookTabs button{flex:1;border-radius:16px;background:#eee1fa;color:var(--ink);border:0}
+#app :is(#main,#modal) .x-pick{flex-wrap:wrap;gap:4px}
+#app .x-top .x-coins{font:600 var(--lead) Fredoka}
+#app #main .x-grid .x-sq{overflow-wrap:anywhere}
+#app #main .x-grid .x-sq small{display:block}
+#app #main .x-card small,#app #main .x-sub{color:#65516b}
+#app #main .x-tabs button span{height:auto}
+
+#app #vista{background-image:linear-gradient(90deg,#441765df,#54226393 39%,transparent 71%),url(assets/kingdom-dawn.png);background-position:center,center 20%;background-size:cover,cover}
+.jumper{position:absolute;right:8%;top:6%;width:min(40vw,54vh);filter:drop-shadow(0 20px 15px #5022525c);animation:floatBunny 4s ease-in-out infinite}
+@keyframes floatBunny{50%{translate:0 -2%;rotate:-2deg}}
+#vista .ribbon{letter-spacing:.15em;font-size:var(--small);text-transform:uppercase}
+#app #vista p{max-width:420px;font-size:var(--lead);margin:32px auto 22px}
+#app #vista p small{display:block;margin-top:6px;font:500 var(--small)/1.35 Geist,sans-serif}
+#app #vista :is(#go,#gopriv){min-height:58px;width:min(328px,94%);font-size:var(--lead)}
+#app #vista :is(.start-links button,.more){min-height:44px}
+#story .districts{display:flex;gap:16px;scroll-snap-type:x mandatory;overflow-x:auto;scroll-behavior:smooth;padding:10px 4px 20px;margin:24px auto 8px;text-align:left}
+#story .districts article{flex:0 0 288px;scroll-snap-align:start;background:linear-gradient(#ffc9db,#fff8f0 75%);border:3px solid #fff9ef;border-radius:28px;box-shadow:0 5px #3a1c56;color:var(--ink);padding:10px 14px 18px}
+#story .districts article:nth-child(3n+2){background:linear-gradient(#a1e4ff,#fff8f0 75%)}
+#story .districts article:nth-child(3n){background:linear-gradient(#ffd98d,#fff8f0 75%)}
+.districts img{display:block;width:100%;aspect-ratio:1.6;filter:drop-shadow(0 9px 6px #69357e46)}
+#story .districts h3{font:600 var(--heading) Fredoka;margin:4px 0}
+#story .districts p{font:500 var(--body)/1.4 Geist;color:#61406b;margin:0}
+#story .x-btn{display:inline-flex;width:auto;min-width:50px;min-height:46px;margin:6px}
+#coach:not([hidden]){position:absolute;z-index:33;top:calc(var(--safe) + 60px);left:50%;translate:-50% 0;background:#fff9eef7;border:3px solid white;border-radius:24px;width:min(346px,92%);color:var(--ink);padding:14px 16px 10px;box-shadow:var(--rim);font:500 var(--small)/1.35 Geist;text-align:center;pointer-events:none}
+#coach strong{font:600 var(--lead) Fredoka}
+#coach p{margin:4px 0 8px}
+#coach button{pointer-events:auto;border-radius:22px;min-height:44px;padding:0 24px;background:#f2deef;color:var(--ink);cursor:pointer;border:0;font:600 var(--body) Fredoka}
+#coach button:last-child{background:var(--berry);color:white;margin-left:6px}
+body:has(dialog[open],#ov.on,#dlg:not([hidden])) #app #coach,#app:has(#coach:not([hidden])) #world #wstage #questTip,#modal .dismiss{display:none!important}
+@media(max-width:740px){
+ #app #vista{padding:36svh 12px 55px;align-items:flex-end;background-image:linear-gradient(0deg,#421b68 0%,#663077 47%,transparent 69%),url(assets/kingdom-dawn.png);background-position:center,48% top;background-size:cover,auto 55%;background-repeat:no-repeat}
+ #app .jumper{width:min(55vw,26svh);top:8svh;right:9%}
+ #app #vista p{margin:24px auto 16px;font-size:18px}
+ #app #vista .hero-copy{width:100%}
+ #app #vista .start-links{margin-top:7px}
+ #app #vista .ribbon{display:none}
+ #story{padding:44px 16px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #app #vista{padding:22px 30px 44px;align-items:center;justify-content:flex-start}
+ #app #vista h1{font-size:52px}
+ #app #vista p{margin:16px 0 8px;font-size:16px}
+ #app #vista .ribbon{display:none}
+ #app #vista :is(#go,#gopriv){min-height:46px;margin-top:6px}
+ #app #vista .start-links{margin-top:4px}
+ #coach:not([hidden]){top:66px;width:295px;left:21%;padding:8px}
+}
+.payout,.puff,.glint{position:fixed;pointer-events:none;z-index:120;display:flex;align-items:center;gap:4px;color:#542d63}
+.payout{background:#fff9ed;border:2px solid #ffe299;border-radius:30px;padding:5px 12px;box-shadow:var(--rim);font:600 var(--lead) Fredoka}
+.payout .ui-icon,.glint .ui-icon{width:22px;height:22px}
+.puff{border-radius:50%;width:10px;height:10px;background:#fff3ce}
+.puff:has(svg){background:none;width:15px;height:15px}
+#balance,#gems,#coins{display:inline-block;position:relative}
+.glint{position:absolute;right:-10px;top:-12px;animation:twinkle .4s both}
+@keyframes twinkle{0%,100%{opacity:0;scale:.3}50%{opacity:1;scale:1.1;rotate:30deg}}
+#app #ov.on #modal,#hudSheet[open],#coach:not([hidden]),#app #friends-panel[open],#voice-panel:not([hidden]){animation:revealPanel .2s cubic-bezier(.2,.7,.25,1)}
+@keyframes revealPanel{from{opacity:0;transform:translateY(12px)}}
+#hudSheet button:focus-visible{outline-offset:-2px}
+#app .x-top #cps{font-size:var(--caption)}
+#app #world #wstage #purse{max-width:calc(100% - 228px);font-size:var(--small)}
+#app #world #wstage #purse b{white-space:nowrap}
+#app #world #wstage #purse small{white-space:nowrap}
+@media(max-width:430px){#app #world #wstage #purse{font-size:12px;max-width:calc(100% - 202px);padding-inline:7px}#app #world #wstage #live-atlas{width:119px}#live-atlas .live-atlas-chart{width:40px}#app #world #live-atlas small{font-size:11px}}
+@media(max-width:370px){#app #world #wstage #live-atlas{width:76px}#app #world #wstage #purse{max-width:calc(100% - 165px)}}
+#app #world #wstage [data-jump] .ui-icon{fill:#ffde91;color:#fff9ee}
+#app #world #context span{overflow-wrap:anywhere}
+#app #world #context .ui-icon{fill:#ffb4cf}
+#app #start #story #launchCity{min-height:48px}
+
+#app #world #wstage #context{touch-action:none}
+#app #world.interior #wstage #playMenu{left:var(--edge);right:auto}
+#app #world.indoors #hall-nav{max-width:calc(100% - 140px)}
+#hudSheet [hidden],.estate-world .plush-actions [hidden],.estate-world [data-dodge],.estate-world [data-sprint]{display:none!important}
+.estate-world .plush-actions button{background:#ffda85;color:#432354;min-width:80px;min-height:48px;border-radius:28px;box-shadow:var(--rim)}
+#app #world:has(#voice-panel:not([hidden])) #wstage :is(#playMenu,#context,#purse,#live-atlas,.run-actions,#wpad){display:none!important}
+#modal #dungeon-open{display:block;margin:8px auto}
+#app #world #wstage .play-stick.sprinting{border-color:#ffdd85;box-shadow:0 0 0 5px #fff6a789}
+#app #world #wstage #purse small{max-width:70px;overflow:hidden}
+
+html body #app.x-app{inset:0;max-width:none;width:100%;height:100%;margin:0;border:0;border-radius:0}
+#app #world #wstage #live-atlas small{display:block!important}
+#app #world #wstage #live-atlas .realmChart{display:block}
+#app #world #wstage #context{min-height:54px}
+@media(max-height:500px){#app #world #wstage #live-atlas{width:136px}#hudSheet header,#hudSheet footer{position:static}}
+
+html body #app #world.chatting .online-panel:not([hidden]){display:flex!important;flex-flow:column;position:absolute;inset:var(--safe) var(--edge) auto auto;width:min(360px,94%);max-height:88dvh;overflow:auto;background:#fff8ef;z-index:25;box-shadow:var(--rim);border-radius:24px}
+#hudChatClose{min-height:44px;align-self:flex-end;border-radius:22px;background:var(--berry);color:white;padding:0 16px}
+#app #world.chatting #wstage :is(#playMenu,#context,#wpad,.run-actions,#questTip,#purse,#live-atlas){display:none!important}
+#app #world #wstage #context[data-text=Enter] .ui-icon{fill:#ffe7bd}
+#app #world #wstage #context[data-text=Throw] .ui-icon{fill:#e09dcc}

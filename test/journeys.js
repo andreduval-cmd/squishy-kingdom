@@ -42,32 +42,32 @@ try{
   await a.screenshot({path:'test-results/bridge-sky.png'});
   const hop=async(p,i)=>{
     await p.waitForFunction(i=>room.pad===i-1&&!room.z&&ONLINE.sky?.players[ONLINE.id]?.pad===i-1,i);
-    await p.click('#wgo');
+    await p.click('#context');
     try{await p.waitForFunction(i=>ONLINE.sky?.players[ONLINE.id]?.pad===i,i,{timeout:9000})}
     catch(e){console.log(i,errors,await p.evaluate(()=>[room,ONLINE.sky,$('wgo').textContent]));throw e}
   };
   for(let i=1;i<=3;i++)await both(p=>hop(p,i));
-  await a.click('#wgo');await wait(b,()=>ONLINE.sky.pressed.some(Boolean));
-  await b.click('#wgo');await wait(a,()=>ONLINE.sky.open);
+  await a.click('#context');await wait(b,()=>ONLINE.sky.pressed.some(Boolean));
+  await b.click('#context');await wait(a,()=>ONLINE.sky.open);
   for(let i=4;i<=5;i++)await both(p=>hop(p,i));
   await both(p=>wait(p,()=>crossing.won&&$('wgo').textContent.includes('Continue')));
   assert.ok(await a.evaluate(()=>estateCheck(JSON.parse(atob(atob(encode()).split('.').at(-1)))).crossings[0]===1));
-  await a.click('#map');await wait(a,()=>!room);
-  await a.evaluate(()=>guideTo(0));await b.click('#wgo');
+  await a.click('#retreat');await wait(a,()=>!room);
+  await a.evaluate(()=>guideTo(0));await b.click('#context');
   await both(p=>wait(p,()=>room?.id==='yarn:0'&&!!ONLINE.yarn?.players[ONLINE.id]));
   await b.screenshot({path:'test-results/bridge-yarn.png'});
   for(let i=1;i<=6;i++){
     const p=i%2?a:b;
     await wait(p,()=>$('wgo').textContent.startsWith('Dash'));
-    await p.click('#wgo');
+    await p.click('#context');
     for(let attempt=0;attempt<3;attempt++){
       try{await p.waitForFunction(i=>ONLINE.yarn.gate>=i,i,{timeout:5200});break}
-      catch(e){if(attempt===2)throw e;await p.click('#wgo')}
+      catch(e){if(attempt===2)throw e;await p.click('#context')}
     }
   }
   await both(async p=>{
     await wait(p,()=>routeOpen(0)&&$('wgo').textContent.startsWith('Enter '));
-    await p.click('#wgo');await wait(p,()=>!room&&zoneNow()===0);
+    await p.click('#context');await wait(p,()=>!room&&zoneNow()===0);
   });
   await a.evaluate(()=>{travelCity(-1);travelCity(0)});
   assert.ok(await a.evaluate(()=>zoneNow()===0&&!room&&linked(-1)&&!linked(1)));
@@ -78,7 +78,7 @@ try{
   await a.screenshot({path:'test-results/route-replay.png'});
   await a.locator('.route-list .replay').first().click();
   await wait(a,()=>room?.id==='sky:0'&&crossing.n===0);
-  await a.click('#map');await wait(a,()=>!room&&routeOpen(0));
+  await a.click('#retreat');await wait(a,()=>!room&&routeOpen(0));
   assert.deepEqual(errors,[]);
   console.log('Two-player stage progression, checkpoint save, retreat, resume, open bridge, outskirts passed');
 }finally{await browser.close();await game.close()}

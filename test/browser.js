@@ -40,20 +40,19 @@ try {
   const projection = await a.evaluate(() => { const point=Squishy3D.project(WS.p.x,WS.p.y);const back=Squishy3D.unproject(point.x,point.y);return Math.hypot(back.x-WS.p.x,back.y-WS.p.y); });
   assert.ok(projection < .01, '3D ground hit testing matches world coordinates');
   const zoom = await a.evaluate(() => Squishy3D.diagnostics.zoom);
-  await a.locator('#world-zoom-in').click(); assert.ok((await a.evaluate(() => Squishy3D.diagnostics.zoom)) > zoom);
-  await a.locator('#world-zoom-out').click();
-  const squeeze = a.locator('#plush-squeeze'); const rect = await squeeze.boundingBox();
-  await a.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2); await a.mouse.down();
+  await a.click('#playMenu');await a.click('[data-tool=world-zoom-in]'); assert.ok((await a.evaluate(() => Squishy3D.diagnostics.zoom)) > zoom);
+  await a.click('[data-tool=world-zoom-out]');await a.click('#hudClose');
+  await a.evaluate(()=>document.activeElement.blur());await a.keyboard.down('q');
   await a.waitForFunction(() => Squishy3D.diagnostics.localSquash > .12);
   await b.waitForFunction(() => LB.p.some(p => p.label === 'Alice' && p.squish));
-  await a.mouse.up(); await a.waitForFunction(() => Math.abs(Squishy3D.diagnostics.localSquash) < .035);
+  await a.keyboard.up('q'); await a.waitForFunction(() => Math.abs(Squishy3D.diagnostics.localSquash) < .035);
   await a.evaluate(() => { WS.p.x=400; WS.p.y=450; WS.vx=WS.vy=0; });
   await a.keyboard.down('ArrowUp'); await a.waitForFunction(() => WS.p.y < 447); await a.waitForFunction(() => Squishy3D.diagnostics.buildingSquash > .025); await a.keyboard.up('ArrowUp');
   assert.ok(await a.evaluate(() => WS.p.y >= 444), '3D building collision follows existing world geometry');
   await a.waitForFunction(() => WS.near?.n.includes('League'));
-  await a.locator('#wgo').click(); await a.waitForFunction(() => room?.id === 'house3');
+  await a.locator('#context').click(); await a.waitForFunction(() => room?.id === 'house3');
   await b.waitForFunction(() => LB.p.some(p => p.scene === 'house3'));
-  await a.locator('#wgo').click(); await a.waitForFunction(() => tab === 'hall');
+  await a.locator('#context').click(); await a.waitForFunction(() => tab === 'hall');
   await a.evaluate(() => setTab('world'));
   await a.evaluate(() => { WS.p.x = 450; av.c = 14; });
   await b.waitForFunction(() => LB.p.some(p => p.label === 'Alice' && p.tx === 450 && p.c === 14));
@@ -65,10 +64,12 @@ try {
   await b.waitForFunction(() => LB.p.find(p => p.label === 'Alice')?.scene === 'world');
   // Daily reward can open after entering; close it before testing ordinary UI input.
   await a.evaluate(() => { clearTimeout(daily); closeModal(); });
+  for(const p of [a,b]){await p.click('#playMenu');await p.click('[data-tool=Chat]')}
   await a.locator('#online-message').fill('<img src=x onerror=alert(1)>');
   await a.locator('#online-form button').click();
   await b.locator('#online-log').getByText('Alice: <img src=x onerror=alert(1)>', { exact: true }).waitFor();
   assert.equal(await b.locator('#online-log img').count(), 0);
+  for(const p of [a,b])await p.click('#hudChatClose');
   await a.evaluate(() => { saveNow(); });
   const save = await a.evaluate(() => localStorage.sqSave); assert.ok(save);
   await a.evaluate(() => { ONLINE.socket.close(); });
@@ -110,11 +111,11 @@ try {
   }
   await b.waitForFunction(()=>ONLINE.parks.park0.fort===15);
   for(const page of [a,b])await page.evaluate(()=>{startTrip(8,true);parkSpot(615,182);wstep()});
-  await a.click('#wgo');
+  await a.click('#context');
   await b.keyboard.press('e');
   await a.waitForFunction(()=>room?.id==='venue8-0'&&allPeers().some(p=>p.scene===room.id));
   await b.waitForFunction(()=>room?.id==='venue8-0'&&allPeers().length===1);
-  await b.click('#map');
+  await b.click('#retreat');
   await a.waitForFunction(()=>!allPeers().length);
   await a.keyboard.press('m');
   for(const page of [a,b])await page.evaluate(()=>{endTrip();closeModal()});
@@ -133,14 +134,14 @@ try {
   await restoredPage.waitForFunction(() => typeof ONLINE !== 'undefined');
   assert.ok((await restoredPage.locator('#go').textContent()).includes('Continue'));
   await restoredPage.locator('#go').click();
-  await restoredPage.locator('[data-tab=home]').click();
+  await restoredPage.click('#playMenu');await restoredPage.click('#hudSheet [data-tab=home]');
   await restoredPage.locator('.buddy').waitFor();
   assert.equal(await restoredPage.evaluate(() => ONLINE.connected),false);
   await restoredPage.locator('.activity').first().click();
   assert.equal(await restoredPage.locator('.pair').count(),6);
   await restoredPage.locator('#modal .ghost').click();
-  await restoredPage.locator('[data-tab=world]').click();
-  await restoredPage.locator('#map').click();
+  await restoredPage.locator('.x-tabs [data-tab=world]').click();
+  await restoredPage.click('#playMenu');await restoredPage.click('[data-tool=map]');
   await restoredPage.locator('#modal .activity').nth(3).click();
   await restoredPage.waitForFunction(() => WS.near?.n.includes('Sail'));
   // Travel with pointer input, then check the camera and each authored level.
@@ -149,7 +150,7 @@ try {
   const area = await stage.boundingBox();
   const mouse = restoredPage.mouse;
   await restoredPage.waitForFunction(() => Squishy3D.ready && !busy);
-  await restoredPage.locator('#viewMode').click();
+  await restoredPage.click('#playMenu');await restoredPage.click('[data-tool=viewMode]');
   assert.equal(await restoredPage.locator('#viewMode').textContent(),'3rd person');
   const angle = await restoredPage.evaluate(() => Squishy3D.angle);
   await mouse.move(area.x+area.width*.5,area.y+area.height*.5);
@@ -193,7 +194,7 @@ try {
   }),[6,0]);
   console.log('PASS: mouse travel, camera rotation, all six star challenges, v16 saves and v15 migration.');
   await restoredPage.evaluate(()=>{leaveHouse();closeModal();estate.crossings=KingdomRoutes.trails.map(t=>t.length)});
-  await restoredPage.locator('#city').click();
+  await restoredPage.locator('#live-atlas').click();
   await restoredPage.getByText('New Squish City',{exact:true}).first().click();
   const crossings=await restoredPage.evaluate(()=>{
     const route=[];
@@ -242,9 +243,9 @@ try {
     if(passport[0]!==prior+200)throw Error('Missing rescue reward');
   });
   await restoredPage.evaluate(()=>closeModal());
-  await restoredPage.click('#wideView');
+  await restoredPage.click('#playMenu');await restoredPage.click('[data-tool=wideView]');
   await restoredPage.waitForFunction(()=>$('wstage').clientWidth===innerWidth&&$('wstage').clientHeight===innerHeight);
-  await restoredPage.click('#wideView');
+  await restoredPage.click('#playMenu');await restoredPage.click('[data-tool=wideView]');
   assert.deepEqual(await restoredPage.evaluate(()=>{
     const initial=passport[0];
     for(let zone=6;zone<=8;zone++){

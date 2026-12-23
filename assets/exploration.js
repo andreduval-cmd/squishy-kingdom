@@ -43,7 +43,7 @@ function treasureGuide(){
       const detail=['Coins and supplies','Fabric for building','Crystals for upgrades','Slam to reveal a passage','Faster steps · 30s','Higher jumps · 30s'][i];
       return `<button data-find="${i}" onclick="guideFind(${i})"><span>${icon}</span>${open?'Hidden passage':name}<small>${open?'Enter the crystal vault':wait&&i!==3?'Returns in '+wait+'s':detail}</small></button>`;
     }).join('')}</div>
-    <p>Tap Jump, then Slam beside a cracked crate. Friends can follow you inside. Each player keeps their own finds.</p>
+    <p>Beside a cracked crate, jump and swipe down on Jump to slam. Friends can follow you inside. Each player keeps their own finds.</p>
     <p>Backpack · ${supplies(estate.cargo)}</p><button class="x-btn" onclick="closeModal()">Back to exploring</button>`);
 }
 function guideFind(i){
@@ -99,7 +99,7 @@ function treasureStep(){
     if(passageOpen())return setFindAction('Enter hidden passage',enterVault);
     return setFindAction('Jump, then Slam',()=>{
       runControl.reset();$('wstage').querySelector('[data-jump]').click();
-      toast('Tap Slam or press R before you land!');
+      toast('Swipe down on Jump or press R before landing!');
     });
   }
   if(readyIn(i))return;

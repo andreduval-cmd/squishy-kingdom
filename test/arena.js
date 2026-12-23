@@ -32,7 +32,7 @@ try{
   for(const p of [a,b])await p.waitForFunction(()=>Squishy3D.ready&&allPeers().length===1);
   const state=p=>p.evaluate(()=>[room?.p,room?.z,tricks.pose,ONLINE.arena,$('wgo').textContent]);
   const enter=async p=>{
-    await p.click('#treasure-trail');await p.click('#arena-open');await p.click('#arena-join');
+    await p.click('#playMenu');await p.click('[data-tool=treasure-trail]');await p.click('#arena-open');await p.click('#arena-join');
     await p.waitForFunction(()=>room.arena&&ONLINE.arena?.players[ONLINE.id]);
   };
   await enter(a);await enter(b);
@@ -51,7 +51,7 @@ try{
     for(let i=0;i<36;i++){
       if(await a.evaluate(()=>ONLINE.arena?.end))break;
       const p=i%2?a:b;
-      await p.click('#wgo');
+      await p.click('#context');
       await p.waitForTimeout(550);
       if(await a.evaluate(()=>ONLINE.arena?.bossAt&&!window.shot&&(window.shot=true))){await a.waitForTimeout(850);await a.screenshot({path:'test-results/tuft.png'})}
     }
@@ -60,7 +60,7 @@ try{
     assert.deepEqual(await loot(),before.map((n,i)=>n+[6,6,4][i]));
     assert.equal(await a.evaluate(()=>seen.has('rebound')),true);
     assert.deepEqual(errors,[]);
-    await a.click('#map');await a.waitForFunction(()=>!room);
+    await a.click('#retreat');await a.waitForFunction(()=>!room);
     console.log('Two-player arena cleared, remote bounce, both rewards and exit passed');
   }catch(e){console.log(await state(a),await state(b),errors);throw e}
 }finally{await browser.close();await game.close()}

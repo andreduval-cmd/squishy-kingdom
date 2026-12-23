@@ -12,10 +12,11 @@ async function stick(selector){
 }
 await wait();
 await p.screenshot({path:'test-results/wide.png'});
-assert.ok((await p.locator('#wgo').boundingBox()).width>140);
+assert.ok((await p.locator('#context').boundingBox()).width>=80);
 assert.equal(await p.evaluate(()=>Squishy3D.diagnostics.chasing),true);
-await p.tap('#world [data-sprint]');
+await touch('touchStart',await stick('#wpad'));
 assert.equal(await p.evaluate(()=>runControl.running),true);
+await touch('touchEnd');
 await p.evaluate(()=>{
   window.jumpFrames=[];
   function sample(){
@@ -30,7 +31,6 @@ await p.waitForFunction(()=>Squishy3D.diagnostics.height>.6);
 await p.waitForFunction(()=>WS.z===0);
 await p.waitForFunction(()=>jumpFrames.some(([height,scale])=>height<.2&&scale<.85),null,{timeout:6000});
 await p.evaluate(()=>window.jumpDone=true);
-await p.tap('#world [data-sprint]');
 assert.equal(await p.evaluate(()=>runControl.running),false);
 const a=await stick('#wpad');
 const before=await p.evaluate(()=>[Squishy3D.angle,here().x]);
@@ -52,12 +52,12 @@ await p.keyboard.down('l');
 await p.waitForFunction(a=>Squishy3D.angle<a,after[0],{timeout:4500});
 await p.keyboard.up('l');
 await p.click('#playMenu');
-await p.screenshot({path:'test-results/wide-menu.png'});
-await p.click('#playMenu');
+await wait();await p.screenshot({path:'test-results/wide-menu.png'});
+await p.click('#hudClose');
 await p.setViewportSize({width:568,height:320});
 await p.screenshot({path:'test-results/small.png'});
-assert.ok((await p.locator('#wgo').boundingBox()).width>100);
-await p.click('#my-kingdom');
+assert.ok((await p.locator('#context').boundingBox()).width>=80);
+await p.click('#playMenu');await p.click('[data-tool=my-kingdom]');
 await p.getByText('Start building guide',{exact:true}).click();
 await p.click('[data-guide-next]');
 await wait();

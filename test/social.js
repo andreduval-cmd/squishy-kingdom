@@ -28,7 +28,7 @@ async function player(name,code){
 try{
   const a=await player('Poppy');
   const b=await player('Mint',await a.evaluate(()=>ONLINE.code));
-  const friends=p=>p.click('#friends-open');
+  const friends=async p=>{await p.click('#playMenu');await p.click('[data-tool=friends-open]')};
   const action=(p,name)=>p.locator('#friends-panel').getByRole('button',{name,exact:true}).click();
   await friends(a);
   await action(a,'Add friend');

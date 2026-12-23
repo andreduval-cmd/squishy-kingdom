@@ -5,18 +5,18 @@ const errors=[];let p;try{const c=await browser.newContext({hasTouch:true,viewpo
 await p.waitForFunction(()=>window.Squishy3D?.ready);
 
 
-for(const sel of ['#treasure-trail','#rescue-open','#rescue-join'])await p.tap(sel);
+for(const sel of ['#playMenu','[data-tool=treasure-trail]','#rescue-open','#rescue-join'])await p.tap(sel);
 const before=await p.evaluate(()=>estate.cargo.slice());
 for(let i=1;i<=3;i++){
   await p.waitForFunction(()=>$('wgo').textContent.startsWith('Launch'));
-  await p.tap('#wgo');
+  await p.tap('#context');
   await p.waitForFunction(()=>room.z>30);
-  await p.tap('#wgo');
+  await p.tap('#context');
   await p.waitForFunction(()=>room.z>78);
   await p.waitForFunction(i=>room.solo.players.solo.saved===i,i);
   if(i<3){
     await p.waitForFunction(()=>$('wgo').textContent.startsWith('Fly back'));
-    await p.tap('#wgo');
+    await p.tap('#context');
   }
 }
 assert.deepEqual(await p.evaluate(()=>estate.cargo),[before[0],before[1]+9,before[2]+3]);

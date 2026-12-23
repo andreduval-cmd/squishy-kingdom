@@ -20,7 +20,8 @@
     l: '<path d="M20 12H4m6-6-6 6 6 6"/>',
     r: '<path d="M4 12h16m-6-6 6 6-6 6"/>'
   };
-  const icon = key => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key] || paths.crown}</svg>`;
+  const icon = key => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key] || paths.crown}</svg>`;
+  window.plushIcon=icon;window.plushPaths=paths;
   document.querySelectorAll('.kingdom-brand').forEach(el => el.insertAdjacentHTML('afterbegin', icon('crown')));
   const tabs = { home: 'home', boxes: 'box', trade: 'trade', world: 'world', hall: 'trophy', coll: 'book' };
   document.querySelectorAll('.x-tabs [data-tab]').forEach(el => { el.querySelector('span').innerHTML = icon(tabs[el.dataset.tab]); });

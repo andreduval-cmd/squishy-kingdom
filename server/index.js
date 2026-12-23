@@ -30,7 +30,8 @@ function roundFor(ws){
 
 const root = new URL('../', import.meta.url);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/online.js', ['online.js', 'text/javascript']], ['/online.css', ['online.css', 'text/css']]]);
-for (const [path, type] of [['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
+for(let i=0;i<=6;i++)assets.set('/assets/plaza'+i+'.webp',['assets/plaza'+i+'.webp','image/webp']);
+for (const [path, type] of [['hud.css','text/css'],['hud.js','text/javascript'],['premium.css', 'text/css'], ['premium.js', 'text/javascript'], ['premium-world.js', 'text/javascript'], ['assets/kingdom-dawn.png', 'image/png']]) assets.set('/' + path, [path, type]);
 assets.set('/assets/adventure.js', ['assets/adventure.js','text/javascript']);
 assets.set('/assets/fredoka.woff2', ['assets/fredoka.woff2','font/woff2']);
 for(const name of ['dungeon','dungeonClient','journeys','yarn','yarnClient','rescue','rescueClient','sky','skyClient','arena','arenaClient','exploration','play','social','voice','voice-input','city','routes','realm','venues','roof-challenges'])assets.set('/assets/'+name+'.js',['assets/'+name+'.js','text/javascript']);

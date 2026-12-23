@@ -4,11 +4,17 @@ A fork of [smdbcba/squishy-kingdom](https://github.com/smdbcba/squishy-kingdom),
 
 Enter a shop or city venue to explore three connected areas in a full-screen view. Walk between them or tap the room names. The main hall keeps the building’s original activity. In Crystal Hunt, collect four glowing gems in sequence for 25 coins and two crystals. In Spring Steps, jump and land on the three gold drums in order for 25 coins, six timber and four fabric. Each side room awards its prize once per visit. Materials go into your cargo. Choose Exit to return outside.
 
+### World menu
+
+Tap the minimap to plan a route. Use the upper-right menu for Treasure, Roof runs, Trade, friends, settings and camera options. The four tabs are Squish, Boxes, World and Book. Book → Kingdom shows league progress and box odds. The crown button in the World menu opens your own kingdom.
+
 ### Plush moves
 
+- Push the joystick to the edge to sprint, or hold Shift with the movement keys.
+
 - Tap Jump or Space to jump. Hold for up to 0.85 seconds, release for a higher jump and tap again in the air for one extra flip.
-- Press R or tap Roll. Sprint first to slide, or use the same button in the air to slam down and bounce nearby toys.
-- Stand next to a rooftop building and press C or tap Climb. Jump from the roof to resume bouncing.
+- Press R or swipe down on Jump. Sprint first to slide, or use the same button in the air to slam down and bounce nearby toys.
+- Stand next to a rooftop building and press C or tap Climb. At a doorway, swipe up on Enter to climb. Jump from the roof to resume bouncing.
 - Press F or tap Grab near a striped ball, plush fruit or gift. Aim with the camera and use Throw to pass it to another player. Loose toys return to their starting places after 12 seconds. The game server handles possession and flight in shared spaces.
 
 ### Friends and direct invitations
@@ -159,9 +165,9 @@ Opening Build first cottage grants an empty kingdom 12 timber and 8 fabric once,
 
 `npm run test:starter` verifies the mobile tutorial, invalid placement, skip/resume, actual ground-click building, and grant persistence across reload and save import.
 
-### Landscape controls
+### Phone controls
 
-On phones, turn sideways for a wider view. On supported phones the game requests landscape fullscreen when entering from portrait. Menu reveals the tabs and chat on short landscape displays. Drag the left stick for analog movement and swipe the city with a second finger to orbit the camera. Tap the ground to walk, or use WASD and arrows. The island uses the same stick and reserves ground taps for walking or placing buildings.
+Portrait and landscape use the same controls. The upper-right menu opens navigation, chat, audio and display options. Full screen is optional. Drag the left stick for analog movement and swipe the city with a second finger to orbit the camera. Tap the ground to walk, or use WASD and arrows. The island uses the same stick and reserves ground taps for walking or placing buildings.
 
 Run npm run test:landscape in Chromium to check simultaneous touch input and small-screen layouts.
 

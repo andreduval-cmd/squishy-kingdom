@@ -14,7 +14,7 @@ const migration=await p.evaluate(()=>{
 assert.deepEqual(migration,[3,2,'dungeon:5']);
 const tap=async text=>{
   await p.waitForFunction(t=>$('wgo').textContent.startsWith(t),text,{timeout:10000});
-  await p.tap('#wgo');
+  await p.tap('#context');
 };
 for(const label of ['Find rune 1','Slam rune 1','Find rune 2','Slam rune 2','Squeeze','Board','Jump rail 1','Jump rail 2',
   'Find seal 1','Slam seal 1','Find seal 2','Slam seal 2','Find seal 3','Slam seal 3','Find chest','Open chest','Enter '])await tap(label);

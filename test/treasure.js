@@ -43,16 +43,16 @@ try{
     try{await p.waitForFunction(s=>$('wgo').textContent===s,text,{timeout:12000})}
     catch(e){console.log(text,await p.evaluate(()=>[$('wgo').textContent,WS.p,WS.z,tricks.pose,room,ONLINE.hatches,roadPlan]));throw e}
   };
-  const go=async(p,text)=>{await prompt(p,text);await p.click('#wgo')};
+  const go=async(p,text)=>{await prompt(p,text);await p.click('#context')};
   const place=(p,i)=>p.evaluate(i=>{
     const [x,y]=atlasRoads.finds(-1)[i];
     Object.assign(WS.p,{x,y:y+22});WS.vx=WS.vy=0;WS.k={};destination=roadPlan=null;Squishy3D.resetLook();
   },i);
 
-  await a.click('#treasure-trail');await shot('guide');await a.click('[data-find="0"]');
+  await a.click('#playMenu');await a.click('[data-tool=treasure-trail]');await shot('guide');await a.click('[data-find="0"]');
   await prompt(a,'Open chest');
   const before=await a.evaluate(()=>[coins,...estate.cargo]);
-  await a.click('#wgo');
+  await a.click('#context');
   assert.ok(await a.evaluate(()=>coins)>=before[0]+45);
   assert.deepEqual(await a.evaluate(()=>estate.cargo),before.slice(1).map((n,i)=>n+[2,2,1][i]));
   for(const [i,label] of [[1,'Harvest cotton'],[2,'Dig for crystals'],[4,'Take sugar rush'],[5,'Take cloud spring']]){
@@ -74,12 +74,12 @@ try{
   assert.ok(await b.evaluate(()=>room.vault&&!readyIn(6)));
   assert.ok(await a.evaluate(()=>estateCheck(JSON.parse(atob(atob(encode()).split('.').at(-1)))).finds[6]>Date.now()));
   await a.evaluate(()=>relocate(atlasRoads.global(2,{x:400,y:500})));
-  await a.click('#treasure-trail');await a.click('[data-find="3"]');
+  await a.click('#playMenu');await a.click('[data-tool=treasure-trail]');await a.click('[data-find="3"]');
   await go(a,'Jump, then Slam');
   await a.waitForFunction(()=>expedition.z>10);await a.keyboard.press('r');
   await go(a,'Enter hidden passage');
   assert.equal(await a.evaluate(()=>room.id),'vault3');
-  await a.click('#map');
+  await a.click('#retreat');
   assert.ok(await a.evaluate(()=>!room&&zoneNow()===2&&passageOpen()));
   assert.deepEqual(failures,[]);
   assert.deepEqual(errors,[]);

@@ -25,12 +25,12 @@ try {
     },code);
     await page.waitForFunction(()=>ONLINE.code&&Squishy3D.ready);
   }
-  await a.click('#roof-runs');
+  await a.click('#playMenu');await a.click('[data-tool=roof-runs]');
   await a.getByText('Race friends · Golden hop',{exact:true}).click();
   await a.waitForSelector('#race-start');
   assert.ok(await a.isDisabled('#race-start'));
   await b.waitForFunction(()=>roofRace);
-  await b.click('#roof-runs');
+  await b.click('#playMenu');await b.click('[data-tool=roof-runs]');
   await b.click('#race-join');
   await a.click('#race-start');
   await Promise.all(pages.map(page=>page.waitForFunction(()=>roofQuest?.race&&raceFrozen())));

@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefi
 let p;try{const c=await browser.newContext({hasTouch:true,viewport:{width:844,height:390}});await c.addInitScript(()=>localStorage.sqTut='1');p=await c.newPage();p.setDefaultTimeout(60000);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.evaluate(()=>{looked=1;ld=dayN();hg=HD?.key||0;enter('solo');clearTimeout(daily);closeModal();});
 await p.waitForFunction(()=>window.Squishy3D?.ready);
 
-await p.click('#roof-runs');
+await p.click('#playMenu');await p.click('[data-tool=roof-runs]');
 await p.getByText('Start Golden hop',{exact:true}).click();
 const initial=await p.evaluate(()=>({coins,cargo:[...estate.cargo]}));
 await p.waitForTimeout(650);
@@ -34,7 +34,7 @@ await p.keyboard.up('w');
 await p.waitForFunction(()=>expedition.roofRun?.rest?.id===1,null,{timeout:9000});
 console.log('City rooftop passed');
 // Step the same simulation deterministically to check a failed run, restart and four pickups.
-await p.click('#roof-runs');
+await p.click('#playMenu');await p.click('[data-tool=roof-runs]');
 await p.getByText('Start Crystal circuit',{exact:true}).click();
 await p.evaluate(()=>{
   const t=expedition;

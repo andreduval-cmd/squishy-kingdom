@@ -38,7 +38,7 @@ try{
   const both=fn=>Promise.all([a,b].map(fn));
   try{
     for(const p of [a,b]){
-      for(const sel of ['#treasure-trail','#dungeon-open','#dungeon-join'])await p.click(sel);
+      for(const sel of ['#playMenu','[data-tool=treasure-trail]','#dungeon-open','#dungeon-join'])await p.click(sel);
       await p.waitForFunction(()=>ONLINE.dungeon?.players[ONLINE.id]);
       await p.evaluate(()=>{
         window.beforeLoot=estate.cargo.slice();window.seen=new Set();
@@ -63,7 +63,7 @@ try{
       assert.ok(await p.evaluate(()=>seen.has('squeeze')&&seen.has('vaultHop')));
     });
     assert.deepEqual(errors,[]);
-    await a.click('#map');await a.waitForFunction(()=>!room);
+    await a.click('#retreat');await a.waitForFunction(()=>!room);
     console.log('Two-player dungeon, retry, shared seals, team loot and exit passed');
   }catch(e){console.log(await state(a),await state(b),errors);throw e}
 }finally{await browser.close();await game.close()}

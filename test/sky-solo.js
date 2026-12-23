@@ -5,14 +5,14 @@ const errors=[];let p;try{const c=await browser.newContext({hasTouch:true,viewpo
 await p.waitForFunction(()=>window.Squishy3D?.ready);
 
 
-for(const sel of ['#treasure-trail','#sky-open','#sky-join'])await p.tap(sel);
+for(const sel of ['#playMenu','[data-tool=treasure-trail]','#sky-open','#sky-join'])await p.tap(sel);
 const before=await p.evaluate(()=>estate.cargo.slice());
 for(let i=1;i<=5;i++){
   if(i===4)for(let k=1;k<=2;k++){
-    await p.tap('#wgo');
+    await p.tap('#context');
     await p.waitForFunction(k=>room.pressed===k,k);
   }
-  await p.tap('#wgo');
+  await p.tap('#context');
   try{await p.waitForFunction(i=>room.pad===i,i,{timeout:6500})}
   catch(e){console.log(i,await p.evaluate(()=>[room,$('wgo').textContent]),errors);throw e}
 }

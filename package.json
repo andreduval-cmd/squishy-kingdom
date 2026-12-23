@@ -18,6 +18,7 @@
     "test:moves": "node test/moves.js",
     "test:voice": "node test/voice.js",
     "test:interiors": "node test/interiors.js",
+    "test:gui": "node test/first-visit.js && node test/gui.js 4",
     "test:browser": "node test/browser.js",
     "test:kingdom": "node test/kingdom.js",
     "test:estate-world": "node test/estate-world.js",

@@ -6,10 +6,10 @@ await p.waitForFunction(()=>window.Squishy3D?.ready);
 
 
 const shot=name=>p.screenshot({path:'test-results/'+name+'.png'});
-await p.click('#city');await shot('route-map');
+await p.click('#live-atlas');await shot('route-map');
 await p.locator('.route-list button').first().click();
 await p.waitForFunction(()=>room?.id==='sky:0',null,{timeout:35000});
-await p.click('#map');await p.waitForFunction(()=>!room);
+await p.click('#retreat');await p.waitForFunction(()=>!room);
 assert.equal(await p.evaluate(()=>zoneNow()),-1);
 const entries=await p.evaluate(()=>{
   const checks=[];
@@ -30,21 +30,21 @@ await p.evaluate(()=>{relocate({x:2180,y:505});travelCity(1)});
 await p.waitForFunction(()=>room?.id==='arena:1');
 for(let i=0;i<55;i++){
   if(await p.evaluate(()=>crossing.won))break;
-  await p.tap('#wgo');await p.waitForTimeout(450);
+  await p.tap('#context');await p.waitForTimeout(450);
 }
 assert.ok(await p.evaluate(()=>crossing.won&&room.solo.waveNo===2));
-await p.tap('#wgo');
+await p.tap('#context');
 await p.waitForFunction(()=>room?.id==='rescue:1');
 for(let i=1;i<=3;i++){
   await p.waitForFunction(()=>$('wgo').textContent.startsWith('Launch'));
-  await p.tap('#wgo');await p.keyboard.down('d');
+  await p.tap('#context');await p.keyboard.down('d');
   await p.waitForFunction(()=>room.solo.players.solo.offset>=0);
   await p.keyboard.up('d');
   if(i===1)await shot('wind');
   await p.waitForFunction(i=>room.solo.players.solo.saved===i,i,{timeout:12000});
-  if(i<3){await p.waitForFunction(()=>$('wgo').textContent.startsWith('Fly back'));await p.tap('#wgo')}
+  if(i<3){await p.waitForFunction(()=>$('wgo').textContent.startsWith('Fly back'));await p.tap('#context')}
 }
-await p.waitForFunction(()=>crossing.won);await p.tap('#wgo');
+await p.waitForFunction(()=>crossing.won);await p.tap('#context');
 await p.waitForFunction(()=>zoneNow()===1&&!room);
 assert.deepEqual(errors,[]);
 console.log('Solo trip from spawn, 26 directions, jumping wave, crosswind deliveries and arrival passed');

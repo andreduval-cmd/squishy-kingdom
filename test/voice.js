@@ -23,7 +23,7 @@ async function player(name,code){
   },{name,code});
   await p.waitForFunction(()=>ONLINE.connected&&ONLINE.code);
   await p.evaluate(()=>visitHouse(2));
-  await p.click('#voice-open');
+  await p.click('#playMenu');await p.click('[data-tool=voice-open]');
   if(!code)await p.screenshot({path:'test-results/voice-options.png'});
   await p.click('#voice-join');
   await p.waitForFunction(()=>ONLINE.voice.joined);

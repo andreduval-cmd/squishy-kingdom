@@ -1085,6 +1085,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       <link rel="stylesheet" href="online.css" />
       <link rel="stylesheet" href="premium.css" />
       <link rel="preload" as="image" href="assets/kingdom-dawn.png" />
+    <link rel="stylesheet" href="hud.css">
   </head>
   <body>
     <div class="page" id="top">
@@ -1125,17 +1126,14 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <p class="x-whint x-srvtag" id="srvtag">🌎 Public lobby</p>
             <div id="wpad" class="play-stick"></div>
             <button id="playMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded', $('app').classList.toggle('play-menu'))">Menu</button>
-            <button id="rotatePlay" onclick="setFull(!full)">Rotate for a wider view</button>
           </div>
           <div class="x-wbar"><button class="x-btn ghost" id="wideView" aria-label="Full screen" aria-pressed="false" title="Full screen" onclick="setFull(!full)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button id="viewMode" class="x-btn ghost" hidden>1st person</button><button id="map" class="x-btn ghost" onclick="showMap()">🗺️ Map</button><button class="x-btn" id="wgo" disabled>🚶 Find a door</button></div>
         </section>
         <nav class="x-tabs" role="tablist">
-          <button role="tab" data-tab="home" aria-selected="true"><span>🏠</span>Squish</button>
-          <button role="tab" data-tab="boxes" aria-selected="false"><span>🎁</span>Boxes</button>
-          <button role="tab" data-tab="trade" aria-selected="false"><span>🤝</span>Trade</button>
-          <button role="tab" data-tab="world" aria-selected="false"><span>🌍</span>World</button>
-          <button role="tab" data-tab="hall" aria-selected="false"><span>🏆</span>Hall</button>
-          <button role="tab" data-tab="coll" aria-selected="false"><span>📖</span>Book</button>
+          <button role="tab" data-tab="home" aria-selected="true"><span></span>Squish</button>
+          <button role="tab" data-tab="boxes" aria-selected="false"><span></span>Boxes</button>
+          <button role="tab" data-tab="world" aria-selected="false"><span></span>World</button>
+          <button role="tab" data-tab="coll" aria-selected="false"><span></span>Book</button>
         </nav>
         <button class="x-mochi" id="mochi" aria-expanded="false" aria-controls="mchat">🍡 Mochi</button>
         <section class="x-chat" id="mchat" aria-label="Ask Mochi" hidden>
@@ -1146,26 +1144,23 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         <div class="x-ov" id="ov"><div class="x-modal" id="modal" role="dialog" aria-modal="true" aria-label="Game options" tabindex="-1"></div></div>
         <section class="x-start" id="start" aria-label="Start">
           <div id="vista">
-            <div class="stardust" aria-hidden="true">✦</div>
+            <img class="jumper" src="assets/plaza0.webp" alt="A crowned plush bunny jumping over Crown Plaza">
             <div class="hero-copy">
-              <div class="ribbon">✦ &nbsp; A multiplayer adventure &nbsp; ✦</div>
+              <div class="ribbon">Crown Plaza</div>
               <h1>Squishy<span>Kingdom</span></h1>
-              <p>One kingdom, seven lands. Follow the rainbow bridges with friends.</p>
+              <p>Jump, bounce and explore with friends.<small>Collect squishies and earn coins while away.</small></p>
               <button class="x-btn" id="gopriv" onclick="showSrv()">Play with friends <span>➜</span></button>
               <button class="x-btn x-enter" id="go">Play solo</button>
-              <button id="launchCity" onclick="enter('solo');if(!expedition){parked.ride=passport[2]||1;guideTo(0)}else worldGuide()">Ride to New Squish City →</button><div class="start-links"><button class="x-btn ghost" id="sload">Load adventure</button><button class="x-btn ghost" id="shelp">How to play</button></div>
+              <div class="start-links"><button class="x-btn ghost" id="sload">Load adventure</button><button class="x-btn ghost" id="shelp">How to play</button></div>
             </div>
             <button class="more" onclick="$('story').scrollIntoView()">Explore the kingdom ⌄</button>
           </div>
           <div id="story">
-            <h2>One kingdom, six lost stars</h2>
-            <p>Princess Prism needs a little help. Follow the stars from the plaza to the towers, then set sail for Shell Island.</p>
-            <div class="chapters">
-              <article><b>✦</b><h3>Find the lights</h3>Step inside the Box Shop and chase a trail of floating stars.</article>
-              <article><b>♫</b><h3>Play the bells</h3>Follow the notes in Trade Plaza to wake the kingdom’s music.</article>
-              <article><b>●</b><h3>Roll for glory</h3>Bump the bouncing moon through the golden goal in League Hall.</article>
-            </div>
-            <button class="x-btn" onclick="$('vista').scrollIntoView()">Back to play ↑</button>
+            <h2>Where will you go first?</h2>
+            <div class="districts" tabindex="0" aria-label="Swipe to explore districts"><article><img loading="lazy" src="assets/plaza1.webp" alt=""><h3>ASMR Tower</h3><p>Climb higher with every squeeze.</p></article><article><img loading="lazy" src="assets/plaza2.webp" alt=""><h3>Trade Plaza</h3><p>Swap squishies with the locals.</p></article><article><img loading="lazy" src="assets/plaza3.webp" alt=""><h3>Box Shop</h3><p>Find out who’s hiding inside.</p></article><article><img loading="lazy" src="assets/plaza4.webp" alt=""><h3>League Hall</h3><p>Chase your next league trophy.</p></article><article><img loading="lazy" src="assets/plaza5.webp" alt=""><h3>New Squish City</h3><p>Ride over the rainbow bridges.</p></article><article><img loading="lazy" src="assets/plaza6.webp" alt=""><h3>Sky Stitch</h3><p>Bounce across floating cushions.</p></article></div>
+            <button class="x-btn" aria-label="Previous district" onclick="this.parentNode.querySelector('.districts').scrollBy({left:-304})">←</button>
+            <button class="x-btn" aria-label="Next district" onclick="this.parentNode.querySelector('.districts').scrollBy({left:304})">→</button>
+            <p>No real money, ever.</p><button id="launchCity" onclick="enter('solo');if(!expedition){parked.ride=passport[2]||1;guideTo(0)}else worldGuide()">Ride to New Squish City →</button><button class="x-btn" onclick="$('vista').scrollIntoView()">Back to play ↑</button>
           </div>
         </section>
         <section class="x-asmr" id="asmr" aria-label="ASMR Tower" hidden>
@@ -1614,7 +1609,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
       }
       function float(x, y, txt) {
-        const f = document.createElement("span"); f.className = "x-float"; f.textContent = txt;
+        const f = document.createElement("span"); f.className = "x-float"; f.textContent = txt.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,"");
         f.style.left = x - 10 + "px"; f.style.top = y - 20 + "px";
         document.body.appendChild(f); setTimeout(() => f.remove(), 800);
       }
@@ -1632,7 +1627,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       function syncFocus(){
         const app=$("app");
         const front=[$("ov").classList.contains("on")?$("ov"):null,
-          app.querySelector(".x-tut"),...["start","dlg","fight","kingdom","asmr"].map($)].find(el=>el&&!el.hidden);
+          ...["start","dlg","fight","kingdom","asmr"].map($)].find(el=>el&&!el.hidden);
         for(const el of app.children) el.inert=!!front && el!==front;
       }
       const focusObserver=new MutationObserver(syncFocus);
@@ -1652,7 +1647,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       });
       function closeModal() { $("ov").classList.remove("on"); $("modal").replaceChildren(); busy = false; checkLeague(); render(); if (after) { const f = after; after = null; setTimeout(f, 350); } }
 
-      function renderTop() {
+      function renderTop(passive=false) {
+        window.hudTotals?.(coins,estate.cargo[2],passive);
         const c = cps();
         if($("afford")) $("afford").textContent=coins>=50?"Open for 50 coins":Math.ceil(50-coins)+" more coins";
         $("coins").textContent = fmt(coins);
@@ -1772,13 +1768,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         };
       }
       function renderBoxes() {
-        return `<h2 class="x-h">🎁 Boxes</h2><p class="x-sub">One friend per box. See all chances in Hall.</p>` +
+        return `<h2 class="x-h">🎁 Boxes</h2><p class="x-sub">One friend per box. See odds in Book → Kingdom.</p>` +
           BOX.map((b, i) => {
 
             const locked = league < b.lg;
             const btn = locked ? `<button class="x-btn" disabled>🔒 ${LG[b.lg].e} ${LG[b.lg].n}</button>`
               : `<button class="x-btn" data-box="${i}" ${coins < b.cost ? "disabled" : ""}>🎁 Open · 🪙 ${fmt(b.cost)}</button>`;
-            return `<div class="x-card x-box"><b>${b.e}</b><div><h3>${b.n}</h3><p class="x-odds">${b.d} ${locked?"Reach "+LG[b.lg].n+" in Hall to unlock.":""}</p>${btn}</div></div>`;
+            return `<div class="x-card x-box"><b>${b.e}</b><div><h3>${b.n}</h3><p class="x-odds">${b.d} ${locked?"Reach "+LG[b.lg].n+" in Book → Kingdom to unlock.":""}</p>${btn}</div></div>`;
           }).join("");
       }
 
@@ -1876,9 +1872,10 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
 
       function render() {
         const w = tab === "world";
+        const bookTabs = ['coll','hall'].includes(tab) ? '<div class="bookTabs"><button aria-pressed="'+(tab==='coll')+'" data-section="coll">Collection</button><button aria-pressed="'+(tab==='hall')+'" data-section="hall">Kingdom</button></div>' : '';
         $("main").hidden = w; $("world").hidden = !w;
         if (w) { startWorld(); lobby(); }
-        else $("main").innerHTML = { home: renderHome, boxes: renderBoxes, trade: renderTrade, tower: renderWorld, hall: renderHall, coll: renderColl }[tab]();
+        else $("main").innerHTML = bookTabs + ({ home: renderHome, boxes: renderBoxes, trade: renderTrade, tower: renderWorld, hall: renderHall, coll: renderColl }[tab]());
         renderTop(); drawMe(); saveSoon();
       }
       // the World's round "Me" button: a live picture of the player's own avatar
@@ -1895,6 +1892,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         modal(`<h2>My avatar</h2><p style="margin:0 0 4px"><span class="x-cps">⚔️ Wins: ${wins}</span></p><div id="avm">${avMaker()}</div><div class="x-row" style="justify-content:center;flex-wrap:wrap"><button class="x-btn" onclick="closeModal()">✨ Done</button><button class="x-btn ghost" onclick="showRedeem()">🎁 Redeem Gift</button></div>`);
       }
       function setTab(t) {
+        window.hudTabEnter?.(t);
         $('app').classList.remove('play-menu');
         $('playMenu').setAttribute('aria-expanded','false');
         roadPlan=null;
@@ -1902,7 +1900,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         destination=null;
         if(t==="world") mission();
         chat(false); WS.k={}; WS.vx=WS.vy=0; tab = t;
-        document.querySelectorAll(".x-tabs button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === t));
+        document.querySelectorAll(".x-tabs button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === (t==="hall"?"coll":t==="trade"?"world":t)));
         $("main").scrollTop = 0; render();
       }
 
@@ -2081,7 +2079,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
 
       function showHelp() {
         busy = true;
-        modal(`<h2>How to play</h2><ul class="x-how">${["★ Follow the six-star quest in World. Try a door or tap the star banner.", "👣 Click or tap to walk. Use WASD or the arrows too.", "👁 Drag to look around. Press V to switch views in 3D.", "🚪 Press E or the door button to enter. Exit brings you back outside.", "♥ Tap a squishy 10 times for 25 extra coins.", "🌟 Match stars to find a friend every 3 wins.", "🎁 Open a box for a surprise friend.", "🗺️ In World, tap Map to meet Prism or visit a tower.", "🏆 Check Hall to see your next goal.", "💾 Copy your save code to keep a backup."].map((l) => `<li><b>${l.slice(0, l.indexOf(" "))}</b>${l.slice(l.indexOf(" ") + 1)}</li>`).join("")}</ul>
+        modal(`<h2>How to play</h2><ul class="x-how">${["★ Follow the six-star quest in World. Try a door or open Menu → Quests.", "👣 Drag the stick to walk. Push to its edge to sprint. WASD and Shift also work.", "★ Hold Jump for height. Swipe down on Jump to roll, slide while sprinting or slam in midair.", "👁 Drag to look around. Press V to switch views in 3D.", "🚪 Tap to enter or swipe up on the gold button to climb. E enters and C climbs. Exit brings you back outside.", "♥ Tap a squishy 10 times for 25 extra coins.", "🌟 Match stars to find a friend every 3 wins.", "🎁 Open a box for a surprise friend.", "🗺️ In World, tap Map to meet Prism or visit a tower.", "🏆 Open Book → Kingdom to see your next goal.", "💾 Copy your save code to keep a backup."].map((l) => `<li><b>${l.slice(0, l.indexOf(" "))}</b>${l.slice(l.indexOf(" ") + 1)}</li>`).join("")}</ul>
           <button class="x-btn" onclick="closeModal()">👍 OK!</button>
           <details class="x-load"><summary>📂 Load a save</summary><textarea class="x-code" id="load" placeholder="Paste your save code" aria-label="Save code to load"></textarea>
           <p class="x-sub bad" id="lerr" role="alert"></p><button class="x-btn ghost" onclick="loadCode()">Load game</button></details>`);
@@ -3494,6 +3492,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           const speed=Math.max(0,(travel-.12)/.88);
           axis.x=x/(length||1)*speed;
           axis.y=y/(length||1)*speed;
+          element.classList.toggle('sprinting',speed>.96);
           knob.style.translate=axis.x*radius+'px '+axis.y*radius+'px';
         }
         function release(e){
@@ -3501,7 +3500,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           pointer=null;
           axis.x=axis.y=0;
           knob.style.translate='';
-          element.classList.remove('active');
+          element.classList.remove('active','sprinting');
         }
         element.onpointerdown=e=>{
           if(pointer!==null||e.button!==0)return;
@@ -3535,6 +3534,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         tricks.innerHTML='<button data-dodge title="Roll · sprint to slide · slam in air (R)">Roll</button><button data-grab title="Pick up or throw a plush toy (F)">Grab</button><button data-climb title="Climb a building (C)">Climb</button>';
         group.before(tricks);
         const [dodge,grab,climb]=tricks.children;
+        const island=parent.classList.contains('estate-world');
+        if(island)hop.innerHTML=plushIcon('jump')+'Jump';
         const enabled=()=>allowed()&&!document.querySelector('dialog[open]');
         const trigger=action=>{if(enabled())moves()?.action(action)};
         dodge.onclick=()=>trigger('dodge');grab.onclick=()=>trigger('grab');climb.onclick=()=>trigger('climb');
@@ -3545,7 +3546,11 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(!enabled()){cancel();return}
           if(held){held=false;jump()}
         };
-        hop.onpointerdown=e=>{if(e.button!==0)return;hop.setPointerCapture(e.pointerId);start()};
+        let touchY=0;
+        hop.onpointerdown=e=>{if(e.button!==0)return;touchY=e.clientY;hop.setPointerCapture(e.pointerId);start()};
+        hop.onpointermove=e=>{
+          if(held&&hop.hasPointerCapture(e.pointerId)&&e.clientY-touchY>=27){cancel();trigger('dodge')}
+        };
         hop.onpointerup=release;hop.onpointercancel=cancel;
         hop.onclick=e=>{if(e.detail===0&&enabled()&&!held&&e.pointerType!=='touch')jump()};
         hop.oncontextmenu=e=>e.preventDefault();
@@ -3558,7 +3563,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(e.code==='Space'&&e.type==='keyup'&&held){e.preventDefault();release();return}
           if(!enabled()||e.type!=='keydown'||e.repeat)return;
           if(e.code==='Space'){
-            if(e.target.closest('button')&&e.target.matches(':focus-visible')&&!e.target.closest('.run-actions,.plush-actions')&&!e.target.matches('[data-exit]'))return;
+            if(e.target.closest('button')&&e.target.matches(':focus-visible')&&!e.target.closest('.run-actions,.plush-actions,#context')&&!e.target.matches('[data-exit]'))return;
             e.preventDefault();start();
           }else if(!e.ctrlKey&&!e.altKey&&!e.metaKey){
             const action={KeyR:'dodge',KeyF:'grab',KeyC:'climb'}[e.code];
@@ -3572,6 +3577,10 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           if(!m)return;
           label(dodge,m.air()?'Slam':toggle||shift?'Slide':'Roll');
           label(grab,m.carry()?'Throw':'Grab');
+          if(island){
+            const toy=m.carry()||m.nearbyToy();
+            grab.hidden=!toy;climb.hidden=toy;
+          }
           const pose=m.pose();
           hop.style.setProperty('--charge',pose?.kind==='charge'?pose.t*360+'deg':'0deg');
           hop.classList.toggle('charging',pose?.kind==='charge');
@@ -3579,7 +3588,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         events.signal.addEventListener('abort',()=>clearInterval(hint));
         for(const type of ['keydown','keyup'])window.addEventListener(type,key,{signal:events.signal});
         window.addEventListener('blur',reset,{signal:events.signal});
-        return {get running(){return (toggle||shift)&&allowed()},reset,destroy(){events.abort()}};
+        return {get running(){return (toggle||shift||(island?parent.querySelector('.estate-world-pad').classList.contains('sprinting'):Math.hypot(worldStick.x,worldStick.y)>.96))&&allowed()},reset,destroy(){events.abort()}};
       }
       const onFoot=()=>!raceFrozen()&&kingdom3DBridge.canPlay() && (room || (!BT.on&&!rideState().ride&&!rideState().passenger));
       function prepareRoofs(body){
@@ -3944,7 +3953,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         $("fspt").textContent = cd ? `Ready in ${cd}` : "Ready!"; $("frun").disabled = FT.lock || FT.won || FT.nap;
       }
       function fFloat(k, txt, cls = "") {
-        const f = document.createElement("span"); f.className = "x-fdmg " + cls; f.textContent = txt;
+        const f = document.createElement("span"); f.className = "x-fdmg " + cls; f.textContent = txt.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,"");
         $(k === "me" ? "fme" : "fbl").appendChild(f); setTimeout(() => f.remove(), 1000);
       }
       function fAct(k) {
@@ -4311,39 +4320,16 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (WS.on) return;
         WS.on = true; WS.last = 0; WS.acc = 0; requestAnimationFrame(wloop);
       }
-      // first visit: Mochi's tap-through tutorial, a bouncing hand pointing at each thing in turn
       let tutd = 0; try { tutd = +localStorage.sqTut || 0; } catch (e) {}
-      function tutor() {
-        tutd = 1; try { localStorage.sqTut = 1; } catch (e) {}
-        busy = true; WS.k = {};
-        const app = $("app"), ar = () => app.getBoundingClientRect(), el = (q) => () => document.querySelector(q).getBoundingClientRect();
-        const ST = expedition?[["Steer with the stick or WASD. Hop off to jump onto roofs.",el("#wpad")],["Follow the arrow to the gold star.",el("#tripArrow")],["Choose a ride and tune the radio.",el("#tripTools")],["Tap Travel for races, friends and new lands.",el("#map")]]:[["Move with the stick or WASD. Jump toward a roof to bounce!", el("#wpad")], ...(window.Squishy3D?.ready?[["Drag to look around or hold J / L to turn. V changes view.",el("#viewMode")]]:[]),["World shows all seven lands. Follow the bridges to light them!",el("#city")],["Open your star quest to find the next door.",el("#mission")], ["At a door, tap here or press E to go in.", el("#wgo")], ["Squeeze squishies", el('[data-tab="home"]')], ["Open boxes!", el('[data-tab="boxes"]')]];
-        ST.splice(1,0,
-          ["Hold Jump to spring higher. Tap again in the air to flip. Space works too.",el("[data-jump]")],
-          ["Roll, sprint to slide, or slam in the air. Press R to do the same.",el("[data-dodge]")],
-          ["Grab a plush toy, then throw it where you’re looking. Press F to grab or throw.",el("[data-grab]")],
-          ["Stand by a building and tap Climb or press C to pull yourself onto its roof.",el("[data-climb]")]);
-        const o = document.createElement("div"); o.className = "x-tut";o.style.zIndex=70; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "How to play");
-        o.innerHTML = `<div class="x-mbox"><span>🍡</span><b id="tcap"></b><small id="tdot"></small></div><div class="x-hand bob" id="thand"><i></i></div>`;
-        app.appendChild(o);
-        let i = 0;
-        const show = () => {
-          if(i>=ST.length-2 && !expedition && $('playMenu').offsetWidth && !$('app').classList.contains('play-menu'))$('playMenu').click();
-          const [cap, rf] = ST[i], r = rf(), a = ar(), h = $("thand"), x = (r.left + r.right) / 2 - a.left, up = (r.top + r.bottom) / 2 - a.top > a.height * .55;
-          speakGuide(cap); $("tcap").textContent = cap; $("tdot").textContent = "Tap to continue · "+ST.map((_, j) => (j === i ? "●" : "○")).join("");
-          h.querySelector("i").textContent = up ? "👇" : "👆"; h.style.left = x + "px";
-          h.style.top = (up ? r.top - a.top - 72 : r.bottom - a.top + 6) + "px"; snd("click");
-        };
-        o.tabIndex=0; syncFocus(); o.focus();
-        o.onkeydown=e=>{if(e.key==="Enter" || e.key===" " || e.key==="Escape"){e.preventDefault();e.stopPropagation();if(e.key==="Escape")i=ST.length;o.click();}};
-        o.addEventListener("click", () => { if (++i < ST.length) show(); else { o.remove(); if(app.classList.contains('play-menu'))$('playMenu').click(); window.speechSynthesis?.cancel(); busy = false; snd("ding"); } });
-        show();
+      function tutor(){
+        tutd=1;try{localStorage.sqTut=1}catch{}
+        window.showPlushGuide?.();
       }
       $("wgo").addEventListener("click", useNear);
       const WK = { j:"turnLeft",l:"turnRight",ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
       ["keydown", "keyup"].forEach((ev) => addEventListener(ev, (e) => {
         if (A || tab !== "world" || !$("start").hidden) return;
-        if (busy || DLG || KG.on || /TEXTAREA|INPUT/.test(e.target.tagName)) { WS.k = {}; return; }
+        if (busy || DLG || KG.on || document.querySelector('dialog[open]') || /TEXTAREA|INPUT/.test(e.target.tagName)) { WS.k = {}; return; }
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         if(ev==="keydown"&&!e.repeat){
           if(key==="h"&&!room)cityHorn();
@@ -4423,9 +4409,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if (!$("start").hidden || document.hidden) return;
         HD=holToday();
         coins += cps() * (snkOn() ? 2 : 1);
-        if (++gardenT % 10 === 0 && cps() && !A && !rolling) { snd("garden"); const r = $("coins").getBoundingClientRect(); float(r.left + 10, r.bottom + 24, "🌷 +" + fmt(cps() * 10)); } // the Garden's 10-second coin drop
+        if (++gardenT % 10 === 0 && cps() && !A && !rolling && tab!=="world") { snd("garden"); const r = $("coins").getBoundingClientRect(); float(r.left + 10, r.bottom + 24, "🌷 +" + fmt(cps() * 10)); } // the Garden's 10-second coin drop
         if (!busy && --tradeT <= 0) { newTraders(); if (tab === "trade") { render(); toast("New trade offers! 🤝"); } }
-        renderTop();
+        renderTop(true);
         if (tab === "trade" && $("tt")) $("tt").textContent = tradeT;
         if (tab === "boxes" || tab === "trade") {
           document.querySelectorAll("[data-box]").forEach((b) => (b.disabled = coins < BOX[+b.dataset.box].cost));
@@ -4452,17 +4438,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(full&&!document.fullscreenElement&&!document.webkitFullscreenElement)setFull(false);
       });
       function setFull(on,auto=false) {
-        $('rotatePlay').textContent=on?'Exit full screen':'Rotate for a wider view';
         $("wideView").setAttribute("aria-pressed",String(on));
         $("wideView").ariaLabel=$("wideView").title=on?"Exit full screen":"Full screen";
         $("wideView").querySelector("path").setAttribute("d", on ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
         if(!on && full)try{screen.orientation?.unlock?.();}catch{}
         full = on; document.documentElement.classList.toggle("x-full", !!on);
         const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen, fe = d.fullscreenElement || d.webkitFullscreenElement;
-        try { if (on && rq && !fe) { const pr = rq.call(el); Promise.resolve(pr).then(async()=>{
-          if(full && matchMedia('(pointer: coarse)').matches && screen.orientation?.lock)
-            await screen.orientation.lock('landscape');
-        }).catch(()=>{if(auto && full)setFull(false);}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
+        try { if (on && rq && !fe) { const pr = rq.call(el); Promise.resolve(pr).catch(()=>{if(auto && full)setFull(false);}); } else if (!on && fe) (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
         if ($("fsb")) $("fsb").textContent = on ? "⛶ Exit full screen" : "⛶ Full screen";
         setTimeout(() => A && size(), 250);
       }
@@ -4475,7 +4457,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       }
       function showSrv() {
         busy = true; pend = 0;
-        modal(`<span class="x-big">🌍</span><h2>Play together</h2>
+        modal(`<button class="dismiss" onclick="closeModal()">Back</button><h2>Play together</h2>
           <p class="x-sub">Game Voice is optional. Nearby players, including strangers in public rooms, can hear you when your mic is on. Party Chat is for players with your party code. Public text chat uses preset messages. Use a nickname. Keep personal details private and only share invites with people you know.</p>
           <div class="online-fields"><label>Your display name<input id="online-name" maxlength="20" placeholder="Mochi" /></label>
           <label>Friend's room code<input id="online-code" maxlength="12" placeholder="Paste a 12-character invite code" /></label></div>
@@ -4507,7 +4489,6 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         if(room)leaveHouse();
         pend = 0; setSrv(m); closeModal(); $('start').hidden = true; setTab('world');
         if(firstEntry)resumeWorld();
-        if(firstEntry && document.documentElement.requestFullscreen && screen.orientation?.lock && navigator.userActivation?.isActive && matchMedia('(pointer: coarse) and (max-width: 600px) and (orientation: portrait)').matches)setFull(true,true);
         if (m === 'solo') ONLINE.disconnect();
         else ONLINE.join({ mode: m === 'pub' ? 'public' : code ? 'private' : 'create', code, name: playerName });
         if(m!=='solo') toast('Connecting to live players…');
@@ -4565,8 +4546,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         [/blob|gloom|battle|fight|attack|⚔️|\bwins?\b|sparkle blast|hug heal/, () => `🌧️ Grumpy Gloom Blobs wander the 🌍 World. Walk into one to battle! 💥 Squish is a normal hit, ✨ Sparkle Blast is a big hit you can use every 3 turns, and 🩹 Hug Heal gives you hearts back. Cheer it up to win 🪙 50 to 150 (more for higher levels, Lv 1 to 5). If you need a nap 💤 you lose no coins, and 🏃 Run is always there. New blobs show up 60 seconds later. You have ⚔️ ${wins} win${wins === 1 ? "" : "s"}.`],
         [/streak|daily|reward/, () => "Tap Daily gift on the Squish tab. Missing a day is fine!"],
         [/holiday|event|christmas|xmas|halloween|easter|valentine|patrick|thanksgiving|new year|birthday|sabrina|festive|limited|pumpkin|snow|gift/, () => `${HD ? `It's ${HD.n} right now! ${hg === HD.key ? "You already opened this gift." : "Tap the banner at the top for your gift 🎁"} ` : ""}Holiday events follow your device's date: ${HOL.map((h) => `${h.e} ${h.n} (${h.d}): ${h.se} ${h.s}`).join(", ")}. Each holiday gives one gift: big coins, a 🎀 Pro Box and that holiday's limited squishy, which earns like a Legendary (+${R[4].r}/s) and can only be got then. The plaza dresses up too: spooky for Halloween and snowy for Christmas! Save your 💾 code so it remembers you opened the gift.`],
-        [/private|server|lobby|worldwide|public|friend|solo|alone|quiet/, () => "🌎 Public rooms connect real players. 🔒 Create a free friends room, then Copy invite or share the room code. 🏠 Solo disconnects online play. Change rooms in Settings. Coins and collections stay on this device; the Trade tab has NPC traders."],
-        [/sell/, () => "In the 🤝 Trade tab, sell any squishy for 20× its coins/sec. You always keep at least one. Selling spare Commons is a quick way to afford a box!"],
+        [/private|server|lobby|worldwide|public|friend|solo|alone|quiet/, () => "🌎 Public rooms connect real players. 🔒 Create a free friends room, then Copy invite or share the room code. 🏠 Solo disconnects online play. Change rooms in Settings. Coins and collections stay on this device; World → Menu → Trade has NPC traders."],
+        [/sell/, () => "In World → Menu → Trade, sell any squishy for 20× its coins/sec. You always keep at least one. Selling spare Commons is a quick way to afford a box!"],
         [/save|code|load|progress|lose/, () => "Tap 💾 to get a save code, then paste it in 📂 Load save to play again."],
         [/famil|food|weather|animal|nature|space|set bonus|\+10/, () => `Every squishy has a family too: ${FAM.map(([n, e]) => `${e} ${n}`).join(", ")}. Own 5 of one family for +10% coins from that family! Filter them in the 📖 Book. You have ${famN().map((n, i) => `${FAM[i][1]} ${n}`).join(" · ")}.`],
         [/candy|lolli|gummy|cane|galaxy tower|star platform|blink|vanish|gravity|\bgoo\b|new tower|badge|towers/, () => `Jump to the top of 🍬 Candy (easy), 🟢 Slime (medium) or 🌌 Galaxy (hard, ⭐ Pro) for coins, a box and a 🏅 badge (you have ${[0, 1, 2, 3].filter((i) => (DONE >> i) & 1).length}/4).`],
@@ -4688,5 +4669,6 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     <script src="premium.js"></script>
     <script src="scene3d.js"></script>
     <script src="assets/estate-world.js"></script>
+    <script src="hud.js"></script>
   </body>
 </html>

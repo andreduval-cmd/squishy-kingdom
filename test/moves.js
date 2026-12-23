@@ -45,7 +45,10 @@ try{
     try{await b.waitForFunction(k=>seen[k],key,{timeout:8500})}
     catch(e){console.log(key,await b.evaluate(()=>seen),await a.evaluate(()=>[WS.p,WS.z,tricks.pose]));throw e}
   };
-  await a.click('#world [data-grab]');
+  // Step away from Mint's Talk radius to target the ball.
+  await a.evaluate(()=>{WS.p.x=440});
+  await a.waitForFunction(()=>$('context').dataset.text==='Grab');
+  await a.click('#context');
   await saw('carry');
   await a.screenshot({path:'test-results/carry.png'});
   await a.keyboard.press('f');
@@ -63,12 +66,12 @@ try{
   await a.waitForFunction(()=>WS.z===0);
   for(const sprint of [false,true]){
     await a.evaluate(()=>{Object.assign(WS.p,{x:400,y:505});WS.vx=WS.vy=0;Squishy3D.resetLook()});
-    if(sprint)await a.click('#world [data-sprint]');
+    if(sprint)await a.keyboard.down('Shift');
     await a.keyboard.press('r');await saw(sprint?'slide':'roll');
-    await a.waitForFunction(()=>!tricks.cool);
+    await a.waitForFunction(()=>!tricks.cool);await a.keyboard.up('Shift');
   }
   await a.evaluate(()=>{Object.assign(WS.p,{x:400,y:449});WS.vx=WS.vy=0});
-  await a.click('#world [data-climb]');
+  await a.keyboard.press('c');
   await saw('climb');
   await a.waitForFunction(()=>WS.roofRun?.rest?.id==='League');
   await b.waitForFunction(()=>Squishy3D.diagnostics.peerMoves[0]?.height>3.8);

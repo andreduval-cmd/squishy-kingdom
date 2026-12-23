@@ -112,7 +112,9 @@ export function createEstateWorld(T,canvas,helpers,options){
   if(elapsed-lastSent>.1){lastSent=elapsed;options.move({...pos,lift,pose:moves.pose});}
  }
  camera.position.set(0,12,23);camera.lookAt(0,0,9);frame=requestAnimationFrame(render);
- return {air,action,carry,get peerMoves(){return [...peers.values()].map(a=>({height:a.position.y,carry:a.userData.carry,kind:a.userData.pose?.kind}))},pose:()=>moves.pose,jump(){
+ return {air,action,carry,
+   nearbyToy:()=>toys.some(t=>!t.owner&&Math.hypot(t.x-pos.x,t.z-pos.z,t.y-.46-lift)<2.35),
+   get peerMoves(){return [...peers.values()].map(a=>({height:a.position.y,carry:a.userData.carry,kind:a.userData.pose?.kind}))},pose:()=>moves.pose,jump(){
     if(roofs.pause)return;
     moves.jump(air(),(kind,power)=>{
       if(kind==='double'){
