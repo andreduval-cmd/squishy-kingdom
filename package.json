@@ -7,6 +7,7 @@
     "build": "esbuild src/world3d.js --bundle --minify --format=iife --target=es2022 --outfile=scene3d.js",
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
+    "test:minimap": "node test/minimap.js",
     "test:social": "node test/social.js",
     "test:dungeon": "node test/dungeon.js && node test/dungeon-solo.js",
     "test:journeys": "node test/journeys.js && node test/journeys-solo.js",

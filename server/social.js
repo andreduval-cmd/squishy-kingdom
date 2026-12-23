@@ -34,7 +34,10 @@ export function social(path=':memory:',send,visits,clock=Date.now){
       });
       const nearby=players.filter(p=>!rows.some(row=>other(row,key)===p.racer))
         .map(p=>({id:p.id,name:p.player.name}));
-      send(ws,{type:'social',contacts,nearby,invites:pending});
+      // Only identify accepted friends among peers already visible in this room.
+      const accepted=new Set(rows.filter(row=>row.accepted).map(row=>other(row,key)));
+      const friendIds=players.filter(p=>accepted.has(p.racer)).map(p=>p.id);
+      send(ws,{type:'social',contacts,nearby,friendIds,invites:pending});
     }
   }
   function roomChanged(room){

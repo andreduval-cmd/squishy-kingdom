@@ -171,3 +171,32 @@ html body #app #world.chatting .online-panel:not([hidden]){display:flex!importan
 #districtArrival{position:absolute;top:calc(var(--safe) + 57px);left:50%;translate:-50% 0;z-index:8;pointer-events:none;padding:9px 19px;border:2px solid #ffe5ae;border-radius:30px;background:#442457ef;box-shadow:var(--rim);font:600 var(--lead)/1.2 Fredoka;color:#fff2c4;width:max-content;max-width:88%;text-align:center}
 #app #world #wstage:has(#districtArrival:not([hidden])) #questTip,body:has(#ov.on,dialog[open],#coach:not([hidden])) #districtArrival{display:none!important}
 @media(max-height:500px){#districtArrival{top:var(--safe);max-width:38%;font-size:var(--body)}}
+/* Live neighborhood map. The same button opens the connected kingdom chart. */
+#app #world #wstage #live-atlas{
+  --mapWidth:204px;width:var(--mapWidth);padding:0;gap:0;flex-direction:column;
+  border-radius:19px;border:3px solid #fff8ec;background:#fff8ec;overflow:hidden;
+}
+#app #world #wstage #live-atlas .live-atlas-chart{display:block;width:100%;overflow:hidden;border-radius:15px 15px 5px 5px;background:#86cdef}
+#live-atlas .streetMap{display:block;width:100%;height:auto;aspect-ratio:760/432;pointer-events:none}
+#app #world #wstage #live-atlas small{font:600 13px/1.2 Fredoka,sans-serif;padding:4px 0 2px;color:var(--ink)}
+#app #world #wstage #live-atlas small::after{content:' ↗';color:#7142ab}
+@media(max-width:820px){
+ #app #world #wstage #live-atlas{--mapWidth:157px}
+ #app #world #wstage #live-atlas small{font-size:12px}
+ #app #world #wstage #purse{max-width:calc(100% - 245px)}
+}
+@media(max-width:650px) and (min-height:501px){
+ #app #world #wstage #questTip,#districtArrival{top:calc(var(--safe) + 122px)}
+ #app:has(#world:not([hidden])) #coach:not([hidden]){top:calc(var(--safe) + 122px)}
+ #app #world #tripArrow{top:calc(var(--safe) + 177px)}
+}
+@media(max-width:380px),(max-height:500px){
+ #app #world #wstage #live-atlas{--mapWidth:132px}
+ #app #world #wstage #live-atlas small{font-size:11px}
+ #app #world #wstage #live-atlas small::after{content:none}
+ #app #world #wstage #purse{max-width:calc(100% - 216px)}
+}
+@media(max-width:670px) and (max-height:500px){
+ #app #world #wstage #questTip,#districtArrival{left:43%;max-width:30%;font-size:13px}
+}
+#app #world #wstage #live-atlas[data-zone]:not([data-zone="-1"]){width:max(120px,calc(var(--mapWidth) * .84))}

@@ -101,6 +101,10 @@ function journeySave(){
   const p=here();
   return [Math.round(p.x),Math.round(p.y),rideState().ride,...routeSteps,personalLights,indoorWins].join('-');
 }
+function mapFriends(){
+  const ids=new Set(ONLINE.friends.data?.friendIds);
+  return LB.p.filter(u=>u.scene==='world'&&ids.has(u.id));
+}
 function worldChart(){
   const p=here();
   return `<svg class="realmChart" viewBox="-80 -110 4350 3150" role="img" aria-label="Connected kingdom. Blue marks your player. Purple marks friends.">
@@ -112,7 +116,7 @@ function worldChart(){
   ${atlasRoads.roads.map(([a,b,c,d],i)=>`<circle cx="${(a+c)/2}" cy="${(b+d)/2}" r="58" fill="${routeOpen(i)?'#12866e':routeCount(i)?'#fbb73e':'#733ba3'}" stroke="#fff" stroke-width="18"/>`).join('')}
   <text x="560" y="193">Kingdom</text><text x="350" y="1640">Shell Island</text>
   ${atlasRoads.origins.map(([x,y],i)=>`<text x="${x+400}" y="${y+248}">${['City','Candy','Mochi','Bay','Galaxy','Forest','Clock','Cloud','Oasis'][i]}</text>`).join('')}
-  ${LB.p.filter(u=>u.scene==='world').map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
+  ${mapFriends().map(u=>`<circle cx="${u.tx}" cy="${u.ty}" r="66" fill="#a137be" stroke="white" stroke-width="18"/>`).join('')}
   <g class="map-you" data-x="${p.x}" data-y="${p.y}" transform="translate(${p.x} ${p.y})" aria-label="Your current position">
     <circle r="205" fill="#1649c4" opacity=".17"/>
     <circle r="125" fill="white" stroke="#16366d" stroke-width="12"/>
@@ -133,7 +137,7 @@ function worldGuide(){
     <p class="routeCaption">Indoor adventures · ${indoorWins.toString(2).replace(/0/g,'').length} / 36</p>
     <progress max="100" value="${xp%100}" aria-label="Progress to next level"></progress>
 
-    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend<br>Purple bridges need a challenge. Gold marks a checkpoint and green means open. Choose a destination to walk there. Steer or tap the ground to take over.</p>
+    <p class="routeCaption"><b>${ONLINE.connected?'Room':'Your'} lanterns · ${countLights(lights())}/${atlasRoads.roads.length}</b> · Cross bridges to light them.<br>Blue is you · Purple is a friend in this room. Gold stars on the minimap mark quests.<br>Purple bridges need a challenge. Gold marks a checkpoint and green means open. Choose a destination to walk there. Steer or tap the ground to take over.</p>
     <div class="parkActions">${[-1,...parks.keys()].map(i=>`<button onclick="guideTo(${i})">${i===zoneNow()?'◆ ':''}${regionName(i)}</button>`).join('')}
     <button onclick="closeModal()">Continue</button></div>
     <div class="parkActions">${rides.map((r,i)=>`<button aria-pressed="${s.ride===i}" onclick="worldRide(${i})">${r}</button>`).join('')}
@@ -243,14 +247,92 @@ function visitBeacon(){
 function countLights(mask){
   return mask.toString(2).replace(/0/g,'').length;
 }
-// Keep the connected-city chart visible during outdoor exploration.
+// The HUD follows local map coordinates. The travel sheet keeps the kingdom chart.
 const liveAtlas=document.createElement('button');
-liveAtlas.id='live-atlas';liveAtlas.type='button';liveAtlas.setAttribute('aria-label','Open city map and choose a travel route');
-liveAtlas.innerHTML='<span>City map ↗</span><div class="live-atlas-chart"></div><small></small>';
+liveAtlas.id='live-atlas';liveAtlas.type='button';liveAtlas.hidden=true;
+liveAtlas.innerHTML='<div class="live-atlas-chart"><svg class="streetMap" aria-hidden="true"><g class="streets"></g><g class="pins"></g><g class="map-you"><circle r="60" fill="#277afb" opacity=".2"/><circle r="38" fill="#1758db" stroke="#fff" stroke-width="10"/><path d="M0-26 20 20 0 11-20 20Z" fill="white"/></g></svg></div><small></small>';
 $('wstage').append(liveAtlas);liveAtlas.onclick=worldGuide;
-setInterval(()=>{
+
+function neighborhood(zone){
+  const city=zone>=0,[ox,oy]=atlasRoads.origin(zone);
+  const plots=city?expedition.lots.map(([x,y,n],i)=>({n,x:x-66,y:y-46,w:132,h:92,c:i%2?'#c3a4fa':parks[zone][4]})):BLD;
+  const land=city?parks[zone][3]:'#a6dda3';
+  const streets=city?'M185 98V699 M615 98V699 M185 185H615 M185 615H615 M185 390H615 M400 185V615':'M400 0V1100 M0 505H1040 M150 370V655 M665 370V660 M400 1040H560V1100';
+  const bridges=atlasRoads.roads.filter(r=>r.slice(4).includes(zone)).map(([x,y,a,b])=>'M'+(x-ox)+' '+(y-oy)+'L'+(a-ox)+' '+(b-oy)).join(' ');
+  let art='<rect width="'+(city?800:WMW)+'" height="'+(city?800:SEA)+'" rx="56" fill="'+land+'" stroke="#fff2b4" stroke-width="23"/>';
+  if(!city){
+    art+='<ellipse cx="'+ISL.x+'" cy="'+ISL.y+'" rx="'+ISL.rx+'" ry="'+ISL.ry+'" fill="#ffdf94" stroke="#fff3be" stroke-width="14"/><rect x="540" y="1062" width="40" height="124" fill="#be885e"/>';
+    art+=HEDGE.map(h=>'<rect x="'+h.x+'" y="'+h.y+'" width="'+h.w+'" height="'+h.h+'" rx="6" fill="#468c72"/>').join('');
+  }else art+='<rect x="43" y="45" width="714" height="714" rx="75" fill="#ffffee" opacity=".19"/>';
+  art+='<path d="'+streets+' '+bridges+'" stroke="#fff0c5" stroke-width="51" fill="none" stroke-linejoin="round" stroke-linecap="round"/>';
+  art+='<path d="'+bridges+'" fill="none" stroke="#bb855e" stroke-width="30" stroke-dasharray="9 7"/>';
+  const trees=city?[[70,240],[75,510],[738,350],[717,550],[285,285],[510,510],[307,722],[480,75]]:TREES;
+  art+=trees.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="19" stroke="#479979" stroke-width="6" fill="#77c996"/>').join('');
+  art+=plots.map(({n,x,y,w,h,c,soft})=>{
+    const a=w/2-9,b=Math.min(54,h/2);
+    return '<g class="map-building" transform="translate('+(x+w/2)+' '+(y+h/2)+')"><title>'+n+'</title>'+
+      '<rect x="'+(-a)+'" y="'+(-b+8)+'" width="'+2*a+'" height="'+2*b+'" rx="17" fill="#fff2d2" stroke="#714763" stroke-width="9"/>'+
+      '<path d="M'+(-a-3)+' 5 L'+(-a+14)+' '+(-b)+' H'+(a-14)+' L'+(a+3)+' 5Z" stroke-linejoin="round" stroke="#714763" stroke-width="9" fill="'+c+'"/>'+
+      (soft?'<circle cy="24" r="18" fill="#368f69"/>':'<path d="M-15 '+(b+6)+'v-20a15 15 0 0 1 30 0v20" fill="#79445e"/>')+'</g>';
+  }).join('');
+  return art;
+}
+
+function mapGoals(){
+  if(expedition)return expedition.goal?[expedition.goal]:[];
+  const goals=[],next=BLD[trail[starsWon]];
+  if(next)goals.push([next.x+next.w/2,next.y+next.h/2,next.n]);
+  if(QS===1){
+    const p=WS.p,dist=([x,y])=>Math.hypot(x-p.x,y-p.y);
+    const shard=SHD.filter((_,i)=>!(QM>>i&1)).sort((a,b)=>dist(a)-dist(b))[0];
+    if(shard)goals.push([...shard,'Crystal shard']);
+  }else if(QS===2&&WS.pz)goals.push([WS.pz.x,WS.pz.y,'Princess Prism']);
+  else if(QS>=3&&!QK)goals.push([KDR.x+KDR.w/2,KDR.y+55,'Crystal Kingdom']);
+  return goals;
+}
+
+function refreshNeighborhood(){
   liveAtlas.hidden=!!room||$('world').hidden;
   if(liveAtlas.hidden||document.hidden)return;
-  liveAtlas.querySelector('.live-atlas-chart').innerHTML=worldChart();
-  liveAtlas.querySelector('small').textContent='You · '+regionName(zoneNow());
-},350);
+  const zone=zoneNow(),p=(expedition||WS).p,svg=liveAtlas.querySelector('svg');
+  const city=regionName(zone),wide=zone<0?760:960,high=zone<0?432:744,scale=wide/760;
+  const cx=Math.max(325,Math.min((zone<0?WMW:800)-325,p.x));
+  // Keep the player inside the frame even on bridges and along the shore.
+  const x=Math.min(p.x+272,Math.max(p.x-272,cx));
+  const y=zone<0?p.y:Math.min(p.y+230,Math.max(p.y-230,400));
+  if(liveAtlas.dataset.zone!==String(zone)){
+    liveAtlas.dataset.zone=zone;
+    svg.style.aspectRatio=wide+' / '+high;
+    svg.querySelector('.streets').innerHTML=neighborhood(zone);
+    liveAtlas.querySelector('small').textContent='You · '+city;
+  }
+  svg.setAttribute('viewBox',[x-wide/2,y-high/2,wide,high].join(' '));
+  const you=svg.querySelector('.map-you');
+  you.dataset.x=p.x;you.dataset.y=p.y;
+  const yaw=window.Squishy3D?.ready?-Squishy3D.angle*180/Math.PI:0;
+  you.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+yaw+') scale('+scale+')');
+  const goals=mapGoals(),friends=mapFriends().filter(u=>u.zone===zone);
+  const markers=[];
+  function pin(a,b,kind){
+    const dx=a-x,dy=b-y,ratio=Math.max(1,Math.abs(dx)/(wide/2-65*scale),Math.abs(dy)/(high/2-60*scale));
+    let px=x+dx/ratio,py=y+dy/ratio;
+    // Offset coincident pins just enough to keep the blue player arrow legible.
+    if(Math.hypot(px-p.x,py-p.y)<72*scale){
+      px=p.x+(kind==='friend'?67:-67)*scale;py=p.y-36*scale;
+    }
+    const edge=ratio>1?'<path transform="rotate('+(Math.atan2(dy,dx)*180/Math.PI)+')" d="M40 -19 61 0 40 19Z" fill="#523051"/>':'';
+    const shape=kind==='friend'?'<circle r="30" fill="#9228c8" stroke="white" stroke-width="9"/><circle cy="-6" r="10" fill="white"/><path d="M-15 15Q0-6 15 15Z" fill="white"/>':
+      '<path d="M0-45 14-14 46-12 21 10 29 42 0 25-29 42-21 10-46-12-14-14Z" fill="#ffcf22" stroke="#713647" stroke-width="9" stroke-linejoin="round"/>';
+    markers.push('<g class="map-'+kind+'" transform="translate('+px+' '+py+') scale('+scale+')">'+edge+shape+'</g>');
+  }
+  for(const u of friends){
+    const local=atlasRoads.local(zone,{x:u.tx,y:u.ty});
+    pin(local.x,local.y,'friend');
+  }
+  for(const [a,b] of goals)pin(a,b,'quest');
+  const markup=markers.join('');
+  if(refreshNeighborhood.pins!==markup){svg.querySelector('.pins').innerHTML=markup;refreshNeighborhood.pins=markup}
+  liveAtlas.ariaLabel='Open full kingdom map. You are in '+city+'. '+friends.length+' friends here.'+
+    (goals.length?' Quest targets: '+goals.map(g=>g[2]).join(', '):'');
+}
+setInterval(refreshNeighborhood,100);

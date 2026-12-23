@@ -21,7 +21,11 @@ test('friendship consent, persistence, invite ownership, expiry and revocation',
   act(a,'accept',id);
   assert.equal(a.social.contacts[0].status,'sent');
   assert.equal(a.social.contacts[0].online,false);
+  assert.deepEqual(a.social.friendIds,[]);
   act(b,'accept',id);
+  assert.deepEqual(a.social.friendIds,['b']);
+  assert.deepEqual(b.social.friendIds,['a']);
+  assert.deepEqual(c.social.friendIds,[]);
   assert.equal(a.social.contacts[0].online,true);
   service.close();service=start();
   service.presence(a,true);
@@ -50,4 +54,5 @@ test('friendship consent, persistence, invite ownership, expiry and revocation',
   act(b,'remove',id);
   assert.equal(service.take(b,revoked,'party'),undefined);
   assert.equal(a.social.contacts.length,0);
+  assert.deepEqual(a.social.friendIds,[]);
 });
