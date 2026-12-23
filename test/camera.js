@@ -19,6 +19,12 @@ for(const width of [390,1280]){
     assert.equal(await p.evaluate(()=>Squishy3D.diagnostics.chasing),!first);
     if(first)await p.keyboard.press('v');
   }
+  await p.keyboard.press('v');
+  await p.click('#recenter');
+  await p.waitForFunction(()=>Squishy3D.diagnostics.chasing&&Math.cos(Squishy3D.angle-Squishy3D.diagnostics.facing)<-.999);
+  const rect=await p.locator('#recenter').boundingBox();
+  assert.ok(rect.width>=44&&rect.height>=44&&rect.x+rect.width<=width);
+  assert.ok(rect.y>await p.locator('#playMenu').evaluate(b=>b.getBoundingClientRect().bottom));
   await p.click('#playMenu');await p.click('[data-tool=gear]');
   const slider=p.locator('#cameraSpeed');
   await slider.press('End');
@@ -31,6 +37,14 @@ for(const width of [390,1280]){
   assert.equal(await p.evaluate(()=>Squishy3D.cameraSpeed()),1);
   await p.evaluate(()=>closeModal());
 }
+await p.setViewportSize({width:390,height:844});
+await p.evaluate(()=>{Object.assign(WS.p,{x:400,y:570});Squishy3D.resetLook()});
+await p.waitForFunction(()=>Squishy3D.diagnostics.buildingOpacity.some(v=>v<.15),null,{timeout:8000});
+await p.screenshot({path:'test-results/transparent.png'});
+await p.evaluate(()=>Squishy3D.resetLook(Math.PI/2));
+await p.waitForFunction(()=>Squishy3D.diagnostics.buildingOpacity.every(v=>v===1),null,{timeout:8000});
+await p.click('#recenter');
+await p.waitForFunction(()=>Math.cos(Squishy3D.angle-Squishy3D.diagnostics.facing)<-.999);
 const result=await p.evaluate(()=>{
   // Hold a continuous circular stick gesture on the open paving in Crown Plaza.
   Squishy3D.resetLook();destination=null;WS.k={};WS.vx=WS.vy=0;
@@ -51,6 +65,13 @@ const result=await p.evaluate(()=>{
 });
 console.log(result);
 assert.ok(result.maxStep<=.361&&result.span<.6&&result.closure<10);
+await p.evaluate(()=>{startTrip(0,true);parkSpot(615,605);Squishy3D.resetLook()});
+await p.waitForTimeout(900);
+await p.screenshot({path:'test-results/city-fade.png'});
+await p.evaluate(()=>enterEstateWorld());
+await p.locator('.estate-world .camera-center').click({timeout:6000});
+await p.screenshot({path:'test-results/estate-camera.png'});
+await p.locator('.estate-world [data-exit]').click();
 assert.deepEqual(errors,[]);
-console.log('Camera gestures, sensitivity controls and plaza circle passed');
+console.log('Camera gestures, recenter, building fades, estate controls and plaza circle passed');
 }finally{await browser.close();await game.close()}

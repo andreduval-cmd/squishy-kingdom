@@ -1,3 +1,4 @@
+import {fadeBuilding} from './visibility.js';
 import {plaque} from './signs.js';
 import {landmark} from './localArt.js';
 import * as T from 'three';
@@ -505,7 +506,7 @@ export function makePark(api){
     for(const [id,v] of cars)if(!actors.has(id)){land.remove(v.g);cars.delete(id)}
   };
 
-  draw.clearView=(eye,focus,chasing,walls)=>{
+  draw.clearView=(eye,focus,chasing,walls,dt)=>{
     const direction=focus.clone().sub(eye),distance=direction.length();
     const ray=new T.Ray(eye,direction.normalize());
     for(const district of districts){
@@ -514,7 +515,7 @@ export function makePark(api){
         const bounds=lot.bounds??=new T.Box3().setFromCenterAndSize(lot.g.getWorldPosition(new T.Vector3()).setY(2.5),new T.Vector3(5.7,5,4.3));
         walls.push(bounds);
         const hit=ray.intersectBox(bounds,new T.Vector3());
-        lot.g.visible=lot.g.userData.onTop||!chasing||(!bounds.containsPoint(eye)&&(!hit||hit.distanceTo(eye)>=distance-.18));
+        fadeBuilding(lot.g,chasing&&!lot.g.userData.onTop&&(bounds.containsPoint(eye)||hit&&hit.distanceTo(eye)<distance-.18),dt);
       }
     }
   };

@@ -15,6 +15,12 @@
  const set=(el,v)=>{if(el.textContent!==v)el.textContent=v};
  stage.insertAdjacentHTML('beforeend','<div id="purse">'+icon('coin')+'<div><b id="balance"></b><small id="income"></small></div>'+icon('gem')+'<b id="gems"></b></div><button id="context"></button><button id="questTip"></button><button id="retreat">Exit</button><button id="courseTitle"></button>');
  const menu=$('playMenu'),ctx=$('context');
+ const center=document.createElement('button');
+ center.type='button';center.id='recenter';center.className='camera-center';
+ center.title=center.ariaLabel='Recenter camera behind character';
+ center.innerHTML='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5Q3 3 5 3H8M16 3H19Q21 3 21 5V8M21 16V19Q21 21 19 21H16M8 21H5Q3 21 3 19V16"/><path fill="#ffdd85" d="M12 6L17 17L12 14.5L7 17Z"/></svg>';
+ center.onclick=()=>window.Squishy3D?.recenter();
+ center.hidden=true;stage.append(center);
  const chatClose=document.createElement('button');
  chatClose.textContent='Close chat';chatClose.id='hudChatClose';
  chatClose.onclick=()=>world.classList.remove('chatting');
@@ -117,6 +123,7 @@
   if(world.hidden||!$('start').hidden)return;
   announceDistrict();
   const course=!!(roofQuest||room&&(room.sky||room.arena||room.dungeon||room.yarn||room.vault||room.rescue));
+  center.hidden=!window.Squishy3D?.ready||!!(room&&course);
   world.classList.toggle('focused',course);world.classList.toggle('interior',!!room);
   if(!$('balance').dataset.ticking)set($('balance'),$('coins').textContent);set($('income'),$('cps').textContent.split(' ')[0]);if(!$('gems').dataset.ticking)set($('gems'),fmt(estate.cargo[2]));
   menu.classList.toggle('loot',exploring()&&!readyIn(0));

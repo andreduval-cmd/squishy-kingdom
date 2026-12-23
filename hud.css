@@ -221,3 +221,16 @@ html body #app #world.chatting .online-panel:not([hidden]){display:flex!importan
 #modal #cameraSpeed{grid-column:1/-1;accent-color:#7742bd;cursor:pointer;min-height:44px;width:100%;margin:0;padding:0}
 #cameraSpeed:focus-visible{outline:3px solid #6c36a9;outline-offset:2px}
 #modal .camera-speed small:last-child{text-align:right}
+/* Camera control stays in the menu column, clear of the map and thumb controls. */
+#app #world #wstage #recenter,.estate-world button.camera-center{
+ position:absolute;z-index:9;top:calc(var(--safe) + 54px);right:var(--edge);
+ width:46px;height:46px;padding:0;display:grid;place-items:center;border-radius:50%;
+ color:#58327f;background:#fff9efed;border:2px solid #fff;box-shadow:var(--rim);
+ cursor:pointer;touch-action:manipulation
+}
+#app #world.interior #wstage #recenter{left:var(--edge);right:auto}
+.estate-world button.camera-center{top:auto;bottom:calc(98px + env(safe-area-inset-bottom));left:145px;right:auto}
+.camera-center:active{scale:.93}
+.camera-center:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
+#app #world.chatting #recenter,body:has(#ov.on,dialog[open],#voice-panel:not([hidden])) #app #recenter,
+#app #world #recenter[hidden],.estate-world .camera-center[hidden]{display:none!important}

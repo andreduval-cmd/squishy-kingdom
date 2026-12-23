@@ -24,7 +24,7 @@ export class FollowLook {
   reset(first=false){
     this.yaw=this.goal=0;
     this.pitch=this.tilt=first?.31:.67;
-    this.manual=0;
+    this.manual=this.centerTime=0;
     this.anchor=null;
     this.forward=true;
     this.lastHeading=null;
@@ -39,7 +39,16 @@ export class FollowLook {
     else this.anchor??=this.yaw;
     return this.anchor??this.yaw;
   }
+  recenter(facing){
+    this.goal=this.yaw+headingDelta(facing+Math.PI,this.yaw);
+    this.tilt=.67;
+    this.trailing=false;
+    this.lastHeading=null;
+    this.centerTime=1.2;
+    this.manual=0;
+  }
   drag(dx,dy,width,first=false){
+    this.centerTime=0;
     if(!width)return;
     if(this.trailing)this.goal=this.yaw;
     this.goal-=dx*Math.PI*sensitivity/width;
@@ -59,7 +68,8 @@ export class FollowLook {
   update(dt,turn,autoHeading,reduced){
     this.manual=Math.max(0,this.manual-dt);
     if(turn){if(this.trailing)this.goal=this.yaw;this.manual=.85;this.trailing=false;this.goal+=turn*dt*2.25}
-    const auto=autoHeading!=null&&!this.manual&&!reduced;
+    this.centerTime=Math.max(0,this.centerTime-dt);
+    const auto=!this.centerTime&&autoHeading!=null&&!this.manual&&!reduced;
     if(auto){
       this.goal=this.yaw+headingDelta(autoHeading,this.yaw);
       this.trailing=true;

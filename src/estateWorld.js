@@ -1,3 +1,4 @@
+import {fadeBuilding,releaseFades} from './visibility.js';
 import {plaque,tagPass} from './signs.js';
 import {toyRenderer} from './toyView.js';
 import {FollowLook,turnBody} from './followLook.js';
@@ -20,6 +21,7 @@ export function createEstateWorld(T,canvas,helpers,options){
  let roofs=new RoofRun([],options.boing);
  function layoutSet(items){const next=JSON.stringify(items);if(signature===next)return;signature=next;layout=items;
  moves.reset();roofs=new RoofRun(items.filter(b=>b.kind!==2).map(b=>({id:b.slot,x:b.x,z:b.z,w:1.75,d:1.75,h:2+.4*b.level})),options.boing,reduced);
+ buildings.children.forEach(releaseFades);
  buildings.clear();for(const b of items){const g=new T.Group();g.userData.slot=b.slot;g.position.set(b.x,0,b.z);buildings.add(g);box(g,'#e8d7b8',0,.1,0,2.9,.2,2.9,.2);
   if(b.kind===2){for(let i=0;i<b.level+3;i++){const x=(i%3-1)*.65,z=Math.floor(i/3)*.7-.4;box(g,'#ad8b72',x,.3,z,.55,.3,.55,.1);ball(g,'#a3be83',x,.6,z,.28);ball(g,'#e1a3c4',x,.83,z,.2);}continue;}
   const h=1.3+b.level*.4,color=b.kind===4?'#bda8d8':b.kind===3?'#b5cba5':'#e5b9cf';box(g,color,0,h/2+.2,0,2.4,h,2.3,.45);box(g,'#a880a1',0,h+.4,0,2.8,.6,2.7,.25);box(g,'#795571',0,.7,1.21,.65,1.1,.12,.23);
@@ -106,7 +108,7 @@ export function createEstateWorld(T,canvas,helpers,options){
     group.scale.set(1+.38*compression,1-compression,1+.38*compression);
     const centre=group.position.clone().setY(1.4);
     const closest=line.closestPointToPoint(centre,true,new T.Vector3());
-    group.visible=building||roofs.canEnter(group.userData.slot)||closest.distanceTo(centre)>1.72;
+    fadeBuilding(group,!building&&!roofs.canEnter(group.userData.slot)&&closest.distanceTo(centre)<=1.72,viewDt);
   }
   if(self==='solo')PlayToys.step(toys,'estate',performance.now(),layout);
   const cast=new Map([['local',me]]);
@@ -126,7 +128,7 @@ export function createEstateWorld(T,canvas,helpers,options){
   if(elapsed-lastSent>.1){lastSent=elapsed;options.move({...pos,lift,pose:moves.pose});}
  }
  camera.position.set(0,12,23);camera.lookAt(0,0,9);frame=requestAnimationFrame(render);
- return {air,action,carry,
+ return {air,action,carry,recenter(){if(!options.placing())look.recenter(me.userData.body.rotation.y)},
    nearbyToy:()=>toys.some(t=>!t.owner&&Math.hypot(t.x-pos.x,t.z-pos.z,t.y-.46-lift)<2.35),
    get peerMoves(){return [...peers.values()].map(a=>({height:a.position.y,carry:a.userData.carry,kind:a.userData.pose?.kind}))},pose:()=>moves.pose,jump(){
     if(roofs.pause)return;
@@ -136,5 +138,5 @@ export function createEstateWorld(T,canvas,helpers,options){
       }else if(roofs.jump(pos.x,pos.z))roofs.speed+=power*4;
       else velocity=8.5+power*4;
     });
-  },get roof(){return roofs.last?.id;},get height(){return lift;},dragged(){return moved;},spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id,shared){self=shared?id:'solo';toys=shared||PlayToys.create('estate');const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=a.userData.tag=label(p.name);tag.material.opacity=0;tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){arrival.userData.release();dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
+  },get roof(){return roofs.last?.id;},get height(){return lift;},dragged(){return moved;},spawn(p){if(p&&clear(p.x,p.z))pos={x:p.x,z:p.z};},project(p){const v=new T.Vector3(p.x,0,p.z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},layout:layoutSet,players(items,id,shared){self=shared?id:'solo';toys=shared||PlayToys.create('estate');const seen=new Set();for(const p of items){if(p.id===id)continue;seen.add(p.id);let a=peers.get(p.id);if(!a){a=plush(p.avatar||{p:p.shape},p.color);const tag=a.userData.tag=label(p.name);tag.material.opacity=0;tag.position.set(0,2.6,0);tag.scale.set(2.4,.5,1);a.add(tag);a.position.set(p.x,0,p.z);scene.add(a);peers.set(p.id,a);}a.userData.peer=p;}for(const [key,a]of peers)if(!seen.has(key)){disposeActor(a);peers.delete(key);}},pick(x,y){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);const point=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:Math.round(point.x),z:Math.round(point.z)}:null;},walk(p){if(clear(p.x,p.z))target=p;},get position(){return {...pos};},get peerCount(){return peers.size;},destroy(){buildings.children.forEach(releaseFades);arrival.userData.release();dead=true;cancelAnimationFrame(frame);for(const a of peers.values())disposeActor(a);renderer.dispose();renderer.forceContextLoss();}};
 }

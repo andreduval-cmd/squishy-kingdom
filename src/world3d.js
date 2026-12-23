@@ -1,3 +1,4 @@
+import {fadeBuilding} from './visibility.js';
 import {plaque,tagPass,distanceTag} from './signs.js';
 import {makeDungeonView} from './dungeonView.js';
 let drawDungeon,drawGPS;
@@ -34,7 +35,7 @@ const cone = new T.ConeGeometry(1, 1, 24);
 const vec = new T.Vector3(), ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0,1,0), 0);
 let renderer, scene, camera, root, sunlight, shadowTarget, data, boat, failed=false, frame=0, last=0, zoom=1;
 let width=0,height=0, held=false, lastSound=0;
-const actors=new Map(), landmarks=[], crystals=[], rings=[], fadingRoofs=[], softTrees=[], softBuildings=[];
+const actors=new Map(), landmarks=[], crystals=[], rings=[], softTrees=[], softBuildings=[];
 const follow=new T.Vector3(16,0,20.2), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tileable woven loops: a shared neutral albedo and height map, tinted per toy.
 const fabricCanvas=document.createElement('canvas');fabricCanvas.width=fabricCanvas.height=256;
@@ -174,11 +175,11 @@ function building(b,i) {
   box(g,'#fff0d3',0,.45,d/2+.02,w,.35,.17,.08);
   const roofColor=['#ae7f9b','#9185ad','#b87f98','#aa8b63'][i%4];
   const roofGeo=new T.CylinderGeometry(1,1,w+.65,24,1,false,0,Math.PI);roofGeo.rotateZ(Math.PI/2);
-  const roof=mesh(g,roofGeo,roofColor,0,h+.12,0,1,1.25,d/2+.36);roof.userData.fadeBuilding=b;
-  const rim=box(g,roofColor,0,h+.08,0,w+.7,.17,d+.75,.08);rim.userData.fadeBuilding=b;
+  mesh(g,roofGeo,roofColor,0,h+.12,0,1,1.25,d/2+.36);
+  box(g,roofColor,0,h+.08,0,w+.7,.17,d+.75,.08);
   const trimColor=new T.Color(roofColor).lerp(new T.Color('#ffe7dc'),.25).getStyle();
   const archGeo=new T.TorusGeometry(1,.012,4,24,Math.PI);archGeo.rotateY(Math.PI/2);
-  for(let k=0;k<6;k++){const trim=mesh(g,archGeo,trimColor,-w/2+k*w/5,h+.14,0,1,1.27,d/2+.38);trim.userData.fadeBuilding=b;}
+  for(let k=0;k<6;k++){mesh(g,archGeo,trimColor,-w/2+k*w/5,h+.14,0,1,1.27,d/2+.38);}
   if(b.k==='League'||b.k==='Vault'||b.ti!=null){
     for(const s of [-1,1]){
       mesh(g,cylinder,b.c,s*(w/2-.2),h*.7,-d*.33,.56,h*1.35,.56);
@@ -229,15 +230,15 @@ function crystalsAt(x,z,count=3){
 }
 function bakeStatic() {
   root.updateMatrixWorld(true);const batches=new Map(),remove=[];
-  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;let ancestor=o;while(ancestor){if(ancestor.userData.dynamic)return;ancestor=ancestor.parent;}const owner=o.userData.fadeBuilding;const toy=o.userData.toy;const key=o.material.uuid+(owner?':'+owner.k:'')+(toy?':toy'+toy.group.id:'');
-    if(!batches.has(key))batches.set(key,{material:owner?o.material.clone():o.material,geometries:[],owner,toy});
+  root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;let ancestor=o;while(ancestor){if(ancestor.userData.dynamic)return;ancestor=ancestor.parent;}const toy=o.userData.toy;const key=o.material.uuid+(toy?':toy'+toy.group.id:'');
+    if(!batches.has(key))batches.set(key,{material:o.material,geometries:[],toy});
     let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(toy)g.applyMatrix4(toy.group.matrixWorld.clone().invert());
     // Align attributes across rounded boxes, spheres and cylinders before merging.
     for(const name of Object.keys(g.attributes))if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
     batches.get(key).geometries.push(g);remove.push(o);
   });
   for(const o of remove)o.parent.remove(o);
-  for(const {material,geometries,owner,toy} of batches.values()){const merged=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!merged)continue;const m=new T.Mesh(merged,material);m.castShadow=true;m.receiveShadow=true;(toy?toy.group:scene).add(m);if(owner){material.transparent=true;fadingRoofs.push({mesh:m,bounds:new T.Box3().setFromObject(m)});}}
+  for(const {material,geometries,toy} of batches.values()){const merged=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!merged)continue;const m=new T.Mesh(merged,material);m.castShadow=true;m.receiveShadow=true;(toy?toy.group:scene).add(m);}
 }
 function environment(d) {
   root=new T.Group();scene.add(root);
@@ -304,6 +305,12 @@ const look=new FollowLook();
 let first=false,eyes,inside,marker,crown,beacon,sky;
 const outside=new T.Group(), motes=[];
 function resetLook(yaw=0){look.reset(first);look.yaw=look.goal=yaw}
+function recenter(){
+  const me=actors.get('local');
+  if(!me)return;
+  if(first)document.getElementById('viewMode').click();
+  look.recenter(me.userData.body.rotation.y);
+}
 function orbit(dx,dy){look.drag(dx,dy,stage.clientWidth,first)}
 const chase=new T.PerspectiveCamera(61,1,.06,150);
 
@@ -801,16 +808,17 @@ function render(d) {
     t.touching=pushing;
     const target=pushing&&!reduced?.075:0;t.velocity+=((target-t.compression)*95-t.velocity*8)*dt;t.compression+=t.velocity*dt;
     const c=reduced?0:t.compression+(d.roofRun?.squash(b.k)||0);t.group.scale.set(1+c*.4,1-c,1+c*.4);t.group.rotation.x=t.leanX*c*.24;t.group.rotation.z=t.leanZ*c*.24;
-    // Cut away only structures between the lens and the avatar.
+    // Fade only the structures crossing the camera-to-player segment.
     const bounds=t.bounds??=new T.Box3(new T.Vector3(left-.42,0,top-.42),new T.Vector3(right+.42,6,bottom+.42));
     if(!d.room)labels.walls.push(bounds);
     const hit=ray.ray.intersectBox(bounds,new T.Vector3());
-    t.group.visible=(d.roofRun?.active&&me.position.y>=3)||camera!==chase||(!bounds.containsPoint(camera.position)&&(!hit||hit.distanceTo(camera.position)>=distance-.18));
+    const standingOn=d.roofRun?.active&&me.position.y>=3&&dist<.6;
+    const blocking=!d.room&&camera===chase&&!standingOn&&(bounds.containsPoint(camera.position)||hit&&hit.distanceTo(camera.position)<distance-.18);
+    t.opacity=fadeBuilding(t.group,blocking,viewDt);
     t.group.updateMatrixWorld(true);
   }
-  drawPark?.clearView?.(camera.position,focus,camera===chase,labels.walls);
+  drawPark?.clearView?.(camera.position,focus,camera===chase&&!d.room,labels.walls,viewDt);
   updateLabels(d,me,viewDt,now);
-  for(const roof of fadingRoofs){roof.bounds.setFromObject(roof.mesh);const hit=ray.ray.intersectBox(roof.bounds,new T.Vector3());const blocked=!d.roofRun?.active&&hit&&camera.position.distanceTo(hit)<distance-.5;const target=blocked?.25:1;roof.mesh.material.opacity+=(target-roof.mesh.material.opacity)*(1-Math.exp(-dt*10));roof.mesh.material.depthWrite=roof.mesh.material.opacity>.98;roof.mesh.castShadow=!blocked;}
   sunlight.position.set(follow.x-9,27,follow.z+13);shadowTarget.position.set(follow.x,0,follow.z);shadowTarget.updateMatrixWorld();
   // Ground rings give a soft, tactile response without changing the coin economy.
   if(isHeld&&frame%12===0&&!reduced){
@@ -833,7 +841,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={RoofRun,orbit,resetLook,cameraSpeed,movementYaw:(m,forward)=>look.movementYaw(m,first||reduced,forward),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,recenter,resetLook,cameraSpeed,movementYaw:(m,forward)=>look.movementYaw(m,first||reduced,forward),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{buildingOpacity:softBuildings.map(t=>t.opacity),pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

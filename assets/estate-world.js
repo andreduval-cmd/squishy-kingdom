@@ -52,6 +52,9 @@ function enterEstateWorld(code=null){
  window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);
  const actions=movementButtons(overlay,()=>view?.jump(),()=>!stopped&&!placing,()=>view);
  const stick=playStick(overlay.querySelector('.estate-world-pad'));
+ const center=$('recenter').cloneNode(true);
+ center.removeAttribute('id');center.hidden=false;center.onclick=()=>view?.recenter();
+ overlay.append(center);
  window.addEventListener('resize',stick.reset);
  overlay.querySelector('[data-exit]').onclick=close;
  overlay.querySelector('[data-place]').onclick=()=>{placing=!placing;tell(placing?'Tap clear ground to place the selected building. Escape cancels.':'Placement cancelled.');};
@@ -64,7 +67,7 @@ function enterEstateWorld(code=null){
   if(m.type==='closed'){tell(m.message);view?.players([],id);}
  };socket.onerror=()=>tell('Connection failed. Leave and reopen the kingdom to try again.');socket.onclose=()=>{socket=null;invite=null;if(!stopped)view?.players([],id);if(!stopped)tell(owner?'Invites are offline. Press Invite friends to open a new visit.':'This visit has ended. Leave and ask the host for a new invite.');overlay.querySelector('[data-invite]').textContent='Invite friends';};}
  overlay.querySelector('[data-invite]').onclick=async()=>{if(!invite){connect();return;}try{await navigator.clipboard.writeText(invite.href);tell('Invite copied. Friends can visit while you keep this kingdom open.');}catch{tell('Copy this invite: '+invite.href);}};
- try{view=Squishy3D.walkEstate(overlay.querySelector('canvas'),{avatar:av,color:/^#[0-9a-f]{6}$/i.test(COL[av.c])?COL[av.c]:'#e4b4cf',boing:()=>{snd('boing');tell('Rooftop bounce! Steer toward another building.');},placing:()=>placing,sprint:()=>actions.running,input:()=>({turn:Number(!!keys.j)-Number(!!keys.l),x:stick.x+(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),z:stick.y+(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0)}),tell, toy:(action,yaw)=>send({type:'toy',action,yaw}),move:p=>send({type:'move',...p})});refresh();}catch{tell('3D could not start on this device. Close this view and enable WebGL to walk around.');}
+ try{view=Squishy3D.walkEstate(overlay.querySelector('canvas'),{avatar:av,color:/^#[0-9a-f]{6}$/i.test(COL[av.c])?COL[av.c]:'#e4b4cf',boing:()=>{snd('boing');tell('Rooftop bounce! Steer toward another building.');},placing:()=>{if(center.hidden!==placing)center.hidden=placing;return placing},sprint:()=>actions.running,input:()=>({turn:Number(!!keys.j)-Number(!!keys.l),x:stick.x+(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),z:stick.y+(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0)}),tell, toy:(action,yaw)=>send({type:'toy',action,yaw}),move:p=>send({type:'move',...p})});refresh();}catch{tell('3D could not start on this device. Close this view and enable WebGL to walk around.');}
  overlay.querySelector('canvas').onclick=e=>{if(view?.dragged())return;const point=view?.pick(e.clientX,e.clientY);if(placing)place(point);else if(point)view?.walk(point);};
  estateWorldSession={close,inviteFriend,get holding(){return view?.carry()},get peerMoves(){return view?.peerMoves||[]},get position(){return view?.position;},get height(){return view?.height;},get roof(){return view?.roof;},get peers(){return view?.peerCount||0;},get invite(){return invite?.href;},get owner(){return owner;},place,project:p=>view?.project(p), get layout(){return layout;}};
  if(code)connect(code);else tell('Walk with WASD, arrow keys, or tap the ground. Choose a building, then tap Place / move.');
