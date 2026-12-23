@@ -1,6 +1,6 @@
 import {plaque,tagPass} from './signs.js';
 import {toyRenderer} from './toyView.js';
-import {FollowLook,headingDelta} from './followLook.js';
+import {FollowLook,turnBody} from './followLook.js';
 import {RoofRun} from './roofRun.js';
 import {animatePlush,networkPose} from './plushMotion.js';
 export function createEstateWorld(T,canvas,helpers,options){
@@ -64,21 +64,23 @@ export function createEstateWorld(T,canvas,helpers,options){
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
   const delta=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!moved&&Math.hypot(delta,dy)<6)return;
-  moved=true;drag.x=e.clientX;drag.y=e.clientY;look.drag(delta,dy);target=null;
+  if(!moved&&Math.hypot(delta,dy)<4)return;
+  moved=true;drag.x=e.clientX;drag.y=e.clientY;look.drag(delta,dy,canvas.clientWidth);target=null;
  };
  canvas.onlostpointercapture=()=>drag=null;
  function render(ts){if(dead)return;frame=requestAnimationFrame(render);const viewDt=previous?Math.min(.1,(ts-previous)/1000):.016,dt=Math.min(.04,viewDt);previous=ts;elapsed+=dt;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const size=w+':'+h;if(size!==lastSize){lastSize=size;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w>h?51:45;camera.updateProjectionMatrix();}
   const building=options.placing();
   const input=options.input();
-  const steering=look.movementYaw(input.x||input.z,building||reduced);
+  const steering=look.movementYaw(input.x||input.z,building||reduced,!!target||input.z<-.25*Math.hypot(input.x,input.z));
   const moveYaw=building?0:steering;
   const sin=Math.sin(moveYaw),cos=Math.cos(moveYaw);
   let dx=input.x*cos+input.z*sin,dz=input.z*cos-input.x*sin;if(dx||dz)target=null;else if(target){dx=target.x-pos.x;dz=target.z-pos.z;if(Math.hypot(dx,dz)<.2){target=null;dx=dz=0;}}
   const forced=moves.step(dt,air(),()=>{options.boing();act('impact',moves.yaw)},roofs,(x,z,h)=>{pos.x=x;pos.z=z;lift=h});
   if(forced){[dx,dz]=forced;target=null}
-  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(forced?length:target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;const body=me.userData.body;body.rotation.y+=headingDelta(Math.atan2(dx,dz),body.rotation.y)*(1-Math.exp(-dt*13));}
+  const length=Math.hypot(dx,dz),oldX=pos.x,oldZ=pos.z;if(length){dx/=length;dz/=length;const step=dt*(roofs.pause?0:roofs.boost?(options.sprint()?11:8):options.sprint()?6.72:4.2)*(forced?length:target?1:Math.min(1,length));if(clear(pos.x+dx*step,pos.z,true))pos.x+=dx*step;if(clear(pos.x,pos.z+dz*step,true))pos.z+=dz*step;me.userData.targetYaw=Math.atan2(dx,dz);}
+  const body=me.userData.body;
+  if(me.userData.targetYaw!=null)body.rotation.y=turnBody(body.rotation.y,me.userData.targetYaw,dt);
   const speed=Math.hypot(pos.x-oldX,pos.z-oldZ)/Math.max(dt,.001);if(roofs.active){
     roofs.step(pos.x,pos.z,dt);lift=roofs.height;velocity=0;
   }else{
@@ -93,7 +95,7 @@ export function createEstateWorld(T,canvas,helpers,options){
     camera.position.set(pos.x,12,pos.z+13);camera.lookAt(pos.x,0,pos.z-1);
   }else{
     const rise=roofs.active?Math.min(1,lift/4):0;
-    look.update(viewDt,input.turn,speed>.05?me.userData.body.rotation.y+Math.PI:null,reduced);
+    look.update(viewDt,input.turn,speed>.05?look.follow(me.userData.body.rotation.y+Math.PI,viewDt):null,reduced);
     const distance=9.55+rise*1.6,back=distance*Math.cos(look.pitch),up=1.1+lift*(.4+.6*rise);
     camera.position.set(pos.x+Math.sin(look.yaw)*back,up+distance*Math.sin(look.pitch),pos.z+Math.cos(look.yaw)*back);
     camera.lookAt(pos.x-Math.sin(look.yaw)*1.8,up-rise,pos.z-Math.cos(look.yaw)*1.8);

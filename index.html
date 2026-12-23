@@ -3692,7 +3692,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         dx+=worldStick.x; dy+=worldStick.y;
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         if (window.Squishy3D?.ready) {
-          const angle = Squishy3D.movementYaw(m), vx = dx * Math.cos(angle) + dy * Math.sin(angle);
+          const angle = Squishy3D.movementYaw(m,m?dy<-.25*Math.min(m,1):!!(destination||roadPlan||room?.moveTo)), vx = dx * Math.cos(angle) + dy * Math.sin(angle);
           dy = dy * Math.cos(angle) - dx * Math.sin(angle); dx = vx;
         }
         visitBeacon();
@@ -4454,9 +4454,19 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       const srvName = () => (srv === "priv" ? `🔒 Friends room` : srv === "solo" ? "🏠 Solo Server" : "🌎 Public lobby");
       function showSet() {
         if (rolling) return; busy = true;
-        modal(`<span class="x-big">⚙️</span><h2>Settings</h2><p class="x-sub">Look · saved in your 💾 code</p>${lookHTML()}
+        modal(`<span class="x-big">⚙️</span><h2>Settings</h2>
+          <label class="camera-speed" for="cameraSpeed">Camera sensitivity
+            <output id="cameraRate" for="cameraSpeed"></output>
+            <input type="range" min="0.5" max="2" step="0.1" id="cameraSpeed">
+            <small>0.5×</small><small>2×</small>
+          </label>
+          <p class="x-sub">Look · saved in your 💾 code</p>${lookHTML()}
           <div class="x-row" style="justify-content:center;flex-wrap:wrap"><button class="x-btn ghost" id="fsb" onclick="setFull(!full)">⛶ ${full ? "Exit full screen" : "Full screen"}</button><button class="x-btn ghost" onclick="showSrv()">🌍 Change server</button></div>
           <p class="x-sub" style="margin:12px 0">Playing on ${srvName()}</p><button class="x-btn ghost" onclick="familySettings()">Family settings</button><button class="x-btn" onclick="closeModal()">Done</button>`);
+        const slider=$('cameraSpeed');
+        const display=()=>{$('cameraRate').textContent=slider.value+'×';slider.setAttribute('aria-valuetext',slider.value+' times')};
+        slider.value=Squishy3D.cameraSpeed();display();
+        slider.oninput=()=>{Squishy3D.cameraSpeed(slider.valueAsNumber);display()};
       }
       function showSrv() {
         busy = true; pend = 0;

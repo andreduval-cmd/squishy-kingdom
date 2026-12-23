@@ -14,7 +14,7 @@ import {makeTreasureView} from './treasureView.js';
 let drawTreasure;
 import {toyRenderer} from './toyView.js';
 let drawToys;
-import {FollowLook,headingDelta} from './followLook.js';
+import {FollowLook,turnBody,cameraSpeed} from './followLook.js';
 import {RoofRun} from './roofRun.js';
 import {rigPlush,animatePlush,networkPose} from './plushMotion.js';
 import {createEstateWorld} from './estateWorld.js';
@@ -146,7 +146,8 @@ function updateActor(a,x,z,moving,squeeze,dt,time,lift=0,riding=false) {
   const dx=d.lastX==null?0:x-d.lastX,dz=d.lastZ==null?0:z-d.lastZ;d.lastX=x;d.lastZ=z;
   a.position.set(x,0,z);
   if(d.moving&&!moving&&!reduced)d.velocity+=1.25;
-  if(Math.abs(dx)+Math.abs(dz)>.002){const targetYaw=Math.atan2(dx,dz);body.rotation.y+=headingDelta(targetYaw,body.rotation.y)*(1-Math.exp(-dt*13));}
+  if(Math.abs(dx)+Math.abs(dz)>.002)d.targetYaw=Math.atan2(dx,dz);
+  if(d.targetYaw!=null)body.rotation.y=turnBody(body.rotation.y,d.targetYaw,dt);
   const speed=moving&&!riding?Math.hypot(dx,dz)/Math.max(dt,.001):0;
   animatePlush(a,dt,time,speed,lift,!!squeeze,reduced);
   d.moving=moving;d.squeezing=!!squeeze;
@@ -303,7 +304,7 @@ const look=new FollowLook();
 let first=false,eyes,inside,marker,crown,beacon,sky;
 const outside=new T.Group(), motes=[];
 function resetLook(yaw=0){look.reset(first);look.yaw=look.goal=yaw}
-function orbit(dx,dy){look.drag(dx,dy,first)}
+function orbit(dx,dy){look.drag(dx,dy,stage.clientWidth,first)}
 const chase=new T.PerspectiveCamera(61,1,.06,150);
 
 const roofTokens=[];
@@ -692,7 +693,7 @@ function render(d) {
   const entering=follow.sceneId!==sceneId||me.userData.lastX==null||Math.hypot(follow.x-d.player.x/U,follow.z-d.player.y/U)>15;
   if(entering){
     me.userData.lastX=me.userData.lastZ=null;
-    me.userData.body.rotation.y=look.yaw+Math.PI;
+    me.userData.targetYaw=me.userData.body.rotation.y=look.yaw+Math.PI;
   }
   me.userData.pose=d.rescue?d.rescue.self?.pose:d.pose;
   updateActor(me,d.player.x/U,d.player.y/U,d.moving,isHeld,dt,now,d.roofRun?.active?d.roofRun.air:(d.expedition?.z||d.jump||0)/25,d.ride||d.boat);
@@ -746,7 +747,7 @@ function render(d) {
   camera=first?eyes:chase;
   const body=me.userData.body;
   const auto=!first&&!entering&&d.canPlay?
-    (d.room?.dungeon?-Math.PI/2:d.room?.yarn?d.room.aim:d.room?.sky||d.room?.rescue?-Math.PI/2:d.room?.arena?d.room.aim:d.moving?body.rotation.y+Math.PI:null):null;
+    (d.room?.dungeon?-Math.PI/2:d.room?.yarn?d.room.aim:d.room?.sky||d.room?.rescue?-Math.PI/2:d.room?.arena?d.room.aim:d.moving?look.follow(body.rotation.y+Math.PI,viewDt):null):null;
   look.update(viewDt,d.canPlay?d.turn:0,auto,reduced);
   const {yaw,pitch}=look;
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -757,14 +758,14 @@ function render(d) {
   }else{
     // Keep the plush just below centre while leaving the route ahead visible.
     const rise=d.roofRun?.active?Math.min(1,me.position.y/4):0;
-    const range=(d.roofQuest?11:d.room?.dungeon?9.8:d.room?.yarn?10.7:d.room?.rescue?8.8:d.room?.sky?10.9:d.room?.arena?10.65:d.room?8.65:8.55)+1.65*rise;
-    const radius=range/zoom,tilt=pitch+(d.rescue?-.20:d.room?.09:0);
+    const range=(d.roofQuest?11:d.room?.dungeon?9.8:d.room?.yarn?10.7:d.room?.rescue?8.8:d.room?.sky?10.9:d.room?.arena?10.65:d.room?8.65:9.65)+1.65*rise;
+    const radius=range/zoom,tilt=pitch+(d.rescue?-.20:d.room?.09:.035);
     const elevation=1.05+me.position.y*(d.rescue?.86:.45+.55*rise);
     const x=px+(follow.x-px)*.14,z=pz+(follow.z-pz)*.14;
     chase.aspect=w/h;
-    chase.fov+=((w<h?70:60)+(d.sprint&&d.moving&&!reduced?4:0)-chase.fov)*(1-Math.exp(-viewDt*6));
+    chase.fov+=((w<h?76:60)+(d.sprint&&d.moving&&!reduced?4:0)-chase.fov)*(1-Math.exp(-viewDt*6));
     chase.position.set(x+sin*radius*Math.cos(tilt),elevation+radius*Math.sin(tilt),z+cos*radius*Math.cos(tilt));
-    const ahead=(d.room?1.35:2.4)/zoom;
+    const ahead=(d.room?1.35:3.15)/zoom;
     chase.lookAt(x-sin*ahead,elevation+(d.roofQuest?1.5*(1-rise):0)-rise,z-cos*ahead);
   }
   if(d.room){
@@ -832,7 +833,7 @@ function unproject(clientX,clientY){if(!camera)return null;const r=stage.getBoun
     }
   }
   if(!ray.ray.intersectPlane(groundPlane,vec))return null;return KingdomRoutes.local(data.expedition?.zone,{x:vec.x*U,y:vec.z*U});}
-window.Squishy3D={RoofRun,orbit,resetLook,movementYaw:m=>look.movementYaw(m,first||reduced),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
+window.Squishy3D={RoofRun,orbit,resetLook,cameraSpeed,movementYaw:(m,forward)=>look.movementYaw(m,first||reduced,forward),get angle(){return look.yaw},render,project,unproject,get held(){return held;},get ready(){return !!renderer&&!failed;},get diagnostics(){return{pitch:look.pitch,chasing:camera===chase,pose:actors.get("local")?.userData.pose,peerMoves:[...actors].filter(([id])=>id.startsWith("peer:")).map(([,a])=>({kind:a.userData.pose?.kind,carry:a.userData.carry,height:a.position.y})),facing:actors.get("local")?.userData.body.rotation.y,height:actors.get("local")?.position.y,bodyHeight:actors.get("local")?.userData.body.scale.y,frame,visibleTags:[...actors.values()].filter(a=>a.userData.tag?.visible).length,actors:actors.size,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,zoom,buildingSquash:Math.max(0,...softBuildings.map(t=>t.compression)),localSquash:actors.get('local')?.userData.spring||0};}};
 // A separate, disposable miniature previews the player's own six build plots.
 window.Squishy3D.estatePreview=(target,state)=>{
   const r=new T.WebGLRenderer({canvas:target,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;

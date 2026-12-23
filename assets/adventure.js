@@ -253,7 +253,7 @@ wcv.addEventListener('pointerdown',e=>{
 wcv.addEventListener('pointermove',e=>{
   const a=dragStart;if(!a||a.id!==e.pointerId||!kingdom3DBridge.canPlay())return;
   const x=e.clientX-a.x,y=e.clientY-a.y;
-  if(!a.moved&&Math.hypot(x,y)<6)return;
+  if(!a.moved&&Math.hypot(x,y)<(window.Squishy3D?.ready?4:6))return;
   a.moved=true;a.x=e.clientX;a.y=e.clientY;
   window.Squishy3D?.orbit(x,y);
 });
