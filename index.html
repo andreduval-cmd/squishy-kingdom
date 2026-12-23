@@ -3572,7 +3572,8 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         }
         const label=(el,text)=>{if(el.textContent!==text)el.textContent=text};
         const hint=setInterval(()=>{
-          if(!parent.isConnected)return;
+          // World controls mount before the city scripts finish loading.
+          if(!parent.isConnected||document.readyState==="loading")return;
           const m=moves();
           if(!m)return;
           label(dodge,m.air()?'Slam':toggle||shift?'Slide':'Roll');
